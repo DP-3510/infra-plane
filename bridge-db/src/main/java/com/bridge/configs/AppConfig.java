@@ -1,0 +1,68 @@
+package com.bridge.configs;
+
+public class AppConfig {
+
+    // SSL
+    public static int PORT;
+
+    public static boolean SSL_ENABLED;
+    public static String SSL_CONTEXT;
+
+    public static String KEY_STORE_PATH;
+    public static String TRUST_STORE_PATH;
+
+    public static String KEY_STORE_TYPE;
+    public static String TRUST_STORE_TYPE;
+
+    public static String KEY_STORE_ALIAS;
+    public static String TRUST_STORE_ALIAS;
+
+    // VAULT
+    public static boolean VAULT_USE;
+    public static int VAULT_CONNECTION_TIMEOUT;
+
+    public static String VAULT_PROTO;
+    public static String VAULT_HOST;
+    public static int VAULT_PORT;
+
+    public static char[] VAULT_SECRET_PATH;
+    public static char[] VAULT_SECRET_TOKEN;
+
+    // MONGO-DB
+    public static String MONGO_HOST;
+    public static int MONGO_PORT;
+
+    public static String MONGO_AUTH_DATA_BASE;
+    public static String MONGO_AUTH_USER;
+
+    // DATABASES
+    public static String INFRASTRUCTURE_DATA_BASE;
+
+    // COLLECTIONS
+    public static String SERVICES_COLLECTION_NAME;
+    public static String CONFIGS_COLLECTION_NAME;
+
+    // END POINTS
+    public static final String ROOT_ENDPOINT = "/bridge";
+
+        // SERVICES
+    public static final String SERVICES_ROOT_ENDPOINT = "/services";
+    public static final String SERVICES_ENDPOINT_STATUS = "/status";
+
+    public static final String SERVICES_ENDPOINT_EXIST = "/exist";
+    public static final String SERVICES_ENDPOINT_GET_BY_ID = "/service";
+    public static final String SERVICES_ENDPOINT_CREATE = "/create";
+    public static final String SERVICES_ENDPOINT_UPDATE = "/update";
+    public static final String SERVICES_ENDPOINT_DELETE_BY_ID = "/delete";
+
+        // CONFIGS
+    public static final String CONFIGS_ROOT_ENDPOINT = "/configs-of-services";
+    public static final String CONFIGS_ENDPOINT_STATUS = "/status";
+
+    public static final String CONFIGS_ENDPOINT_EXIST = "/exist";
+    public static final String CONFIGS_ENDPOINT_GET_BY_ID = "/config";
+    public static final String CONFIGS_ENDPOINT_GET_ALL = "/configs";
+    public static final String CONFIGS_ENDPOINT_CREATE = "/create";
+    public static final String CONFIGS_ENDPOINT_UPDATE = "/update";
+    public static final String CONFIGS_ENDPOINT_DELETE_BY_ID = "/delete";
+}

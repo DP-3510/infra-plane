@@ -1,0 +1,42 @@
+package com.bridge.configs.secrets;
+
+import java.util.Arrays;
+
+public class Secrets {
+
+    // VARIABLES
+    private static char[] KEY_STORE_PWD;
+    private static char[] TRUST_STORE_PWD;
+    private static char[] MONGO_AUTH_PWD;
+
+    // KEY STORE PWD
+    public static char[] getKEY_STORE_PWD() { return KEY_STORE_PWD; }
+    public static void setKEY_STORE_PWD(char[] NEW_PWD) { KEY_STORE_PWD = NEW_PWD; }
+
+    // TRUST STORE PWD
+    public static char[] getTRUST_STORE_PWD() { return TRUST_STORE_PWD; }
+    public static void setTRUST_STORE_PWD(char[] NEW_PWD) { TRUST_STORE_PWD = NEW_PWD; }
+
+    // MONGO AUTH PWD
+    public static char[] getMONGO_AUTH_PWD() { return MONGO_AUTH_PWD; }
+    public static void setMONGO_AUTH_PWD(char[] NEW_PWD) { MONGO_AUTH_PWD = NEW_PWD; }
+
+    public static void clear() {
+        if (KEY_STORE_PWD != null) Arrays.fill(KEY_STORE_PWD, '\0');
+        if (TRUST_STORE_PWD != null) Arrays.fill(TRUST_STORE_PWD, '\0');
+        if (MONGO_AUTH_PWD != null) Arrays.fill(MONGO_AUTH_PWD, '\0');
+        System.out.println("[LOG] Secrets were cleaned successfully.");
+    }
+
+    public static void validate() {
+        if (KEY_STORE_PWD == null || KEY_STORE_PWD.length == 0)
+            throw new IllegalStateException("[EXCEPTION] Secret [KEY_STORE_PWD] is not set or empty.");
+
+        if (TRUST_STORE_PWD == null || TRUST_STORE_PWD.length == 0)
+            throw new IllegalStateException("[EXCEPTION] Secret [TRUST_STORE_PWD] is not set or empty.");
+
+        if (MONGO_AUTH_PWD == null || MONGO_AUTH_PWD.length == 0)
+            throw new IllegalStateException("[EXCEPTION] Secret [MONGO_AUTH_PWD] is not set or empty.");
+    }
+
+}
