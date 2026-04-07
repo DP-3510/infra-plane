@@ -13,7 +13,6 @@ public class Auth {
     public static boolean service(Optional<Service_Model> optionalService, String AUTH_CLEAR_KEY) {
         if (optionalService.isEmpty()) return false;
 
-        if (!optionalService.get().getIsActive()) return false;
         String calculateHash = hashKey(AUTH_CLEAR_KEY);
 
         return calculateHash.equals(optionalService.get().getAUTH_HASH_KEY());

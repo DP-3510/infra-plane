@@ -49,20 +49,32 @@ public class AppConfig {
     public static final String SERVICES_ROOT_ENDPOINT = "/services";
     public static final String SERVICES_ENDPOINT_STATUS = "/status";
 
+                // READ
     public static final String SERVICES_ENDPOINT_EXIST = "/exist";
     public static final String SERVICES_ENDPOINT_GET_BY_ID = "/service";
+
+                // WRITE
     public static final String SERVICES_ENDPOINT_CREATE = "/create";
     public static final String SERVICES_ENDPOINT_UPDATE = "/update";
+
+                // DELETE
     public static final String SERVICES_ENDPOINT_DELETE_BY_ID = "/delete";
 
         // CONFIGS
     public static final String CONFIGS_ROOT_ENDPOINT = "/configs-of-services";
     public static final String CONFIGS_ENDPOINT_STATUS = "/status";
 
+            // READ
     public static final String CONFIGS_ENDPOINT_EXIST = "/exist";
     public static final String CONFIGS_ENDPOINT_GET_BY_ID = "/config";
     public static final String CONFIGS_ENDPOINT_GET_ALL = "/configs";
+    public static final String CONFIGS_ENDPOINT_GET_OWNED = "/owned-configs";
+
+            // WRITE
     public static final String CONFIGS_ENDPOINT_CREATE = "/create";
     public static final String CONFIGS_ENDPOINT_UPDATE = "/update";
+
+            // DELETE
     public static final String CONFIGS_ENDPOINT_DELETE_BY_ID = "/delete";
+
 }

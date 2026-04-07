@@ -48,6 +48,12 @@ public class ServicesConfigs_Controller {
         return serviceConfigsService.getAllConfigs(requestMakerId, AUTH_CLEAR_KEY);
     }
 
+    @GetMapping(AppConfig.CONFIGS_ENDPOINT_GET_OWNED)
+    public UniversalResult_DTO<List<ServicesConfigs_Model>> ownedConfigs(@RequestHeader("requestMakerId") String requestMakerId,
+                                                                         @RequestHeader("AUTH_CLEAR_KEY") String AUTH_CLEAR_KEY) {
+        return serviceConfigsService.getOwnedConfigs(requestMakerId, AUTH_CLEAR_KEY);
+    }
+
     // WRITE
     @PostMapping(AppConfig.CONFIGS_ENDPOINT_CREATE)
     public UniversalResult_DTO<String> createConfig(@RequestHeader("requestMakerId") String requestMakerId,

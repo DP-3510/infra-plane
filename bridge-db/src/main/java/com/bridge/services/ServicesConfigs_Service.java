@@ -11,6 +11,7 @@ import com.bridge.repositories.implementations.ServicesConfigs_RepositoryImpl;
 import com.bridge.repositories.implementations.Services_RepositoryImpl;
 import org.springframework.stereotype.Service;
 
+import java.awt.desktop.SystemSleepEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -33,6 +34,12 @@ public class ServicesConfigs_Service {
     private UniversalResult_DTO<String> verifyAccess(String requestMakerId, String AUTH_CLEAR_KEY, Permissions_Model requiredPermission) {
         Optional<Service_Model> requestMakerService = servicesRepositoryImpl.findById(requestMakerId);
 
+        if (requestMakerService.isEmpty() || requestMakerService.get() == null){
+            return UniversalResult_DTO.error("[EXCEPTION] Can`t search service by id [" + requestMakerId + "], can`t proceed with out authentication.");
+        }
+        if (!requestMakerService.get().getIsActive()) {
+            return UniversalResult_DTO.error("[EXCEPTION] Service [" + requestMakerId + "] currently is inactive.");
+        }
         if (!Auth.service(requestMakerService, AUTH_CLEAR_KEY)) {
             return UniversalResult_DTO.error("[EXCEPTION] Authentication failed.");
         }
@@ -64,7 +71,7 @@ public class ServicesConfigs_Service {
             Optional<ServicesConfigs_Model> requestedConfig = servicesConfigsRepositoryImpl.findById(requestedConfigId);
             if (requestedConfig.isEmpty()) return UniversalResult_DTO.error("[EXCEPTION] Requested config is not found.");
 
-            return UniversalResult_DTO.success("[LOG] Config retrieved successfully.",requestedConfig.get());
+            return UniversalResult_DTO.success("[LOG] Config retrieved successfully.", requestedConfig.get());
         }
         catch (Exception e) {
             return UniversalResult_DTO.error("[EXCEPTION] Exception while finding config by id [" + e + "].");
@@ -84,6 +91,37 @@ public class ServicesConfigs_Service {
         }
         catch (Exception e) {
             return UniversalResult_DTO.error("[EXCEPTION] Exception while finding the list of configs [" + e + "].");
+        }
+    }
+
+    public UniversalResult_DTO<List<ServicesConfigs_Model>> getOwnedConfigs(String requestMakerId, String AUTH_CLEAR_KEY) {
+        try {
+            Optional<Service_Model> requestMakerService = servicesRepositoryImpl.findById(requestMakerId);
+
+            if (requestMakerService.get() == null || requestMakerService.isEmpty()) {
+                return UniversalResult_DTO.error("[EXCEPTION] Can`t find service by id [" + requestMakerId + "], can`t proceed with out authentication.");
+            }
+
+            List<String> ownedConfigsId = requestMakerService.get().getConfigsId();
+
+            if (!Auth.service(requestMakerService, AUTH_CLEAR_KEY)) return UniversalResult_DTO.error("[EXCEPTION] Authentication failed.");
+            if (!requestMakerService.get().getIsActive()) return UniversalResult_DTO.error("[EXCEPTION] Service [" + requestMakerId + "] currently is inactive.");
+            if (ownedConfigsId == null || ownedConfigsId.isEmpty()) return UniversalResult_DTO.error("[EXCEPTION] No owned configs found.");
+
+            List<ServicesConfigs_Model> ownedConfigs_Model = new ArrayList<>();
+
+            for (int i = 0; i < ownedConfigsId.size(); i++) {
+                Optional<ServicesConfigs_Model> config = servicesConfigsRepositoryImpl.findById(ownedConfigsId.get(i));
+
+                if (!config.isEmpty() && config.get().getIsActive())
+                    ownedConfigs_Model.add(servicesConfigsRepositoryImpl.findById(ownedConfigsId.get(i)).get());
+            }
+
+            if (ownedConfigs_Model.isEmpty()) return UniversalResult_DTO.error("[EXCEPTION] No currently available configs for [" + requestMakerId + "].");
+            else return UniversalResult_DTO.success("[LOG] Owned configs retrieved successfully.", ownedConfigs_Model);
+        }
+        catch (Exception e) {
+            return UniversalResult_DTO.error("[EXCEPTION] Exception while finding the list of owned configs [" + e + "].");
         }
     }
 
@@ -114,7 +152,7 @@ public class ServicesConfigs_Service {
 
         }
         catch (Exception e) {
-            return UniversalResult_DTO.error("[LOG] Exception while updating config [" + e + "].");
+            return UniversalResult_DTO.error("[EXCEPTION] Exception while updating config [" + e + "].");
         }
     }
 

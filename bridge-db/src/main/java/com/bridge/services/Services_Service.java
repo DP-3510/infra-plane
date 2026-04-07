@@ -25,9 +25,14 @@ public class Services_Service {
 
     // OTHER
     private UniversalResult_DTO<String> verifyAccess(String requestMakerId, String AUTH_CLEAR_KEY, Permissions_Model requiredPermission) {
-
         Optional<Service_Model> requestMakerService = servicesRepositoryImpl.findById(requestMakerId);
 
+        if (requestMakerService.isEmpty() || requestMakerService.get() == null){
+            return UniversalResult_DTO.error("[EXCEPTION] Can`t search service by id [" + requestMakerId + "], can`t proceed with out authentication.");
+        }
+        if (!requestMakerService.get().getIsActive()) {
+            return UniversalResult_DTO.error("[EXCEPTION] Service [" + requestMakerId + "] currently is inactive.");
+        }
         if (!Auth.service(requestMakerService, AUTH_CLEAR_KEY)) {
             return UniversalResult_DTO.error("[EXCEPTION] Authentication failed.");
         }
