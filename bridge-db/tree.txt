@@ -1,107 +1,53 @@
 bridge-db
-|-- pom.xml
-|-- src
-|   `-- main
-|       |-- java
-|       |   `-- com
-|       |       `-- bridge
-|       |           |-- BridgeDBApplication.java
-|       |           |-- configs
-|       |           |   |-- AppConfig.java
-|       |           |   |-- AppConfigLoader.java
-|       |           |   |-- modules
-|       |           |   |   |-- MongoConfig.java
-|       |           |   |   `-- SSLConfig.java
-|       |           |   `-- secrets
-|       |           |       |-- Secrets.java
-|       |           |       |-- SecretsLoader.java
-|       |           |       `-- VaultSecretsLoader.java
-|       |           |-- controllers
-|       |           |   |-- ServicesConfigs_Controller.java
-|       |           |   `-- Services_Controller.java
-|       |           |-- dto
-|       |           |   `-- UniversalResult_DTO.java
-|       |           |-- models
-|       |           |   |-- Collection_Model.java
-|       |           |   |-- DataBase_Model.java
-|       |           |   |-- Permissions_Model.java
-|       |           |   |-- Service_Model.java
-|       |           |   `-- ServicesConfigs_Model.java
-|       |           |-- repositories
-|       |           |   |-- implementations
-|       |           |   |   |-- ServicesConfigs_RepositoryImpl.java
-|       |           |   |   `-- Services_RepositoryImpl.java
-|       |           |   `-- interfaces
-|       |           |       |-- ServicesCollection_RepositoryInt.java
-|       |           |       |-- ServicesConfigs_RepositoryInt.java
-|       |           |       |-- ServicesDataBase_RepositoryInt.java
-|       |           |       `-- Services_RepositoryInt.java
-|       |           |-- security
-|       |           |   |-- Auth.java
-|       |           |   `-- ValidatePermission.java
-|       |           |-- services
-|       |           |   |-- ServicesConfigs_Service.java
-|       |           |   `-- Services_Service.java
-|       |           `-- tools
-|       |               `-- Parse.java
-|       `-- resources
-|           `-- application.properties
-|-- target
-|   |-- bridge-db-1.0-SNAPSHOT.jar
-|   |-- bridge-db-1.0-SNAPSHOT.jar.original
-|   |-- classes
-|   |   |-- application.properties
-|   |   `-- com
-|   |       `-- bridge
-|   |           |-- BridgeDBApplication.class
-|   |           |-- configs
-|   |           |   |-- AppConfig.class
-|   |           |   |-- AppConfigLoader.class
-|   |           |   |-- modules
-|   |           |   |   |-- MongoConfig$MongoCollectionFactory.class
-|   |           |   |   |-- MongoConfig.class
-|   |           |   |   `-- SSLConfig.class
-|   |           |   `-- secrets
-|   |           |       |-- Secrets.class
-|   |           |       |-- SecretsLoader.class
-|   |           |       `-- VaultSecretsLoader.class
-|   |           |-- controllers
-|   |           |   |-- ServicesConfigs_Controller.class
-|   |           |   `-- Services_Controller.class
-|   |           |-- dto
-|   |           |   `-- UniversalResult_DTO.class
-|   |           |-- models
-|   |           |   |-- Collection_Model.class
-|   |           |   |-- DataBase_Model.class
-|   |           |   |-- Permissions_Model.class
-|   |           |   |-- Service_Model.class
-|   |           |   `-- ServicesConfigs_Model.class
-|   |           |-- repositories
-|   |           |   |-- implementations
-|   |           |   |   |-- ServicesConfigs_RepositoryImpl.class
-|   |           |   |   `-- Services_RepositoryImpl.class
-|   |           |   `-- interfaces
-|   |           |       |-- ServicesCollection_RepositoryInt.class
-|   |           |       |-- ServicesConfigs_RepositoryInt.class
-|   |           |       |-- ServicesDataBase_RepositoryInt.class
-|   |           |       `-- Services_RepositoryInt.class
-|   |           |-- security
-|   |           |   |-- Auth.class
-|   |           |   `-- ValidatePermission.class
-|   |           |-- services
-|   |           |   |-- ServicesConfigs_Service.class
-|   |           |   `-- Services_Service.class
-|   |           `-- tools
-|   |       `-- Parse.class
-|   |-- generated-sources
-|   |   `-- annotations
-|   |-- maven-archiver
-|   |   `-- pom.properties
-|   `-- maven-status
-|       `-- maven-compiler-plugin
-|           `-- compile
-|               |-- createdFiles.lst
-|               `-- inputFiles.lst
-`-- tree.txt
-
-42 directories, 64 files
+├── pom.xml
+├── src
+│   └── main
+│       ├── java
+│       │   └── com
+│       │       └── bridge
+│       │           ├── BridgeDBApplication.java
+│       │           ├── configs
+│       │           │   ├── AppConfig.java
+│       │           │   ├── AppConfigLoader.java
+│       │           │   ├── loaders
+│       │           │   │   ├── NotOptionalEnvSecretsLoader.java
+│       │           │   │   ├── OptionalEnvSecretsLoader.java
+│       │           │   │   └── OptionalVaultSecretsLoader.java
+│       │           │   ├── modules
+│       │           │   │   ├── MongoConfig.java
+│       │           │   │   └── SSLConfig.java
+│       │           │   └── secrets
+│       │           │       ├── EnvSecrets.java
+│       │           │       └── Secrets.java
+│       │           ├── controllers
+│       │           │   ├── ServicesConfigs_Controller.java
+│       │           │   └── Services_Controller.java
+│       │           ├── dto
+│       │           │   └── UniversalResult_DTO.java
+│       │           ├── models
+│       │           │   ├── Collection_Model.java
+│       │           │   ├── DataBase_Model.java
+│       │           │   ├── Permissions_Model.java
+│       │           │   ├── Service_Model.java
+│       │           │   └── ServicesConfigs_Model.java
+│       │           ├── repositories
+│       │           │   ├── implementations
+│       │           │   │   ├── ServicesConfigs_RepositoryImpl.java
+│       │           │   │   └── Services_RepositoryImpl.java
+│       │           │   └── interfaces
+│       │           │       ├── ServicesCollection_RepositoryInt.java
+│       │           │       ├── ServicesConfigs_RepositoryInt.java
+│       │           │       ├── ServicesDataBase_RepositoryInt.java
+│       │           │       └── Services_RepositoryInt.java
+│       │           ├── security
+│       │           │   ├── Auth.java
+│       │           │   └── ValidatePermission.java
+│       │           ├── services
+│       │           │   ├── ServicesConfigs_Service.java
+│       │           │   └── Services_Service.java
+│       │           └── tools
+│       │               └── Parse.java
+│       └── resources
+│           └── application.properties
+├── tree.txt
+└── README.md

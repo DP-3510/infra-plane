@@ -18,7 +18,6 @@ import java.util.*;
 
 @Repository
 public class Services_RepositoryImpl implements Services_RepositoryInt {
-
     // VARIABLES
     private final MongoCollection<Document> COLLECTION;
 

@@ -12,7 +12,6 @@ import java.util.List;
 @RestController
 @RequestMapping(AppConfig.ROOT_ENDPOINT + AppConfig.CONFIGS_ROOT_ENDPOINT)
 public class ServicesConfigs_Controller {
-
     // VARIABLES
     private final ServicesConfigs_Service serviceConfigsService;
 
@@ -23,8 +22,8 @@ public class ServicesConfigs_Controller {
 
     // STATUS
     @GetMapping(AppConfig.CONFIGS_ENDPOINT_STATUS)
-    public String status() {
-        return "[LOG] The collection [" + serviceConfigsService.collectionName + "] is up.";
+    public UniversalResult_DTO<String> status() {
+        return UniversalResult_DTO.success("[LOG] The collection [" + serviceConfigsService.collectionName + "] is up.");
     }
 
     // READ

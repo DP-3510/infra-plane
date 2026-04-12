@@ -1,7 +1,6 @@
 package com.bridge.tools;
 
 public class Parse {
-
     // CHARS
     public static String toString(String varName, String varValue) {
         if (varValue == null || varValue.isBlank())

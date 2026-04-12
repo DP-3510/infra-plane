@@ -3,7 +3,6 @@ package com.bridge.models;
 import java.util.List;
 
 public class Collection_Model {
-
     // VARIABLES
     private String collectionName;
     private List<Permissions_Model> permissions;

@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ServicesConfigs_RepositoryInt {
-
     // READ
     public boolean exist(String id);
     public Optional<ServicesConfigs_Model> findById(String id);

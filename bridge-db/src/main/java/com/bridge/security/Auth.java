@@ -9,7 +9,6 @@ import java.util.Optional;
 
 public class Auth {
 
-    // FUNCTIONS
     public static boolean service(Optional<Service_Model> optionalService, String AUTH_CLEAR_KEY) {
         if (optionalService.isEmpty()) return false;
 

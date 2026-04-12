@@ -3,7 +3,6 @@ package com.bridge.models;
 import java.util.List;
 
 public class Service_Model {
-
     // VARIABLES
     private String id;
     private String AUTH_HASH_KEY;

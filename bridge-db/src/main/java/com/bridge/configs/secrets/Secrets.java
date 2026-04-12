@@ -1,12 +1,15 @@
 package com.bridge.configs.secrets;
 
+import com.bridge.configs.AppConfig;
+
 import java.util.Arrays;
 
 public class Secrets {
-
-    // VARIABLES
+    // SSL
     private static char[] KEY_STORE_PWD;
     private static char[] TRUST_STORE_PWD;
+
+    // OTHER
     private static char[] MONGO_AUTH_PWD;
 
     // KEY STORE PWD
@@ -29,14 +32,17 @@ public class Secrets {
     }
 
     public static void validate() {
-        if (KEY_STORE_PWD == null || KEY_STORE_PWD.length == 0)
-            throw new IllegalStateException("[EXCEPTION] Secret [KEY_STORE_PWD] is not set or empty.");
+        // SSL
+        if (AppConfig.SSL_ENABLED) {
+            if (KEY_STORE_PWD == null || KEY_STORE_PWD.length == 0)
+                throw new IllegalStateException("[EXCEPTION] Secret [KEY_STORE_PWD] is not set or empty.");
 
-        if (TRUST_STORE_PWD == null || TRUST_STORE_PWD.length == 0)
-            throw new IllegalStateException("[EXCEPTION] Secret [TRUST_STORE_PWD] is not set or empty.");
+            if (TRUST_STORE_PWD == null || TRUST_STORE_PWD.length == 0)
+                throw new IllegalStateException("[EXCEPTION] Secret [TRUST_STORE_PWD] is not set or empty.");
+        }
 
+        // MONGO-DB
         if (MONGO_AUTH_PWD == null || MONGO_AUTH_PWD.length == 0)
             throw new IllegalStateException("[EXCEPTION] Secret [MONGO_AUTH_PWD] is not set or empty.");
     }
-
 }

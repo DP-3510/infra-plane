@@ -1,5 +1,7 @@
-package com.bridge.configs.secrets;
+package com.bridge.configs.loaders;
 
+import com.bridge.configs.secrets.EnvSecrets;
+import com.bridge.configs.secrets.Secrets;
 import com.bridge.tools.Parse;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -12,14 +14,14 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 
-public class VaultSecretsLoader {
+public class OptionalVaultSecretsLoader {
 
     private static HttpClient client;
     private static HttpResponse<String> response;
     private static JsonNode dataNode;
 
     private static boolean checkConfig() {
-        if (!AppConfig.VAULT_USE) System.out.println("[LOG] Using [SecretsLoader.java] to load secrets.");
+        if (!AppConfig.VAULT_USE) System.out.println("[LOG] Using [OptionalEnvSecretsLoader.java] to load secrets.");
         return AppConfig.VAULT_USE;
     }
 
@@ -31,8 +33,8 @@ public class VaultSecretsLoader {
                 .build();
 
         HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create((VAULT_ADDR + "/v1/" + new String(AppConfig.VAULT_SECRET_PATH))))
-                .header("X-Vault-Token", new String(AppConfig.VAULT_SECRET_TOKEN))
+                .uri(URI.create((VAULT_ADDR + "/v1/" + new String(EnvSecrets.getVAULT_SECRET_PATH()))))
+                .header("X-Vault-Token", new String(EnvSecrets.getVAULT_SECRET_TOKEN()))
                 .GET()
                 .build();
 
@@ -56,14 +58,17 @@ public class VaultSecretsLoader {
     public static String requireText(JsonNode node, String key) {
         JsonNode value = node.get(key);
         if (value == null || value.isNull())
-            throw new IllegalStateException("[exception] Missing secret [" + key + "] in Vault response.");
+            throw new IllegalStateException("[EXCEPTION] Missing secret [" + key + "] in Vault response.");
 
         return value.asText();
     }
 
     public static void setSecrets() {
+        // SSL
         Secrets.setKEY_STORE_PWD(Parse.toCharArray("KEY_STORE_PWD", requireText(dataNode, "KEY_STORE_PWD")));
         Secrets.setTRUST_STORE_PWD(Parse.toCharArray("TRUST_STORE_PWD", requireText(dataNode, "TRUST_STORE_PWD")));
+
+        // MONGO-DB
         Secrets.setMONGO_AUTH_PWD(Parse.toCharArray("MONGO_AUTH_PWD", requireText(dataNode, "MONGO_AUTH_PWD")));
     }
 

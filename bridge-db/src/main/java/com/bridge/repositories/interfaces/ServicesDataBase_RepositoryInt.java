@@ -5,7 +5,6 @@ import com.bridge.models.DataBase_Model;
 import java.util.Optional;
 
 public interface ServicesDataBase_RepositoryInt {
-
     // READ
     public boolean exist(String serviceId, String dataBaseId);
     public Optional<DataBase_Model> findById(String serviceId, String dataBaseId);

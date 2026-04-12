@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class ServicesConfigs_Model {
-
     //VARIABLES
     private String configId;
     private String serviceId;
@@ -44,5 +43,4 @@ public class ServicesConfigs_Model {
     // CONFIG DATA
     public Map<String, Object> getConfigData() { return this.configData; }
     public void setConfigData(Map<String, Object> configData) { this.configData = configData; }
-
 }

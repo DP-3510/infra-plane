@@ -11,7 +11,6 @@ import java.util.Optional;
 
 public class ValidatePermission {
 
-    // FUNCTIONS
     public static boolean service(Optional<Service_Model> requestMakerService, String collectionName,
                                         Permissions_Model requiredPermission) {
         if (requestMakerService.isEmpty() || collectionName.isEmpty() || requiredPermission == null) return false;

@@ -1,7 +1,6 @@
 package com.bridge.configs;
 
 public class AppConfig {
-
     // SSL
     public static int PORT;
 
@@ -24,9 +23,6 @@ public class AppConfig {
     public static String VAULT_PROTO;
     public static String VAULT_HOST;
     public static int VAULT_PORT;
-
-    public static char[] VAULT_SECRET_PATH;
-    public static char[] VAULT_SECRET_TOKEN;
 
     // MONGO-DB
     public static String MONGO_HOST;
@@ -76,5 +72,4 @@ public class AppConfig {
 
             // DELETE
     public static final String CONFIGS_ENDPOINT_DELETE_BY_ID = "/delete";
-
 }

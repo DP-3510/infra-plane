@@ -17,7 +17,6 @@ import java.util.Optional;
 
 @Repository
 public class ServicesConfigs_RepositoryImpl implements ServicesConfigs_RepositoryInt {
-
     // VARIABLES
     private final MongoCollection<Document> COLLECTION;
 

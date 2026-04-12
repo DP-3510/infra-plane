@@ -3,7 +3,6 @@ package com.bridge.models;
 import java.util.List;
 
 public class DataBase_Model {
-
     // VARIABLES
     private String dataBaseName;
     private List<Collection_Model> collections;

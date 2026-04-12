@@ -1,7 +1,6 @@
 package com.bridge.dto;
 
 public class UniversalResult_DTO<T> {
-
     // VARIABLES
     private Boolean success;
     private String log;

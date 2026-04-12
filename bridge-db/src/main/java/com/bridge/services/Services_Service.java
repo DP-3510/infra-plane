@@ -13,7 +13,6 @@ import java.util.Optional;
 
 @Service
 public class Services_Service {
-
     // VARIABLES
     private final Services_RepositoryImpl servicesRepositoryImpl;
     public final String collectionName = AppConfig.SERVICES_COLLECTION_NAME;

@@ -9,7 +9,6 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping(AppConfig.ROOT_ENDPOINT + AppConfig.SERVICES_ROOT_ENDPOINT)
 public class Services_Controller {
-
     // VARIABLES
     private final Services_Service trustedServicesService;
 
