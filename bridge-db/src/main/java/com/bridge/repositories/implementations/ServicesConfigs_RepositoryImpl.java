@@ -2,7 +2,7 @@ package com.bridge.repositories.implementations;
 
 import com.bridge.configs.modules.MongoConfig;
 import com.bridge.configs.AppConfig;
-import com.bridge.models.ServicesConfigs_Model;
+import com.bridge.models.config.ServicesConfigs_Model;
 import com.bridge.repositories.interfaces.ServicesConfigs_RepositoryInt;
 import com.mongodb.client.MongoCollection;
 import org.bson.Document;

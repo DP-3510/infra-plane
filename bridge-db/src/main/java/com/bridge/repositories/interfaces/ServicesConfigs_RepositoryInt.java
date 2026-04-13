@@ -1,6 +1,6 @@
 package com.bridge.repositories.interfaces;
 
-import com.bridge.models.ServicesConfigs_Model;
+import com.bridge.models.config.ServicesConfigs_Model;
 
 import java.util.List;
 import java.util.Optional;

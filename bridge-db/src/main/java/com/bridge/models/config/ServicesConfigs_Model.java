@@ -1,10 +1,10 @@
-package com.bridge.models;
+package com.bridge.models.config;
 
 import java.util.HashMap;
 import java.util.Map;
 
 public class ServicesConfigs_Model {
-    //VARIABLES
+    // VARIABLES
     private String configId;
     private String serviceId;
     private boolean isActive;

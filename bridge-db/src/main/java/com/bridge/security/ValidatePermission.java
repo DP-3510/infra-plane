@@ -1,9 +1,9 @@
 package com.bridge.security;
 
-import com.bridge.models.Collection_Model;
-import com.bridge.models.DataBase_Model;
-import com.bridge.models.Permissions_Model;
-import com.bridge.models.Service_Model;
+import com.bridge.models.service.Collection_Model;
+import com.bridge.models.service.DataBase_Model;
+import com.bridge.models.service.Permissions_Model;
+import com.bridge.models.service.Service_Model;
 
 import java.util.ArrayList;
 import java.util.List;

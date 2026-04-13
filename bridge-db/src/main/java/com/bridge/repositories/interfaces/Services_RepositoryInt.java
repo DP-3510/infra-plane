@@ -1,6 +1,6 @@
 package com.bridge.repositories.interfaces;
 
-import com.bridge.models.Service_Model;
+import com.bridge.models.service.Service_Model;
 import java.util.Optional;
 
 public interface Services_RepositoryInt {

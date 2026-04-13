@@ -1,10 +1,10 @@
-package com.bridge.models;
+package com.bridge.models.service;
 
 import java.util.List;
 
 public class Service_Model {
     // VARIABLES
-    private String id;
+    private String serviceId;
     private String AUTH_HASH_KEY;
     private boolean isActive;
     private List<String> configsId;
@@ -15,9 +15,9 @@ public class Service_Model {
         this.isActive = false;
     }
 
-    public Service_Model(String id, String AUTH_HASH_KEY, boolean isActive,
+    public Service_Model(String serviceId, String AUTH_HASH_KEY, boolean isActive,
                          List<String> configsId, List<DataBase_Model> dataBases) {
-        this.id = id;
+        this.serviceId = serviceId;
         this.AUTH_HASH_KEY = AUTH_HASH_KEY;
         this.isActive = isActive;
 
@@ -26,8 +26,8 @@ public class Service_Model {
     }
 
     // ID
-    public String getId() { return this.id; }
-    public void setId(String id) { this.id = id; }
+    public String getId() { return this.serviceId; }
+    public void setId(String serviceId) { this.serviceId = serviceId; }
 
     // KEY
     public String getAUTH_HASH_KEY() { return this.AUTH_HASH_KEY; }

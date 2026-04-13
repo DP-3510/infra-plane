@@ -3,7 +3,7 @@ package com.bridge.controllers;
 
 import com.bridge.configs.AppConfig;
 import com.bridge.dto.UniversalResult_DTO;
-import com.bridge.models.ServicesConfigs_Model;
+import com.bridge.models.config.ServicesConfigs_Model;
 import com.bridge.services.ServicesConfigs_Service;
 import org.springframework.web.bind.annotation.*;
 

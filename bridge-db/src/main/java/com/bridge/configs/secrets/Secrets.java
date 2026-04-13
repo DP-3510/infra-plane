@@ -25,10 +25,14 @@ public class Secrets {
     public static void setMONGO_AUTH_PWD(char[] NEW_PWD) { MONGO_AUTH_PWD = NEW_PWD; }
 
     public static void clear() {
+        // SSL
         if (KEY_STORE_PWD != null) Arrays.fill(KEY_STORE_PWD, '\0');
         if (TRUST_STORE_PWD != null) Arrays.fill(TRUST_STORE_PWD, '\0');
+
+        // MONGO-DB
         if (MONGO_AUTH_PWD != null) Arrays.fill(MONGO_AUTH_PWD, '\0');
-        System.out.println("[LOG] Secrets were cleaned successfully.");
+
+        System.out.println("[LOG] Secrets were cleared successfully.");
     }
 
     public static void validate() {

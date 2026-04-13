@@ -4,14 +4,13 @@ import com.bridge.configs.AppConfig;
 import com.bridge.dto.UniversalResult_DTO;
 import com.bridge.security.Auth;
 import com.bridge.security.ValidatePermission;
-import com.bridge.models.ServicesConfigs_Model;
-import com.bridge.models.Permissions_Model;
-import com.bridge.models.Service_Model;
+import com.bridge.models.config.ServicesConfigs_Model;
+import com.bridge.models.service.Permissions_Model;
+import com.bridge.models.service.Service_Model;
 import com.bridge.repositories.implementations.ServicesConfigs_RepositoryImpl;
 import com.bridge.repositories.implementations.Services_RepositoryImpl;
 import org.springframework.stereotype.Service;
 
-import java.awt.desktop.SystemSleepEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;

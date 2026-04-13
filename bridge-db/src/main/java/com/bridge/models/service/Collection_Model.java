@@ -1,4 +1,4 @@
-package com.bridge.models;
+package com.bridge.models.service;
 
 import java.util.List;
 

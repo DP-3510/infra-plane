@@ -1,6 +1,6 @@
 package com.bridge.repositories.interfaces;
 
-import com.bridge.models.DataBase_Model;
+import com.bridge.models.service.DataBase_Model;
 
 import java.util.Optional;
 

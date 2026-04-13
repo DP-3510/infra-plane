@@ -18,9 +18,11 @@ public class EnvSecrets {
     public static void setVAULT_SECRET_TOKEN(char[] newTOKEN) { VAULT_SECRET_TOKEN = newTOKEN; }
 
     public static void clear() {
+        // VAULT
         if (VAULT_SECRET_PATH != null) Arrays.fill(VAULT_SECRET_PATH, '\0');
         if (VAULT_SECRET_TOKEN != null) Arrays.fill(VAULT_SECRET_TOKEN, '\0');
-        System.out.println("[LOG] Env secrets were cleaned successfully.");
+
+        System.out.println("[LOG] Env secrets were cleared successfully.");
     }
 
     public static void validate() {

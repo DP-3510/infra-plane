@@ -1,6 +1,6 @@
 package com.bridge.security;
 
-import com.bridge.models.Service_Model;
+import com.bridge.models.service.Service_Model;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;

@@ -2,10 +2,10 @@ package com.bridge.repositories.implementations;
 
 import com.bridge.configs.modules.MongoConfig;
 import com.bridge.configs.AppConfig;
-import com.bridge.models.Collection_Model;
-import com.bridge.models.DataBase_Model;
-import com.bridge.models.Permissions_Model;
-import com.bridge.models.Service_Model;
+import com.bridge.models.service.Collection_Model;
+import com.bridge.models.service.DataBase_Model;
+import com.bridge.models.service.Permissions_Model;
+import com.bridge.models.service.Service_Model;
 import com.bridge.repositories.interfaces.Services_RepositoryInt;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.Filters;
