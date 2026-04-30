@@ -8,7 +8,6 @@ import com.bridge.models.service.Permissions_Model;
 import com.bridge.models.service.Service_Model;
 import com.bridge.repositories.interfaces.Services_RepositoryInt;
 import com.mongodb.client.MongoCollection;
-import com.mongodb.client.model.Filters;
 import org.bson.Document;
 import org.springframework.stereotype.Repository;
 
@@ -192,7 +191,7 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
             serviceDocument.append("DATA-BASE-LIST", dataBasesDocument);
         }
 
-        COLLECTION.replaceOne(Filters.eq("_id", serviceToUpdate.getId()), serviceDocument);
+        COLLECTION.replaceOne(eq("_id", serviceToUpdate.getId()), serviceDocument);
     }
 
     // DELETE

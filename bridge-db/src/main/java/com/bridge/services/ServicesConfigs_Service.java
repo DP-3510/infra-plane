@@ -2,13 +2,16 @@ package com.bridge.services;
 
 import com.bridge.configs.AppConfig;
 import com.bridge.dto.UniversalResult_DTO;
-import com.bridge.security.Auth;
-import com.bridge.security.ValidatePermission;
+
+import com.bridge.tools.VerifyAccess;
+
 import com.bridge.models.config.ServicesConfigs_Model;
 import com.bridge.models.service.Permissions_Model;
 import com.bridge.models.service.Service_Model;
+
 import com.bridge.repositories.implementations.ServicesConfigs_RepositoryImpl;
 import com.bridge.repositories.implementations.Services_RepositoryImpl;
+
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -28,30 +31,12 @@ public class ServicesConfigs_Service {
         this.servicesRepositoryImpl = servicesRepositoryImpl;
     }
 
-    // OTHER
-    private UniversalResult_DTO<String> verifyAccess(String requestMakerId, String AUTH_CLEAR_KEY, Permissions_Model requiredPermission) {
-        Optional<Service_Model> requestMakerService = servicesRepositoryImpl.findById(requestMakerId);
-
-        if (requestMakerService.isEmpty() || requestMakerService.get() == null){
-            return UniversalResult_DTO.error("[EXCEPTION] Can`t search service by id [" + requestMakerId + "], can`t proceed with out authentication.");
-        }
-        if (!requestMakerService.get().getIsActive()) {
-            return UniversalResult_DTO.error("[EXCEPTION] Service [" + requestMakerId + "] currently is inactive.");
-        }
-        if (!Auth.service(requestMakerService, AUTH_CLEAR_KEY)) {
-            return UniversalResult_DTO.error("[EXCEPTION] Authentication failed.");
-        }
-        if (!ValidatePermission.service(requestMakerService, collectionName, requiredPermission)) {
-            return UniversalResult_DTO.error("[EXCEPTION] No permission: [" + requiredPermission + "] - For collection: [" + collectionName + "].");
-        }
-
-        return UniversalResult_DTO.success("[LOG] All verifications passed successfully.");
-    }
-
     // READ
-    public UniversalResult_DTO<Boolean> configExist(String requestMakerId, String AUTH_CLEAR_KEY, String requestedConfigId) {
+    public UniversalResult_DTO<Boolean> configExist(String requestMakerId, String AUTH_HASH_KEY, String requestedConfigId) {
         try {
-            UniversalResult_DTO<String> response = verifyAccess(requestMakerId, AUTH_CLEAR_KEY, Permissions_Model.READ);
+            UniversalResult_DTO<String> response = VerifyAccess.withPermission(requestMakerId, AUTH_HASH_KEY, Permissions_Model.READ,
+                servicesRepositoryImpl
+            );
             if (!response.getSuccess()) return UniversalResult_DTO.error(response.getLog());
 
             return UniversalResult_DTO.success("[LOG] Config existence checked successfully. ", servicesConfigsRepositoryImpl.exist(requestedConfigId));
@@ -61,9 +46,11 @@ public class ServicesConfigs_Service {
         }
     }
 
-    public UniversalResult_DTO<ServicesConfigs_Model> getConfigById(String requestMakerId, String AUTH_CLEAR_KEY, String requestedConfigId) {
+    public UniversalResult_DTO<ServicesConfigs_Model> getConfigById(String requestMakerId, String AUTH_HASH_KEY, String requestedConfigId) {
         try {
-            UniversalResult_DTO<String> response = verifyAccess(requestMakerId, AUTH_CLEAR_KEY, Permissions_Model.READ);
+            UniversalResult_DTO<String> response = VerifyAccess.withPermission(requestMakerId, AUTH_HASH_KEY, Permissions_Model.READ,
+                servicesRepositoryImpl
+            );
             if (!response.getSuccess()) return UniversalResult_DTO.error(response.getLog());
 
             Optional<ServicesConfigs_Model> requestedConfig = servicesConfigsRepositoryImpl.findById(requestedConfigId);
@@ -76,9 +63,11 @@ public class ServicesConfigs_Service {
         }
     }
 
-    public UniversalResult_DTO<List<ServicesConfigs_Model>> getAllConfigs(String requestMakerId, String AUTH_CLEAR_KEY) {
+    public UniversalResult_DTO<List<ServicesConfigs_Model>> getAllConfigs(String requestMakerId, String AUTH_HASH_KEY) {
         try {
-            UniversalResult_DTO<String> response = verifyAccess(requestMakerId, AUTH_CLEAR_KEY, Permissions_Model.READ);
+            UniversalResult_DTO<String> response = VerifyAccess.withPermission(requestMakerId, AUTH_HASH_KEY, Permissions_Model.READ,
+                servicesRepositoryImpl
+            );
             if (!response.getSuccess()) return UniversalResult_DTO.error(response.getLog());
 
             List<ServicesConfigs_Model> configs = servicesConfigsRepositoryImpl.findAll();
@@ -92,20 +81,14 @@ public class ServicesConfigs_Service {
         }
     }
 
-    public UniversalResult_DTO<List<ServicesConfigs_Model>> getOwnedConfigs(String requestMakerId, String AUTH_CLEAR_KEY) {
+    public UniversalResult_DTO<List<ServicesConfigs_Model>> getOwnedConfigs(String requestMakerId, String AUTH_HASH_KEY) {
         try {
+            UniversalResult_DTO<String> response = VerifyAccess.withOutPermission(requestMakerId, AUTH_HASH_KEY, servicesRepositoryImpl);
+            if (!response.getSuccess()) return UniversalResult_DTO.error(response.getLog());
+
             Optional<Service_Model> requestMakerService = servicesRepositoryImpl.findById(requestMakerId);
-
-            if (requestMakerService.get() == null || requestMakerService.isEmpty()) {
-                return UniversalResult_DTO.error("[EXCEPTION] Can`t find service by id [" + requestMakerId + "], can`t proceed with out authentication.");
-            }
-
             List<String> ownedConfigsId = requestMakerService.get().getConfigsId();
-
-            if (!Auth.service(requestMakerService, AUTH_CLEAR_KEY)) return UniversalResult_DTO.error("[EXCEPTION] Authentication failed.");
-            if (!requestMakerService.get().getIsActive()) return UniversalResult_DTO.error("[EXCEPTION] Service [" + requestMakerId + "] currently is inactive.");
-            if (ownedConfigsId == null || ownedConfigsId.isEmpty()) return UniversalResult_DTO.error("[EXCEPTION] No owned configs found.");
-
+            
             List<ServicesConfigs_Model> ownedConfigs_Model = new ArrayList<>();
 
             for (int i = 0; i < ownedConfigsId.size(); i++) {
@@ -126,7 +109,9 @@ public class ServicesConfigs_Service {
     // WRITE
     public UniversalResult_DTO<String> createConfig(String requestMakerId, String AUTH_CLEAR_KEY, ServicesConfigs_Model newConfig) {
         try {
-            UniversalResult_DTO<String> response = verifyAccess(requestMakerId, AUTH_CLEAR_KEY, Permissions_Model.WRITE);
+            UniversalResult_DTO<String> response = VerifyAccess.withPermission(requestMakerId, AUTH_CLEAR_KEY, Permissions_Model.WRITE,
+                servicesRepositoryImpl
+            );
             if (!response.getSuccess()) return UniversalResult_DTO.error(response.getLog());
 
             servicesConfigsRepositoryImpl.save(newConfig);
@@ -139,7 +124,9 @@ public class ServicesConfigs_Service {
 
     public UniversalResult_DTO<String> updateConfig(String requestMakerId, String AUTH_CLEAR_KEY, ServicesConfigs_Model configToUpdate) {
         try {
-            UniversalResult_DTO<String> response = verifyAccess(requestMakerId, AUTH_CLEAR_KEY, Permissions_Model.WRITE);
+            UniversalResult_DTO<String> response = VerifyAccess.withPermission(requestMakerId, AUTH_CLEAR_KEY, Permissions_Model.WRITE,
+                servicesRepositoryImpl
+            );
             if (!response.getSuccess()) return UniversalResult_DTO.error(response.getLog());
 
             if (!servicesConfigsRepositoryImpl.exist(configToUpdate.getConfigId()))
@@ -157,7 +144,9 @@ public class ServicesConfigs_Service {
     // DELETE
     public UniversalResult_DTO<String> deleteConfigById(String requestMakerId, String AUTH_CLEAR_KEY, String configToDeleteById) {
         try {
-            UniversalResult_DTO<String> response = verifyAccess(requestMakerId, AUTH_CLEAR_KEY, Permissions_Model.DELETE);
+            UniversalResult_DTO<String> response = VerifyAccess.withPermission(requestMakerId, AUTH_CLEAR_KEY, Permissions_Model.DELETE,
+                servicesRepositoryImpl
+            );
             if (!response.getSuccess()) return UniversalResult_DTO.error(response.getLog());
 
             if (!servicesConfigsRepositoryImpl.exist(configToDeleteById))

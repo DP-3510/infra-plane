@@ -44,7 +44,7 @@ public class ServicesConfigs_RepositoryImpl implements ServicesConfigs_Repositor
         config.setConfigData(document.get("CONFIG-DATA", Map.class));
 
         return Optional.of(config);
-    }
+    }   
 
     @Override
     public List<ServicesConfigs_Model> findAll() {

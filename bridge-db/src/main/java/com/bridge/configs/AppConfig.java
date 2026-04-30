@@ -37,6 +37,7 @@ public class AppConfig {
     // COLLECTIONS
     public static String SERVICES_COLLECTION_NAME;
     public static String CONFIGS_COLLECTION_NAME;
+    public static String TOKENS_COLLECTION_NAME;
 
     // END POINTS
     public static final String ROOT_ENDPOINT = "/bridge";
@@ -60,16 +61,30 @@ public class AppConfig {
     public static final String CONFIGS_ROOT_ENDPOINT = "/configs-of-services";
     public static final String CONFIGS_ENDPOINT_STATUS = "/status";
 
-            // READ
+                // READ
     public static final String CONFIGS_ENDPOINT_EXIST = "/exist";
     public static final String CONFIGS_ENDPOINT_GET_BY_ID = "/config";
     public static final String CONFIGS_ENDPOINT_GET_ALL = "/configs";
     public static final String CONFIGS_ENDPOINT_GET_OWNED = "/owned-configs";
 
-            // WRITE
+                // WRITE
     public static final String CONFIGS_ENDPOINT_CREATE = "/create";
     public static final String CONFIGS_ENDPOINT_UPDATE = "/update";
 
-            // DELETE
+                // DELETE
     public static final String CONFIGS_ENDPOINT_DELETE_BY_ID = "/delete";
+
+        // TOKENS
+    public static final String TOKENS_ROOT_ENDPOINT = "/tokens";
+    public static final String TOKENS_ENDPOINT_STATUS = "/status";
+                // READ
+    public static final String TOKENS_ENDPOINT_EXIST = "/exist";
+    public static final String TOKENS_ENDPOINT_GET_BY_ID = "/token";
+    public static final String TOKENS_ENDPOINT_GET_ALL = "/tokens";
+    public static final String TOKENS_ENDPOINT_APPROVE_ACCESS_TO_END_POINT = "/approve-access-to-end-point";
+                // WRITE
+    //public static final String TOKENS_ENDPOINT_CREATE = "/create";
+    //public static final String TOKENS_ENDPOINT_UPDATE = "/update";
+                // DELETE
+    public static final String TOKENS_ENDPOINT_DELETE_BY_ID = "/delete";
 }

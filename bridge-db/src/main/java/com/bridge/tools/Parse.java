@@ -1,5 +1,10 @@
 package com.bridge.tools;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Arrays;
+
 public class Parse {
     // CHARS
     public static String toString(String varName, String varValue) {
@@ -50,4 +55,47 @@ public class Parse {
         }
         return Boolean.parseBoolean(varValue);
     }
+
+    public static String toSha256(String input) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] hashBytes = md.digest(input.getBytes(StandardCharsets.UTF_8));
+
+            StringBuilder hex = new StringBuilder();
+            for (int i = 0;i < hashBytes.length; i++) {
+                String s = Integer.toHexString(0xff & hashBytes[i]);
+                if (s.length() == 1) hex.append('0');
+                hex.append(s);
+            }
+            return hex.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new RuntimeException("SHA-256 not available");
+        }
+    }
+
+    public static String toSha256(char[] input) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+    
+            byte[] inputBytes = new String(input).getBytes(StandardCharsets.UTF_8);
+            byte[] hashBytes = md.digest(inputBytes);
+    
+            StringBuilder hex = new StringBuilder();
+            for (int i = 0; i < hashBytes.length; i++) {
+                String s = Integer.toHexString(0xff & hashBytes[i]);
+                if (s.length() == 1) {
+                    hex.append('0');
+                }
+                hex.append(s);
+            }
+    
+            // Optional cleanup
+            Arrays.fill(inputBytes, (byte) 0);
+    
+            return hex.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new RuntimeException("SHA-256 not available");
+        }
+    }
 }
+

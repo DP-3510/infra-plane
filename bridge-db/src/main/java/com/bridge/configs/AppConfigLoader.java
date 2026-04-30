@@ -75,5 +75,8 @@ public class AppConfigLoader {
 
         String CONFIGS_COLLECTION_NAME = System.getenv("CONFIGS_COLLECTION_NAME");
         AppConfig.CONFIGS_COLLECTION_NAME = Parse.toString("CONFIGS_COLLECTION_NAME", CONFIGS_COLLECTION_NAME);
+
+        String TOKENS_COLLECTION_NAME = System.getenv("TOKENS_COLLECTION_NAME");
+        AppConfig.TOKENS_COLLECTION_NAME = Parse.toString("TOKENS_COLLECTION_NAME", TOKENS_COLLECTION_NAME);
     }
 }

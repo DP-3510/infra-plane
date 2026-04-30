@@ -28,6 +28,10 @@ public class UniversalResult_DTO<T> {
         return new UniversalResult_DTO(false, log, "", null);
     }
 
+    public static <T> UniversalResult_DTO<T> error(String log, T data) {
+        return new UniversalResult_DTO<T>(false, log, "", data);
+    }
+
     public static <T> UniversalResult_DTO<T> error(String log, Exception exception) {
         return new UniversalResult_DTO(false, log, exception != null ? exception.toString() : "", null);
     }

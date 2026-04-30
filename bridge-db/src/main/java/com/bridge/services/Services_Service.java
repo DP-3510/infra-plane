@@ -2,13 +2,12 @@ package com.bridge.services;
 
 import com.bridge.configs.AppConfig;
 import com.bridge.dto.UniversalResult_DTO;
-import com.bridge.security.Auth;
-import com.bridge.security.ValidatePermission;
+import com.bridge.repositories.implementations.Services_RepositoryImpl;
+import com.bridge.tools.VerifyAccess;
 import com.bridge.models.service.Permissions_Model;
 import com.bridge.models.service.Service_Model;
-import com.bridge.repositories.implementations.Services_RepositoryImpl;
-import org.springframework.stereotype.Service;
 
+import org.springframework.stereotype.Service;
 import java.util.Optional;
 
 @Service
@@ -22,30 +21,12 @@ public class Services_Service {
         this.servicesRepositoryImpl = servicesRepositoryImpl;
     }
 
-    // OTHER
-    private UniversalResult_DTO<String> verifyAccess(String requestMakerId, String AUTH_CLEAR_KEY, Permissions_Model requiredPermission) {
-        Optional<Service_Model> requestMakerService = servicesRepositoryImpl.findById(requestMakerId);
-
-        if (requestMakerService.isEmpty() || requestMakerService.get() == null){
-            return UniversalResult_DTO.error("[EXCEPTION] Can`t search service by id [" + requestMakerId + "], can`t proceed with out authentication.");
-        }
-        if (!requestMakerService.get().getIsActive()) {
-            return UniversalResult_DTO.error("[EXCEPTION] Service [" + requestMakerId + "] currently is inactive.");
-        }
-        if (!Auth.service(requestMakerService, AUTH_CLEAR_KEY)) {
-            return UniversalResult_DTO.error("[EXCEPTION] Authentication failed.");
-        }
-        if (!ValidatePermission.service(requestMakerService, collectionName, requiredPermission)) {
-            return UniversalResult_DTO.error("[EXCEPTION] No permission: [" + requiredPermission + "] - For collection: [" + collectionName + "].");
-        }
-
-        return UniversalResult_DTO.success("[LOG] All verifications passed successfully.");
-    }
-
     // READ
-    public UniversalResult_DTO<Boolean> serviceExist(String requestMakerId, String AUTH_CLEAR_KEY, String requestedServiceId) {
+    public UniversalResult_DTO<Boolean> serviceExist(String requestMakerId, String AUTH_HASH_KEY, String requestedServiceId) {
         try {
-            UniversalResult_DTO<String> response = verifyAccess(requestMakerId, AUTH_CLEAR_KEY, Permissions_Model.READ);
+            UniversalResult_DTO<String> response = VerifyAccess.withPermission(requestMakerId, AUTH_HASH_KEY, Permissions_Model.READ,
+                servicesRepositoryImpl
+            );
             if (!response.getSuccess()) return UniversalResult_DTO.error(response.getLog());
 
             return UniversalResult_DTO.success("[LOG] Service existence checked successfully. ", servicesRepositoryImpl.exist(requestedServiceId));
@@ -55,10 +36,12 @@ public class Services_Service {
         }
     }
 
-    public UniversalResult_DTO<Service_Model> getServiceById(String requestMakerId, String AUTH_CLEAR_KEY, String requestedServiceId) {
+    public UniversalResult_DTO<Service_Model> getServiceById(String requestMakerId, String AUTH_HASH_KEY, String requestedServiceId) {
         try {
 
-            UniversalResult_DTO<String> response = verifyAccess(requestMakerId, AUTH_CLEAR_KEY, Permissions_Model.READ);
+            UniversalResult_DTO<String> response = VerifyAccess.withPermission(requestMakerId, AUTH_HASH_KEY, Permissions_Model.READ,
+                servicesRepositoryImpl
+            );
             if (!response.getSuccess()) return UniversalResult_DTO.error(response.getLog());
 
             Optional<Service_Model> requestedService = servicesRepositoryImpl.findById(requestedServiceId);
@@ -72,9 +55,11 @@ public class Services_Service {
     }
 
     // WRITE
-    public UniversalResult_DTO<String> createService(String requestMakerId, String AUTH_CLEAR_KEY, Service_Model newService) {
+    public UniversalResult_DTO<String> createService(String requestMakerId, String AUTH_HASH_KEY, Service_Model newService) {
         try {
-            UniversalResult_DTO<String> response = verifyAccess(requestMakerId, AUTH_CLEAR_KEY, Permissions_Model.WRITE);
+            UniversalResult_DTO<String> response = VerifyAccess.withPermission(requestMakerId, AUTH_HASH_KEY, Permissions_Model.WRITE,
+                servicesRepositoryImpl
+            );
             if (!response.getSuccess()) return UniversalResult_DTO.error(response.getLog());
 
             servicesRepositoryImpl.save(newService);
@@ -85,9 +70,11 @@ public class Services_Service {
         }
     }
 
-    public UniversalResult_DTO<String> updateService(String requestMakerId, String AUTH_CLEAR_KEY, Service_Model serviceToUpdate) {
+    public UniversalResult_DTO<String> updateService(String requestMakerId, String AUTH_HASH_KEY, Service_Model serviceToUpdate) {
         try {
-            UniversalResult_DTO<String> response = verifyAccess(requestMakerId, AUTH_CLEAR_KEY, Permissions_Model.WRITE);
+            UniversalResult_DTO<String> response = VerifyAccess.withPermission(requestMakerId, AUTH_HASH_KEY, Permissions_Model.WRITE,
+                servicesRepositoryImpl
+            );
             if (!response.getSuccess()) return UniversalResult_DTO.error(response.getLog());
 
             if (!servicesRepositoryImpl.exist(serviceToUpdate.getId()))
@@ -102,9 +89,11 @@ public class Services_Service {
     }
 
     // DELETE
-    public UniversalResult_DTO<String> deleteById(String requestMakerId, String AUTH_CLEAR_KEY, String serviceToDeleteById) {
+    public UniversalResult_DTO<String> deleteById(String requestMakerId, String AUTH_HASH_KEY, String serviceToDeleteById) {
         try {
-            UniversalResult_DTO<String> response = verifyAccess(requestMakerId, AUTH_CLEAR_KEY, Permissions_Model.DELETE);
+            UniversalResult_DTO<String> response = VerifyAccess.withPermission(requestMakerId, AUTH_HASH_KEY, Permissions_Model.DELETE,
+                servicesRepositoryImpl
+            );
             if (!response.getSuccess()) return UniversalResult_DTO.error(response.getLog());
 
             if (!servicesRepositoryImpl.exist(serviceToDeleteById))
