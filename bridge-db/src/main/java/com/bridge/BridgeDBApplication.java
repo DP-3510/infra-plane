@@ -9,7 +9,6 @@ import com.bridge.configs.loaders.OptionalVaultSecretsLoader;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
-
 @SpringBootApplication
 public class BridgeDBApplication {
     public static void main(String[] args) throws Exception {

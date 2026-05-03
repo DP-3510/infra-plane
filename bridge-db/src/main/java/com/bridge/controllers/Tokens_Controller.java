@@ -1,7 +1,7 @@
 package com.bridge.controllers;
 
 import com.bridge.configs.AppConfig;
-import com.bridge.dto.UniversalResult_DTO;
+import com.bridge.dto.Universal_DTO;
 import com.bridge.models.token.Token_Model;
 import com.bridge.services.Tokens_Service;
 import com.bridge.tools.Parse;
@@ -26,31 +26,33 @@ public class Tokens_Controller {
 
     // STATUS
     @GetMapping(AppConfig.TOKENS_ENDPOINT_STATUS)
-    public UniversalResult_DTO<String> status() {
-        return UniversalResult_DTO.success("[LOG] The collection [" + tokensService.collectionName + "] is up.");
+    public Universal_DTO<String> status() {
+        return Universal_DTO.success("[LOG] The collection [" + tokensService.collectionName + "] is up.");
     }
 
     // READ
     @GetMapping(AppConfig.TOKENS_ENDPOINT_EXIST)
-    public UniversalResult_DTO<Boolean> exist(@RequestHeader("requestMakerId") String requestMakerId,
+    public Universal_DTO<Boolean> exist(@RequestHeader("requestMakerId") String requestMakerId,
                                         @RequestHeader("AUTH_CLEAR_KEY") String AUTH_CLEAR_KEY,
-                                        @RequestHeader("requestedTokenId") String requestedTokenId) {
-        
+                                        @RequestHeader("requestedTokenId") String requestedTokenId
+    ) {
         return tokensService.tokenExist(requestMakerId, Parse.toSha256(AUTH_CLEAR_KEY), Parse.toSha256(requestedTokenId));
     }
 
     @GetMapping(AppConfig.TOKENS_ENDPOINT_GET_BY_ID)
-    public UniversalResult_DTO<Token_Model> findById(@RequestHeader("requestMakerId") String requestMakerId,
+    public Universal_DTO<Token_Model> findById(@RequestHeader("requestMakerId") String requestMakerId,
                                             @RequestHeader("AUTH_CLEAR_KEY") String AUTH_CLEAR_KEY,
-                                            @RequestHeader("requestedTokenId") String requestedTokenId) {
+                                            @RequestHeader("requestedTokenId") String requestedTokenId
+    ) {
         return tokensService.getTokenById(requestMakerId, Parse.toSha256(AUTH_CLEAR_KEY), Parse.toSha256(requestedTokenId));
     }
     
     @GetMapping(AppConfig.TOKENS_ENDPOINT_APPROVE_ACCESS_TO_END_POINT)
-    public UniversalResult_DTO<Boolean> approveAccessToTheEndPoint(@RequestHeader("requestMakerId") String requestMakerId,
+    public Universal_DTO<Boolean> approveAccessToTheEndPoint(@RequestHeader("requestMakerId") String requestMakerId,
                                         @RequestHeader("AUTH_CLEAR_KEY") String AUTH_CLEAR_KEY,
                                         @RequestHeader("requestedTokenId") String requestedTokenId,
-                                        @RequestParam("endPoint") String endPoint) {
+                                        @RequestParam("endPoint") String endPoint
+    ) {
         return tokensService.approveAccessToTheEndPoint(requestMakerId, Parse.toSha256(AUTH_CLEAR_KEY), Parse.toSha256(requestedTokenId), endPoint);
     }    
 
@@ -73,9 +75,10 @@ public class Tokens_Controller {
 
     // DELETE
     @DeleteMapping(AppConfig.TOKENS_ENDPOINT_DELETE_BY_ID)
-    public UniversalResult_DTO<String> deleteById(@RequestHeader("requestMakerId") String requestMakerId, 
+    public Universal_DTO<String> deleteById(@RequestHeader("requestMakerId") String requestMakerId, 
                                         @RequestHeader("AUTH_CLEAR_KEY") String AUTH_CLEAR_KEY,
-                                        @RequestHeader("tokenToDelete") String tokenId) {
+                                        @RequestHeader("tokenToDelete") String tokenId
+    ) {
         return tokensService.deleteTokenById(requestMakerId, Parse.toSha256(AUTH_CLEAR_KEY), Parse.toSha256(tokenId));
     }
 }

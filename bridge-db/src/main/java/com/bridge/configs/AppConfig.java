@@ -87,4 +87,18 @@ public class AppConfig {
     //public static final String TOKENS_ENDPOINT_UPDATE = "/update";
                 // DELETE
     public static final String TOKENS_ENDPOINT_DELETE_BY_ID = "/delete";
-}
+
+        // UNIVERSAL 
+    public static final String UNIVERSAL_ROOT_ENDPOINT = "/universal-db-collections";
+    public static final String UNIVERSAL_ENDPOINT_STATUS = "/universal-db-collections-status";
+            // GET
+    public static final String UNIVERSAL_ENDPOINT_EXIST = "/exist-data-by-id";
+    public static final String UNIVERSAL_ENDPOINT_GET_BY_ID = "/get-data-by-id";
+    public static final String UNIVERSAL_ENDPOINT_GET_ALL = "/get-all-data";
+            // WRITE
+    public static final String UNIVERSAL_ENDPOINT_ADD_DATA = "/add-data";
+    public static final String UNIVERSAL_ENDPOINT_UPDATE_DATA = "/update-data-by-id";
+
+            // DELETE
+    public static final String UNIVERSAL_ENDPOINT_DELETE_BY_ID = "/delete-data-by-id";
+}   
