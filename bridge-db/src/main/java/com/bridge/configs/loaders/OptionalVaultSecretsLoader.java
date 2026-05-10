@@ -2,6 +2,8 @@ package com.bridge.configs.loaders;
 
 import com.bridge.configs.secrets.EnvSecrets;
 import com.bridge.configs.secrets.Secrets;
+import com.bridge.dto.Universal_DTO;
+import com.bridge.dto.Universal_DTO.LogStatus;
 import com.bridge.tools.Parse;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -21,7 +23,10 @@ public class OptionalVaultSecretsLoader {
     private static JsonNode dataNode;
 
     private static boolean checkConfig() {
-        if (!AppConfig.VAULT_USE) System.out.println("[LOG] Using [OptionalEnvSecretsLoader.java] to load secrets.");
+        if (!AppConfig.VAULT_USE) {
+            Universal_DTO message = Universal_DTO.success(LogStatus.INFO, "Using [OptionalEnvSecretsLoader.java] to load secrets.");
+            System.out.println(message.getLog());
+        }
         return AppConfig.VAULT_USE;
     }
 
@@ -41,7 +46,8 @@ public class OptionalVaultSecretsLoader {
         response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
         if (response.statusCode() != 200) {
-            throw new IllegalStateException("[ERROR] Error fetching secrets from Vault " + response.body());
+            Universal_DTO exceptionMessage = Universal_DTO.error(LogStatus.ERROR, "Error fetching secrets from Vault.");
+            throw new IllegalStateException(exceptionMessage.getLog() + response.body());
         }
     }
 
@@ -51,15 +57,18 @@ public class OptionalVaultSecretsLoader {
         dataNode = root.at("/data/data");
 
         if (dataNode.isMissingNode()) {
-            throw new IllegalStateException("[EXCEPTION] Vault response doesn't contain the [/data/data] node.");
+            Universal_DTO exceptionMessage = Universal_DTO.error(LogStatus.EXCEPTION, "Vault response doesn't contain the [/data/data] node.");
+            throw new IllegalStateException(exceptionMessage.getLog());
         }
     }
 
     public static String requireText(JsonNode node, String key) {
         JsonNode value = node.get(key);
-        if (value == null || value.isNull())
-            throw new IllegalStateException("[EXCEPTION] Missing secret [" + key + "] in Vault response.");
-
+        if (value == null || value.isNull()) {
+            Universal_DTO exceptionMessage = Universal_DTO.error(LogStatus.EXCEPTION, "Missing secret [" + key + "] in Vault response.");
+            throw new IllegalStateException(exceptionMessage.getLog());
+        }
+    
         return value.asText();
     }
 

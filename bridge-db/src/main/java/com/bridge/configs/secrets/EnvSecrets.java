@@ -1,6 +1,8 @@
 package com.bridge.configs.secrets;
 
 import com.bridge.configs.AppConfig;
+import com.bridge.dto.Universal_DTO;
+import com.bridge.dto.Universal_DTO.LogStatus;
 
 import java.util.Arrays;
 
@@ -22,17 +24,20 @@ public class EnvSecrets {
         if (VAULT_SECRET_PATH != null) Arrays.fill(VAULT_SECRET_PATH, '\0');
         if (VAULT_SECRET_TOKEN != null) Arrays.fill(VAULT_SECRET_TOKEN, '\0');
 
-        System.out.println("[LOG] Env secrets were cleared successfully.");
+        Universal_DTO message = Universal_DTO.success(LogStatus.INFO, "Env secrets were cleaned successfully.");
+        System.out.println(message.getLog());
     }
 
     public static void validate() {
         // VAULT
         if (AppConfig.VAULT_USE) {
             if (VAULT_SECRET_PATH == null || VAULT_SECRET_PATH.length == 0) {
-                throw new IllegalStateException("[EXCEPTION] Env secret [VAULT_SECRET_PATH] is not set or empty.");
+                Universal_DTO exceptionMessage = Universal_DTO.error(LogStatus.EXCEPTION, "Varaible [VAULT_SECRET_PATH] is null or empty.");
+                throw new IllegalStateException(exceptionMessage.getLog());
             }
             if (VAULT_SECRET_TOKEN == null || VAULT_SECRET_TOKEN.length == 0) {
-                throw new IllegalStateException("[EXCEPTION] Env secret [VAULT_SECRET_TOKEN] is not set or empty.");
+                Universal_DTO exceptionMessage = Universal_DTO.error(LogStatus.EXCEPTION, "Varaible [VAULT_SECRET_TOKEN] is null or empty.");
+                throw new IllegalStateException(exceptionMessage.getLog());
             }
         }
     }

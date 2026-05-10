@@ -1,6 +1,8 @@
 package com.bridge.repositories.implementations;
 
 import com.bridge.configs.modules.MongoConfig;
+import com.bridge.dto.Universal_DTO;
+import com.bridge.dto.Universal_DTO.LogStatus;
 import com.bridge.configs.AppConfig;
 import com.bridge.models.token.AllowedEndPoints_Model;
 import com.bridge.models.token.Token_Model;
@@ -12,8 +14,10 @@ import com.mongodb.client.MongoCollection;
 
 import static com.mongodb.client.model.Filters.eq;
 import com.bridge.tools.Parse;
-
-import java.util.*;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.HashMap;
 
 @Repository
 public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
@@ -22,31 +26,33 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
 
     // CONSTRUCTORS
     public Tokens_RepositoryImpl(MongoConfig.MongoCollectionFactory factory) {
-        this.COLLECTION = factory.getCollection(AppConfig.INFRASTRUCTURE_DATA_BASE, AppConfig.TOKENS_COLLECTION_NAME);
+        this.COLLECTION = factory.getCollection(AppConfig.INFRASTRUCTURE_DATA_BASE, AppConfig.TOKENS_COLLECTION_NAME).getData();
     }
     
     // READ
     @Override
-    public boolean exist(String clearTokenId) {
-        if (clearTokenId == null || clearTokenId.length() == 0) return false;
-        return findById(clearTokenId).isPresent();
+    public Universal_DTO<Boolean> exist(String id) {
+        Universal_DTO<Token_Model> tokenResult = findById(id);
+        return Universal_DTO.success(LogStatus.INFO, "Token existance checked successfully.", tokenResult.getSuccess());
     }
 
     @Override
-    public Optional<Token_Model> findById(String tokenHash) {
-        if (tokenHash == null || tokenHash.length() == 0) return Optional.empty();
+    public Universal_DTO<Token_Model> findById(String id) {
+        if (id == null)
+            return Universal_DTO.error(LogStatus.WARNING, "Variable [id] is null.");
         
-        Document tokenDocument = COLLECTION.find(eq("_id", tokenHash)).first();
-        if(tokenDocument == null) return Optional.empty();
+        Document tokenDocument = COLLECTION.find(eq("_id", id)).first();
+        if(tokenDocument == null)
+            return Universal_DTO.error(LogStatus.WARNING, "Variable [tokenDocument] is null.");
 
         Token_Model token = new Token_Model();
 
         token.setTokenId(tokenDocument.getString("_id"));
-        token.setOwnService(tokenDocument.getString("OWN-SERVICE"));
-        token.setIsActive(tokenDocument.getBoolean("IS-ACTIVE"));
+        token.setOwnServiceId(tokenDocument.getString("ownService"));
+        token.setIsActive(tokenDocument.getBoolean("isActive"));
         
         Map<String, AllowedEndPoints_Model> allowedEndPointsMap = new HashMap<>();
-        Document allowedServicesDocument = tokenDocument.get("ALLOWED-SERVICES", Document.class);
+        Document allowedServicesDocument = tokenDocument.get("allowedServices", Document.class);
         
         if (allowedServicesDocument != null) {
             List<String> allowedServiceKeys = new ArrayList<>(allowedServicesDocument.keySet());
@@ -54,35 +60,34 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
                 AllowedEndPoints_Model allowedEndPoints = new AllowedEndPoints_Model();
                 Document allowedServiceInner = allowedServicesDocument.get(allowedServiceKeys.get(i), Document.class);
                 
-                allowedEndPoints.setAllowedEndPoints(allowedServiceInner.getList("ALLOWED-END-POINTS", String.class));
+                allowedEndPoints.setAllowedEndPoints(allowedServiceInner.getList("allowedEndPoints", String.class));
                 allowedEndPointsMap.put(allowedServiceKeys.get(i), allowedEndPoints);
             }   
         }
 
         token.setAllowedServices(allowedEndPointsMap);
         
-        return Optional.of(token);
+        return Universal_DTO.success(LogStatus.INFO, "Token has been found successfully.", token);
     }
 
     @Override
-    public List<Token_Model> findAll() {
-        List<Document> tokensDocument = COLLECTION.find().into(new ArrayList<>());
-        if (tokensDocument != null && !tokensDocument.isEmpty()) return new ArrayList<>();
+    public Universal_DTO<List<Token_Model>> findAll() {
+        List<Document> tokenDocuments = COLLECTION.find().into(new ArrayList<>());
+        if (tokenDocuments == null || tokenDocuments.isEmpty())
+            return Universal_DTO.error(LogStatus.INFO, "There is no tokens yet.");
 
         List<Token_Model> tokens = new ArrayList<>();
 
-        if (tokensDocument == null) return tokens;
-
-        for (int i = 0; i < tokensDocument.size(); i++) {
-            Document tokenDocument = tokensDocument.get(i);
+        for (int i = 0; i < tokenDocuments.size(); i++) {
+            Document tokenDocument = tokenDocuments.get(i);
             Token_Model token = new Token_Model();
 
             token.setTokenId(tokenDocument.getString("_id"));
-            token.setOwnService(tokenDocument.getString("OWN-SERVICE"));
-            token.setIsActive(tokenDocument.getBoolean("IS-ACTIVE"));
+            token.setOwnServiceId(tokenDocument.getString("ownService"));
+            token.setIsActive(tokenDocument.getBoolean("isActive"));
             
             Map<String, AllowedEndPoints_Model> allowedServicesMap = new HashMap();
-            Document allowedServicesDocument = tokenDocument.get("ALLOWED-SERVICES", Document.class);
+            Document allowedServicesDocument = tokenDocument.get("allowedServices", Document.class);
             
             if (allowedServicesDocument != null) {
                 List<String> allowedServiceKeys = new ArrayList<>(allowedServicesDocument.keySet());
@@ -90,7 +95,7 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
                     AllowedEndPoints_Model allowedEndPoints = new AllowedEndPoints_Model();
                     Document allowedServiceInner = allowedServicesDocument.get(allowedServiceKeys.get(j), Document.class);
 
-                    allowedEndPoints.setAllowedEndPoints(allowedServiceInner.getList("ALLOWED-END-POINTS", String.class));
+                    allowedEndPoints.setAllowedEndPoints(allowedServiceInner.getList("allowedEndPoints", String.class));
                     allowedServicesMap.put(allowedServiceKeys.get(j), allowedEndPoints);
                 }
             }
@@ -99,8 +104,7 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
             tokens.add(token);
         }
 
-
-        return tokens;
+        return Universal_DTO.success(LogStatus.INFO, "All tokens has been found successfully.", tokens);
     }
 
     // WRITE
@@ -171,7 +175,11 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
     
     // DELETE
     @Override
-    public void deleteById(String tokenToDeleteById) {
-        COLLECTION.deleteOne(eq("_id", Parse.toSha256(tokenToDeleteById)));
+    public Universal_DTO<String> deleteById(String id) {
+        if (id == null)
+            return Universal_DTO.error(LogStatus.WARNING, "Variable [id] is null.");
+        
+        COLLECTION.deleteOne(eq("_id", id));
+        return Universal_DTO.success(LogStatus.INFO, "Token has been deleted by id.");
     }
 }

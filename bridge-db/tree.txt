@@ -21,7 +21,7 @@
 │   │       │           │       ├── EnvSecrets.java
 │   │       │           │       └── Secrets.java
 │   │       │           ├── controllers
-│   │       │           │   ├── ServicesConfigs_Controller.java
+│   │       │           │   ├── Configs_Controller.java
 │   │       │           │   ├── Services_Controller.java
 │   │       │           │   ├── Tokens_Controller.java
 │   │       │           │   └── Universal_Controller.java
@@ -29,7 +29,7 @@
 │   │       │           │   └── Universal_DTO.java
 │   │       │           ├── models
 │   │       │           │   ├── config
-│   │       │           │   │   └── ServicesConfigs_Model.java
+│   │       │           │   │   └── Config_Model.java
 │   │       │           │   ├── service
 │   │       │           │   │   ├── Collection_Model.java
 │   │       │           │   │   ├── DataBase_Model.java
@@ -40,14 +40,12 @@
 │   │       │           │       └── Token_Model.java
 │   │       │           ├── repositories
 │   │       │           │   ├── implementations
-│   │       │           │   │   ├── ServicesConfigs_RepositoryImpl.java
+│   │       │           │   │   ├── Configs_RepositoryImpl.java
 │   │       │           │   │   ├── Services_RepositoryImpl.java
 │   │       │           │   │   ├── Tokens_RepositoryImpl.java
 │   │       │           │   │   └── Universal_RepositoryImpl.java
 │   │       │           │   └── interfaces
-│   │       │           │       ├── ServicesCollection_RepositoryInt.java
-│   │       │           │       ├── ServicesConfigs_RepositoryInt.java
-│   │       │           │       ├── ServicesDataBase_RepositoryInt.java
+│   │       │           │       ├── Configs_RepositoryInt.java
 │   │       │           │       ├── Services_RepositoryInt.java
 │   │       │           │       ├── Tokens_RepositoryInt.java
 │   │       │           │       └── Universal_RepositoryInt.java
@@ -56,11 +54,12 @@
 │   │       │           │   ├── ValidatePermission.java
 │   │       │           │   └── VerifyAccess.java
 │   │       │           ├── services
-│   │       │           │   ├── ServicesConfigs_Service.java
+│   │       │           │   ├── Configs_Service.java
 │   │       │           │   ├── Services_Service.java
 │   │       │           │   ├── Tokens_Service.java
 │   │       │           │   └── Universal_Service.java
 │   │       │           └── tools
+│   │       │               ├── CallerUtil.java
 │   │       │               └── Parse.java
 │   │       └── resources
 │   │           └── application.properties

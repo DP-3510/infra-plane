@@ -1,13 +1,15 @@
 package com.bridge.models.service;
 
 import java.util.List;
+import com.bridge.dto.Universal_DTO;
+import com.bridge.dto.Universal_DTO.LogStatus;
 
 public class Service_Model {
     // VARIABLES
     private String serviceId;
-    private String AUTH_HASH_KEY;
+    private String authHashKey;
     private boolean isActive;
-    private List<String> configsId;
+    private List<String> ownedConfigs;
     private List<DataBase_Model> dataBases;
 
     // CONSTRUCTORS
@@ -15,13 +17,13 @@ public class Service_Model {
         this.isActive = false;
     }
 
-    public Service_Model(String serviceId, String AUTH_HASH_KEY, boolean isActive,
-                         List<String> configsId, List<DataBase_Model> dataBases) {
+    public Service_Model(String serviceId, String authHashKey, boolean isActive,
+                         List<String> ownedConfigs, List<DataBase_Model> dataBases) {
         this.serviceId = serviceId;
-        this.AUTH_HASH_KEY = AUTH_HASH_KEY;
+        this.authHashKey = authHashKey;
         this.isActive = isActive;
 
-        this.configsId = configsId;
+        this.ownedConfigs = ownedConfigs;
         this.dataBases = dataBases;
     }
 
@@ -30,18 +32,32 @@ public class Service_Model {
     public void setId(String serviceId) { this.serviceId = serviceId; }
 
     // KEY
-    public String getAUTH_HASH_KEY() { return this.AUTH_HASH_KEY; }
-    public void setAUTH_HASH_KEY(String AUTH_HASH_KEY) { this.AUTH_HASH_KEY = AUTH_HASH_KEY; }
+    public String getAuthHashKey() { return this.authHashKey; }
+    public void setAuthHashKey(String authHashKey) { this.authHashKey = authHashKey; }
 
     // ACTIVE
     public boolean getIsActive() { return this.isActive; }
     public void setIsActive(boolean isActive) { this.isActive = isActive; }
 
     // CONFIGS
-    public List<String> getConfigsId() { return this.configsId; }
-    public void setConfigsId(List<String> configsId) { this.configsId = configsId; }
+    public List<String> getOwnedConfigs() { return this.ownedConfigs; }
+    public void setOwnedConfigs(List<String> ownedConfigs) { this.ownedConfigs = ownedConfigs; }
 
     // DATABASES
     public List<DataBase_Model> getDataBases() { return this.dataBases; }
     public void setDataBases(List<DataBase_Model> dataBases) { this.dataBases = dataBases; }
+
+    // OTHER
+    public Universal_DTO<Boolean> validate() {
+        if (serviceId == null)
+            return Universal_DTO.error(LogStatus.ERROR, "Variable [id] is null.", false);
+        else if (authHashKey == null)
+            return Universal_DTO.error(LogStatus.ERROR, "Variable [authHashKey] is null.", false);
+        else if (ownedConfigs == null)
+            return Universal_DTO.error(LogStatus.ERROR, "Variable [ownedConfigs] is null.", false);
+        else if (dataBases == null)
+            return Universal_DTO.error(LogStatus.ERROR, "Variable [dataBases] is null.", false);
+        else
+            return Universal_DTO.error(LogStatus.INFO, "Service model [" + serviceId + "] is valid.", true);
+    }
 }

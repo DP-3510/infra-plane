@@ -11,8 +11,8 @@ public interface Universal_RepositoryInt {
     public Universal_DTO<List<Document>> getAllData(String dataBase, String collection);
 
     // WRITE
-    public Universal_DTO<String> pasteData(String dataBase, String collection, Universal_DTO data);
-    public Universal_DTO<String> updateData(String dataBase, String collection, Universal_DTO data);
+    public Universal_DTO<String> saveData(String dataBase, String collection, Document data);
+    public Universal_DTO<String> updateData(String dataBase, String collection, Document data);
 
     // DELETE
     public Universal_DTO<String> deleteData(String dataBase, String collection, String id);

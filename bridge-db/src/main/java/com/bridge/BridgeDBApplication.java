@@ -4,6 +4,8 @@ import com.bridge.configs.AppConfigLoader;
 import com.bridge.configs.loaders.NotOptionalEnvSecretsLoader;
 import com.bridge.configs.secrets.EnvSecrets;
 import com.bridge.configs.secrets.Secrets;
+import com.bridge.dto.Universal_DTO;
+import com.bridge.dto.Universal_DTO.LogStatus;
 import com.bridge.configs.loaders.OptionalEnvSecretsLoader;
 import com.bridge.configs.loaders.OptionalVaultSecretsLoader;
 import org.springframework.boot.SpringApplication;
@@ -24,18 +26,19 @@ public class BridgeDBApplication {
             OptionalVaultSecretsLoader.load();
         }
         catch (Exception e) {
-            System.err.println("[FATAL] Failed to start up application [" + e.getMessage() + "].");
-            e.printStackTrace();
+            Universal_DTO exceptionResult = Universal_DTO.error(LogStatus.EXCEPTION, "Failed to start up server.", e);
+            
+            System.out.println(exceptionResult.getLog() + exceptionResult.getStackTrace());
             System.exit(1);
         }
 
         // Start Spring Boot
         SpringApplication.run(BridgeDBApplication.class, args);
-        System.out.println("[LOG] Server is up successfully.");
+        Universal_DTO successResult = Universal_DTO.success(LogStatus.INFO, "Server is up.");
+        System.out.println(successResult.getLog());
 
         // Secrets clear
         Secrets.clear();
         EnvSecrets.clear();
-
     }
 }

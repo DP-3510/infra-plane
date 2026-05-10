@@ -1,18 +1,19 @@
 package com.bridge.repositories.interfaces;
 
+import com.bridge.dto.Universal_DTO;
 import com.bridge.models.service.Service_Model;
-import java.util.Optional;
+
 
 public interface Services_RepositoryInt {
     // READ
-    public boolean exist(String id);
-    public Optional<Service_Model> findById(String id);
+    public Universal_DTO<Boolean> exist(String id);
+    public Universal_DTO<Service_Model> findById(String id);
 
     // WRITE
-    public void save(Service_Model service);
-    public void update(Service_Model service);
+    public Universal_DTO<String> save(Service_Model service);
+    public Universal_DTO<String> update(Service_Model service);
 
     // DELETE
-    public void deleteById(String id);
+    public Universal_DTO<String> deleteById(String id);
 
 }

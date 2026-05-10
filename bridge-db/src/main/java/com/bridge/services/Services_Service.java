@@ -2,13 +2,12 @@ package com.bridge.services;
 
 import com.bridge.configs.AppConfig;
 import com.bridge.dto.Universal_DTO;
+import com.bridge.dto.Universal_DTO.LogStatus;
 import com.bridge.repositories.implementations.Services_RepositoryImpl;
 import com.bridge.security.VerifyAccess;
 import com.bridge.models.service.Permissions_Model;
 import com.bridge.models.service.Service_Model;
-
 import org.springframework.stereotype.Service;
-import java.util.Optional;
 
 @Service
 public class Services_Service {
@@ -24,86 +23,111 @@ public class Services_Service {
     }
 
     // READ
-    public Universal_DTO<Boolean> serviceExist(String requestMakerId, String AUTH_HASH_KEY, String requestedServiceId) {
+    public Universal_DTO<Boolean> serviceExist(String requestMakerId, String authHashKey, String id) {
         try {
-            Optional<Service_Model> requestMakerService = servicesRepository.findById(requestMakerId);
-            Universal_DTO<String> response = VerifyAccess.withPermission(requestMakerService, AUTH_HASH_KEY, 
-                Permissions_Model.READ, dataBaseName, collectionName);
+            Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
+            if (!serviceResult.getSuccess())
+                return Universal_DTO.error(serviceResult.getLogStatus(), serviceResult.getLog());
             
-            if (!response.getSuccess()) return Universal_DTO.error(response.getLog());
+            Universal_DTO<String> securityResult = 
+            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
+            if (!securityResult.getSuccess()) 
+                return Universal_DTO.error(securityResult.getLogStatus(), securityResult.getLog());
 
-            return Universal_DTO.success("[LOG] Service existence checked successfully. ", servicesRepository.exist(requestedServiceId));
+            return servicesRepository.exist(id);
         }
         catch (Exception e) {
-            return Universal_DTO.error("[EXCEPTION] Exception while checking service existence [" + e + "].");
+            Universal_DTO exceptionResult = Universal_DTO.error(LogStatus.EXCEPTION, "Failed check service existance by id.", e);
+
+            System.out.println(exceptionResult.getLog() + exceptionResult.getStackTrace());
+            return Universal_DTO.error(exceptionResult.getLog());
         }
     }
 
-    public Universal_DTO<Service_Model> getServiceById(String requestMakerId, String AUTH_HASH_KEY, String requestedServiceId) {
+    public Universal_DTO<Service_Model> getServiceById(String requestMakerId, String authHashKey, String id) {
         try {
-            Optional<Service_Model> requestMakerService = servicesRepository.findById(requestMakerId);
-            Universal_DTO<String> response = VerifyAccess.withPermission(requestMakerService, AUTH_HASH_KEY, 
-                Permissions_Model.READ, dataBaseName, collectionName);
+            Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
+            if (!serviceResult.getSuccess())
+                return Universal_DTO.error(serviceResult.getLog());
+
+            Universal_DTO<String> securityResult = 
+            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
+            if (!securityResult.getSuccess()) 
+                return Universal_DTO.error(securityResult.getLog());
             
-            if (!response.getSuccess()) return Universal_DTO.error(response.getLog());
-            return Universal_DTO.success("[LOG] Service has been found successfully.", requestMakerService.get());
+            return servicesRepository.findById(id);
         }
         catch (Exception e) {
-            return Universal_DTO.error("[EXCEPTION] Exception while finding service by id [" + e + "].");
+            Universal_DTO exceptionResult = Universal_DTO.error(LogStatus.EXCEPTION, "Failed get service by id.", e);
+
+            System.out.println(exceptionResult.getLog() + exceptionResult.getStackTrace());
+            return Universal_DTO.error(exceptionResult.getLog());
         }
     }
 
     // WRITE
-    public Universal_DTO<String> createService(String requestMakerId, String AUTH_HASH_KEY, Service_Model newService) {
+    public Universal_DTO<String> saveService(String requestMakerId, String authHashKey, Service_Model newService) {
         try {
-            Optional<Service_Model> requestMakerService = servicesRepository.findById(requestMakerId);
-            Universal_DTO<String> response = VerifyAccess.withPermission(requestMakerService, AUTH_HASH_KEY, 
-                Permissions_Model.READ, dataBaseName, collectionName);
-            
-            if (!response.getSuccess()) return Universal_DTO.error(response.getLog());
+            Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
+            if (!serviceResult.getSuccess())
+                return Universal_DTO.error(serviceResult.getLogStatus(), serviceResult.getLog());
 
-            servicesRepository.save(newService);
-            return Universal_DTO.success("[LOG] New service has been added successfully.");
+            Universal_DTO<String> securityResult = 
+            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
+            if (!serviceResult.getSuccess())
+                return Universal_DTO.error(serviceResult.getLogStatus(), securityResult.getLog());
+
+            if (!securityResult.getSuccess()) return Universal_DTO.error(securityResult.getLog());
+            return servicesRepository.save(newService);
         }
         catch(Exception e) {
-            return Universal_DTO.error("[EXCEPTION] Exception while saving new service [" + e + "].");
+            Universal_DTO exceptionResult = Universal_DTO.error(LogStatus.EXCEPTION, "Failed to save service.", e);
+
+            System.out.println(exceptionResult.getLog() + exceptionResult.getStackTrace());
+            return Universal_DTO.error(exceptionResult.getLog());
         }
     }
 
-    public Universal_DTO<String> updateService(String requestMakerId, String AUTH_HASH_KEY, Service_Model serviceToUpdate) {
+    public Universal_DTO<String> updateService(String requestMakerId, String authHashKey, Service_Model serviceToUpdate) {
         try {
-            Optional<Service_Model> requestMakerService = servicesRepository.findById(requestMakerId);
-            Universal_DTO<String> response = VerifyAccess.withPermission(requestMakerService, AUTH_HASH_KEY, 
-                Permissions_Model.READ, dataBaseName, collectionName);
+            Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
+            if (!serviceResult.getSuccess())
+                return Universal_DTO.error(serviceResult.getLog());
             
-            if (!response.getSuccess()) return Universal_DTO.error(response.getLog());
-            if (!servicesRepository.exist(serviceToUpdate.getId()))
-                return Universal_DTO.error("[EXCEPTION] Requested service to update is not found.");
+            Universal_DTO<String> securityResult = 
+            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
+            if (!serviceResult.getSuccess())
+                return Universal_DTO.error(securityResult.getLog());
 
-            servicesRepository.update(serviceToUpdate);
-            return Universal_DTO.success("[LOG] Update of service passed successfully.");
+            return servicesRepository.update(serviceToUpdate);
         }
         catch (Exception e) {
-            return Universal_DTO.error("[EXCEPTION] Exception while updating service [" + e + "].");
+            Universal_DTO exceptionResult = Universal_DTO.error(LogStatus.EXCEPTION, "Failed to update service by id.");
+
+            System.out.println(exceptionResult.getLog() + exceptionResult.getStackTrace());
+            return Universal_DTO.error(exceptionResult.getLog());
         }
     }
 
     // DELETE
-    public Universal_DTO<String> deleteById(String requestMakerId, String AUTH_HASH_KEY, String serviceToDeleteById) {
+    public Universal_DTO<String> deleteById(String requestMakerId, String authHashKey, String id) {
         try {
-            Optional<Service_Model> requestMakerService = servicesRepository.findById(requestMakerId);
-            Universal_DTO<String> response = VerifyAccess.withPermission(requestMakerService, AUTH_HASH_KEY, 
+            Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
+            if (!serviceResult.getSuccess())
+                return Universal_DTO.error(serviceResult.getLog());
+            
+            Universal_DTO<String> securityResult = VerifyAccess.withPermission(serviceResult.getData(), authHashKey, 
                 Permissions_Model.READ, dataBaseName, collectionName);
+            if (!securityResult.getSuccess()) 
+                return Universal_DTO.error(securityResult.getLog());
             
-            if (!response.getSuccess()) return Universal_DTO.error(response.getLog());
-            if (!servicesRepository.exist(serviceToDeleteById))
-                return Universal_DTO.error("[EXCEPTION] Requested service to delete is not found.");
-            
-            servicesRepository.deleteById(serviceToDeleteById);
-            return Universal_DTO.success("[LOG] Deletion of service by id passed successfully.");
+            return servicesRepository.deleteById(id);
         }
         catch (Exception e) {
-            return Universal_DTO.error("[EXCEPTION] Exception while deleting service [" + e + "].");
+            Universal_DTO exceptionResult = Universal_DTO.error(LogStatus.EXCEPTION, "Failed to delete service by id.", e);
+
+            System.out.println(exceptionResult.getLog() + exceptionResult.getStackTrace());
+            return Universal_DTO.error(exceptionResult.getLog());
         }
     }
 }

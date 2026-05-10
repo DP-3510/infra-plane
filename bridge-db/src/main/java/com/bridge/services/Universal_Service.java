@@ -5,11 +5,12 @@ import org.springframework.stereotype.Service;
 import com.bridge.repositories.implementations.Services_RepositoryImpl;
 import com.bridge.repositories.implementations.Universal_RepositoryImpl;
 import com.bridge.security.VerifyAccess;
+import com.bridge.configs.AppConfig;
 import com.bridge.dto.Universal_DTO;
+import com.bridge.dto.Universal_DTO.LogStatus;
 import com.bridge.models.service.*;
 import org.bson.Document;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class Universal_Service {
@@ -23,55 +24,158 @@ public class Universal_Service {
         this.servicesRepository = servicesRepository;    
     }
 
+    // OTHER
+    private Universal_DTO<Boolean> validateInfrastructureDbAccess(String dataBaseName) {
+        if (dataBaseName != null && dataBaseName.equals(AppConfig.INFRASTRUCTURE_DATA_BASE))
+            return Universal_DTO.error(LogStatus.WARNING, "Permission denied to data base [" + AppConfig.INFRASTRUCTURE_DATA_BASE + "].", false);
+        
+        return Universal_DTO.error(LogStatus.INFO, "Pemission granted.", true);
+    }
+
     // READ
-    public Universal_DTO<Boolean> existData(String requestMakerId, String AUTH_HASH_KEY, 
-        String dataBase, String collection, String id
+    public Universal_DTO<Boolean> existData(String requestMakerId, String authHashKey, 
+        String dataBaseName, String collectionName, String id
     ) {
         try {
-            Optional<Service_Model> requestMakerService = servicesRepository.findById(requestMakerId);
-            Universal_DTO<String> response = VerifyAccess.withPermission(requestMakerService, AUTH_HASH_KEY, Permissions_Model.READ, dataBase, collection);
-
-            if (!response.getSuccess()) return Universal_DTO.error(response.getLog(), response.getSuccess()); 
+            Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
+            Universal_DTO<String> securityResult = 
+            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
+            if (!securityResult.getSuccess()) 
+                return Universal_DTO.error(securityResult.getLog()); 
             
-            return universalRepository.existData(dataBase, collection, id);
+            Universal_DTO<Boolean> permissionResult = validateInfrastructureDbAccess(dataBaseName);
+            if (!permissionResult.getData())
+                return Universal_DTO.error(permissionResult.getLogStatus(), permissionResult.getLog());
+
+            return universalRepository.existData(dataBaseName, collectionName, id);
         } 
         catch(Exception e) {
-            return Universal_DTO.error("[EXCEPTION] Exception while cheking existance of object [" + id + "] " + 
-            "in data base [" + dataBase + "] in collection [" + collection + "]", e);
+            Universal_DTO exceptionResult = Universal_DTO.error(LogStatus.EXCEPTION, "Failed check data existance by id.", e);
+            
+            System.out.println(exceptionResult.getLog() + exceptionResult.getStackTrace());
+            return Universal_DTO.error(exceptionResult.getLog());
         } 
     }   
     
-    public Universal_DTO<Document> getDataById(String requestMakerId, String AUTH_HASH_KEY,
-        String dataBase, String collection, String id
+    public Universal_DTO<Document> getDataById(String requestMakerId, String authHashKey,
+        String dataBaseName, String collectionName, String id
     ) {
         try {
-            Optional<Service_Model> requestMakerService = servicesRepository.findById(requestMakerId);
-            Universal_DTO<String> response = VerifyAccess.withPermission(requestMakerService, AUTH_HASH_KEY, Permissions_Model.READ, dataBase, collection);
+            Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
+            Universal_DTO<String> securityResult = 
+            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
+            if (!securityResult.getSuccess()) 
+                return Universal_DTO.error(securityResult.getLog()); 
 
-            if (!response.getSuccess()) return Universal_DTO.error(response.getLog(), new Document());
+            Universal_DTO<Boolean> permissionResult = validateInfrastructureDbAccess(dataBaseName);
+            if (!permissionResult.getData())
+                return Universal_DTO.error(permissionResult.getLogStatus(), permissionResult.getLog());
 
-            return universalRepository.getData(dataBase, collection, id);
+            return universalRepository.getData(dataBaseName, collectionName, id);
         }
         catch(Exception e) {
-            return Universal_DTO.error("[EXCEPTION] Exception while getting the object by id [" + id + "] " +
-            "in data base [" + dataBase + "] in collection [" + collection + "].", e);
+            Universal_DTO exceptionResult = Universal_DTO.error(LogStatus.EXCEPTION, "Failed find data by id.", e);
+            
+            System.out.println(exceptionResult.getLog() + exceptionResult.getStackTrace());
+            return Universal_DTO.error(exceptionResult.getLog());
         }
     }
 
-    public Universal_DTO<List<Document>> getAllData(String requestMakerId, String AUTH_HASH_KEY,
-        String dataBase, String collection
+    public Universal_DTO<List<Document>> getAllData(String requestMakerId, String authHashKey,
+        String dataBaseName, String collectionName
     ) {
         try {
-            return universalRepository.getAllData(dataBase, collection);
+            Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
+            Universal_DTO<String> securityResult = 
+            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
+            if (!securityResult.getSuccess()) 
+                return Universal_DTO.error(securityResult.getLog());
+
+            Universal_DTO<Boolean> permissionResult = validateInfrastructureDbAccess(dataBaseName);
+            if (!permissionResult.getData())
+                return Universal_DTO.error(permissionResult.getLogStatus(), permissionResult.getLog());
+
+            return universalRepository.getAllData(dataBaseName, collectionName);
         }
         catch (Exception e) {
-            return Universal_DTO.error("[EXCEPTION] Exception while getting all data from " +
-            "data base [" + dataBase + "] in collection [" + collection + "]." , e);
+            Universal_DTO exceptionResult = Universal_DTO.error(LogStatus.EXCEPTION, "Failed get all data.", e);
+
+            System.out.println(exceptionResult.getLog() + exceptionResult.getStackTrace());
+            return Universal_DTO.error(exceptionResult.getLog());
         }
     }
     
     // WRITE
+    public Universal_DTO<String> saveData(String requestMakerId, String authHashKey,
+        String dataBaseName, String collectionName, Document data
+    ) {
+        try {
+            Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
+            Universal_DTO<String> securityResult = 
+            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
+            if (!securityResult.getSuccess()) 
+                return Universal_DTO.error(securityResult.getLog());
+
+            Universal_DTO<Boolean> permissionResult = validateInfrastructureDbAccess(dataBaseName);
+            if (!permissionResult.getData())
+                return Universal_DTO.error(permissionResult.getLogStatus(), permissionResult.getLog());
+
+            return universalRepository.saveData(dataBaseName, collectionName, data);
+        }
+        catch(Exception e) {
+            Universal_DTO exceptionResult = Universal_DTO.error(LogStatus.EXCEPTION, "Failed save data.", e);
+
+            System.out.println(exceptionResult.getLog() + exceptionResult.getStackTrace());
+            return Universal_DTO.error(exceptionResult.getLog());
+        }
+    }
+
+    public Universal_DTO<String> updateData(String requestMakerId, String authHashKey,
+        String dataBaseName, String collectionName, Document data
+    ) {
+        try {
+            Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
+            Universal_DTO<String> securityResult = 
+            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
+            if (!securityResult.getSuccess()) 
+                return Universal_DTO.error(securityResult.getLog());
+
+            Universal_DTO<Boolean> permissionResult = validateInfrastructureDbAccess(dataBaseName);
+            if (!permissionResult.getData())
+                return Universal_DTO.error(permissionResult.getLogStatus(), permissionResult.getLog());
+
+            return universalRepository.updateData(dataBaseName, collectionName, data);
+        }
+        catch(Exception e) {
+            Universal_DTO exceptionResult = Universal_DTO.error(LogStatus.EXCEPTION, "Failed update data by id.", e);
+
+            System.out.println(exceptionResult.getLog() + exceptionResult.getStackTrace());
+            return Universal_DTO.error(exceptionResult.getLog());
+        }
+    }
 
     // DELETE
+    public Universal_DTO<String> deleteDataById(String requestMakerId, String authHashKey,
+        String dataBaseName, String collectionName, String id
+    ) {
+        try {
+            Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
+            Universal_DTO<String> securityResult = 
+            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
+            if (!securityResult.getSuccess()) 
+                return Universal_DTO.error(securityResult.getLog());
+            
+            Universal_DTO<Boolean> permissionResult = validateInfrastructureDbAccess(dataBaseName);
+            if (!permissionResult.getData())
+                return Universal_DTO.error(permissionResult.getLogStatus(), permissionResult.getLog());
 
+            return universalRepository.deleteData(dataBaseName, collectionName, id);
+        }
+        catch(Exception e) {
+            Universal_DTO exceptionResult = Universal_DTO.error(LogStatus.EXCEPTION, "Failed delete data by id.", e);
+
+            System.out.println(exceptionResult.getLog() + exceptionResult.getStackTrace());
+            return Universal_DTO.error(exceptionResult.getLog());
+        }
+    }
 }

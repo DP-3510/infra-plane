@@ -2,12 +2,17 @@ package com.bridge.configs.loaders;
 
 import com.bridge.configs.AppConfig;
 import com.bridge.configs.secrets.Secrets;
+import com.bridge.dto.Universal_DTO;
+import com.bridge.dto.Universal_DTO.LogStatus;
 import com.bridge.tools.Parse;
 
 public class OptionalEnvSecretsLoader {
 
     private static boolean checkConfig() {
-        if (AppConfig.VAULT_USE) System.out.println("[LOG] Using [OptionalVaultSecretsLoader.java] to load secrets.");
+        if (AppConfig.VAULT_USE) {
+            Universal_DTO message = Universal_DTO.success(LogStatus.INFO, "Using [OptionalVaultSecretsLoader.java] to load secrets.");
+            System.out.println(message.getLog());
+        }
         return !AppConfig.VAULT_USE;
     }
 

@@ -1,6 +1,8 @@
 package com.bridge.repositories.implementations;
 
 import com.bridge.configs.modules.MongoConfig;
+import com.bridge.dto.Universal_DTO;
+import com.bridge.dto.Universal_DTO.LogStatus;
 import com.bridge.configs.AppConfig;
 import com.bridge.models.service.Collection_Model;
 import com.bridge.models.service.DataBase_Model;
@@ -12,8 +14,8 @@ import org.bson.Document;
 import org.springframework.stereotype.Repository;
 
 import static com.mongodb.client.model.Filters.eq;
-
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
 
 @Repository
 public class Services_RepositoryImpl implements Services_RepositoryInt {
@@ -22,31 +24,37 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
 
     // CONSTRUCTORS
     public Services_RepositoryImpl(MongoConfig.MongoCollectionFactory factory) {
-        this.COLLECTION = factory.getCollection(AppConfig.INFRASTRUCTURE_DATA_BASE, AppConfig.SERVICES_COLLECTION_NAME);
+        this.COLLECTION = factory.getCollection(AppConfig.INFRASTRUCTURE_DATA_BASE, AppConfig.SERVICES_COLLECTION_NAME).getData();
+    
     }
 
     // READ
     @Override
-    public boolean exist(String id) {
-        return findById(id).isPresent();
+    public Universal_DTO<Boolean> exist(String id) {
+        Universal_DTO<Service_Model> serviceResult = findById(id);
+        return Universal_DTO.success(LogStatus.INFO, "Service existance has been checked successfully.", serviceResult.getSuccess());
     }
 
     @Override
-    public Optional<Service_Model> findById(String requestedServiceId) {
-        Document serviceDocument = COLLECTION.find(eq("_id", requestedServiceId)).first();
-        if(serviceDocument == null) return Optional.empty();
+    public Universal_DTO<Service_Model> findById(String id) {
+        if (id == null)
+            return Universal_DTO.error(LogStatus.WARNING, "Variable [requestedServiceId] is null.");
+
+        Document serviceDocument = COLLECTION.find(eq("_id", id)).first();
+        if(serviceDocument == null)
+            return Universal_DTO.error(LogStatus.WARNING, "Variable [serviceDocument] is null.");
 
         Service_Model service = new Service_Model();
 
         service.setId(serviceDocument.getString("_id"));
-        service.setAUTH_HASH_KEY(serviceDocument.getString("AUTH_HASH_KEY"));
-        service.setIsActive(serviceDocument.getBoolean("IS-ACTIVE", false));
+        service.setAuthHashKey(serviceDocument.getString("authHashKey"));
+        service.setIsActive(serviceDocument.getBoolean("isActive", false));
 
-        List<String> configs = serviceDocument.getList("CONFIG-LIST", String.class);
-        if (configs != null) service.setConfigsId(configs);
+        List<String> configs = serviceDocument.getList("ownedConfigs", String.class);
+        if (configs != null) service.setOwnedConfigs(configs);
 
         List<DataBase_Model> dataBases = new ArrayList<>();
-        Document dataBaseDocument = serviceDocument.get("DATA-BASE-LIST", Document.class);
+        Document dataBaseDocument = serviceDocument.get("dataBaseList", Document.class);
 
         if (dataBaseDocument != null) {
             List<String> dataBaseKeys = new ArrayList<>(dataBaseDocument.keySet());
@@ -56,7 +64,7 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
                 dataBase.setDataBaseName(dataBaseName);
 
                 Document dataBaseInner = dataBaseDocument.get(dataBaseName, Document.class);
-                Document collectionDocument = dataBaseInner.get("COLLECTION-LIST", Document.class);
+                Document collectionDocument = dataBaseInner.get("collectionList", Document.class);
                 List<Collection_Model> collections = new ArrayList<>();
 
                 if (collectionDocument != null) {
@@ -83,25 +91,31 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
 
         }
         service.setDataBases(dataBases);
-        return Optional.of(service);
+        return Universal_DTO.success(LogStatus.INFO, "Service has beed found successfully.", service);
     }
 
     // WRITE
     @Override
-    public void save(Service_Model newService) {
+    public Universal_DTO<String> save(Service_Model newService) {
+        if (newService == null) 
+            return Universal_DTO.error(LogStatus.WARNING, "Variable [newService] is null.");
+        
         Document newServiceDocument = new Document();
 
-        if (newService.getId() == null || newService.getId().isEmpty()) return;
+        if (newService.getId() == null || newService.getId().isEmpty()) 
+            return Universal_DTO.error(LogStatus.WARNING, "Variable [newService] is null or empty");
+
         newServiceDocument.append("_id", newService.getId());
 
-        if (newService.getAUTH_HASH_KEY() == null || newService.getAUTH_HASH_KEY().isEmpty()) return;
-        newServiceDocument.append("AUTH_HASH_KEY", newService.getAUTH_HASH_KEY());
+        if (newService.getAuthHashKey() == null || newService.getAuthHashKey().isEmpty()) 
+            return Universal_DTO.error(LogStatus.WARNING, "Variable [authHashKey] is null or empty.");
+        
+        newServiceDocument.append("authHashKey", newService.getAuthHashKey());
+        newServiceDocument.append("isActive", newService.getIsActive());
 
-        newServiceDocument.append("IS-ACTIVE", newService.getIsActive());
-
-        List<String> configs = newService.getConfigsId();
-        if (configs == null || configs.isEmpty()) newServiceDocument.append("CONFIG-LIST", new ArrayList());
-        else newServiceDocument.append("CONFIG-LIST", configs);
+        List<String> configs = newService.getOwnedConfigs();
+        if (configs == null || configs.isEmpty()) newServiceDocument.append("ownedConfigs", new ArrayList());
+        else newServiceDocument.append("ownedConfigs", configs);
 
         Document dataBasesDocument = new Document();
         List<DataBase_Model> dataBases = newService.getDataBases();
@@ -129,34 +143,41 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
                     }
                     collectionsDocument.append(collection.getCollectionName(), permissionsString);
                 }
-                Document dataBaseInner = new Document("COLLECTION-LIST", collectionsDocument);
+                Document dataBaseInner = new Document("collectionList", collectionsDocument);
                 dataBasesDocument.append(dataBase.getDataBaseName(), dataBaseInner);
             }
         }
-        else newServiceDocument.append("DATA-BASE-LIST", new ArrayList<>());
-        newServiceDocument.append("DATA-BASE-LIST", dataBasesDocument);
+        else newServiceDocument.append("dataBaseList", new ArrayList<>());
+        newServiceDocument.append("dataBaseList", dataBasesDocument);
+        
         COLLECTION.insertOne(newServiceDocument);
+        return Universal_DTO.success(LogStatus.INFO, "Service has been saved successfully.");
     }
 
     @Override
-    public void update(Service_Model serviceToUpdate) {
+    public Universal_DTO<String> update(Service_Model serviceToUpdate) {
+        if (serviceToUpdate == null) 
+            return Universal_DTO.error(LogStatus.WARNING, "Variable [serviceToUpdate] is null.");
+        
         Document serviceDocument = new Document();
 
-        if (serviceToUpdate.getId() == null || serviceToUpdate.getId().isEmpty()) return;
+        if (serviceToUpdate.getId() == null || serviceToUpdate.getId().isEmpty())
+            return Universal_DTO.error(LogStatus.WARNING, "Variable [id] is null or empty.");
         serviceDocument.append("_id", serviceToUpdate.getId());
 
-        if (serviceToUpdate.getAUTH_HASH_KEY() == null || serviceToUpdate.getAUTH_HASH_KEY().isEmpty()) return;
-        serviceDocument.append("AUTH_HASH_KEY", serviceToUpdate.getAUTH_HASH_KEY());
+        if (serviceToUpdate.getAuthHashKey() == null || serviceToUpdate.getAuthHashKey().isEmpty())
+            return Universal_DTO.error(LogStatus.WARNING, "Variable [authHashKey] is null or empty.");
 
-        serviceDocument.append("IS-ACTIVE", serviceToUpdate.getIsActive());
+        serviceDocument.append("authHashKey", serviceToUpdate.getAuthHashKey());
+        serviceDocument.append("isActive", serviceToUpdate.getIsActive());
 
-        if (serviceToUpdate.getConfigsId() != null) {
-            serviceDocument.append("CONFIG-LIST", serviceToUpdate.getConfigsId());
+        if (serviceToUpdate.getOwnedConfigs() != null) {
+            serviceDocument.append("ownedConfigs", serviceToUpdate.getOwnedConfigs());
         }
-        else serviceDocument.append("CONFIG-LIST", new ArrayList<>());
+        else serviceDocument.append("ownedConfigs", new ArrayList<>());
 
-        if (serviceToUpdate.getConfigsId() == null || serviceToUpdate.getConfigsId().isEmpty()) {
-            serviceDocument.append("DATA-BASE-LIST", new Document());
+        if (serviceToUpdate.getOwnedConfigs() == null || serviceToUpdate.getOwnedConfigs().isEmpty()) {
+            serviceDocument.append("dataBaseList", new Document());
         }
         else {
             Document dataBasesDocument = new Document();
@@ -185,18 +206,23 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
                     }
                     else collectionsDocument.append(collection.getCollectionName(), new ArrayList<>());
                 }
-                Document dataBaseInner = new Document("COLLECTION-LIST", collectionsDocument);
+                Document dataBaseInner = new Document("collectionList", collectionsDocument);
                 dataBasesDocument.append(dataBase.getDataBaseName(), dataBaseInner);
             }
-            serviceDocument.append("DATA-BASE-LIST", dataBasesDocument);
+            serviceDocument.append("dataBaseList", dataBasesDocument);
         }
 
         COLLECTION.replaceOne(eq("_id", serviceToUpdate.getId()), serviceDocument);
+        return Universal_DTO.success(LogStatus.INFO, "Service has been updated by id successfully.");
     }
 
     // DELETE
     @Override
-    public  void deleteById(String serviceToDeleteById) {
-        COLLECTION.deleteOne(eq("_id", serviceToDeleteById));
+    public Universal_DTO<String> deleteById(String id) {
+        if (id == null) 
+            return Universal_DTO.error(LogStatus.WARNING, "Variable [id] is null.");
+        
+        COLLECTION.deleteOne(eq("_id", id));
+        return Universal_DTO.success(LogStatus.INFO, "Service has been deleted by id successfully."); 
     }
 }

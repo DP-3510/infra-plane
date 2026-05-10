@@ -28,44 +28,44 @@ public class Services_Controller {
 
     // READ
     @GetMapping(AppConfig.SERVICES_ENDPOINT_EXIST)
-    public Universal_DTO<Boolean> serviceExist(@RequestHeader("requestMakerId") String requestMakerId,
-                                            @RequestHeader("AUTH_CLEAR_KEY") String AUTH_CLEAR_KEY,
-                                            @RequestParam("requestedServiceId") String requestedServiceId
+    public Universal_DTO<Boolean> existById(@RequestHeader("Request-Maker-Id") String requestMakerId,
+                                            @RequestHeader("Auth-Clear-Key") String authClearKey,
+                                            @RequestParam("id") String id
     ) {
-        return trustedServicesService.serviceExist(requestMakerId, Parse.toSha256(AUTH_CLEAR_KEY), requestedServiceId);
+        return trustedServicesService.serviceExist(requestMakerId, Parse.toSha256(authClearKey), id);
     }
 
     @GetMapping(AppConfig.SERVICES_ENDPOINT_GET_BY_ID)
-    public Universal_DTO<Service_Model> serviceFindById(@RequestHeader("requestMakerId") String requestMakerId,
-                                                   @RequestHeader("AUTH_CLEAR_KEY") String AUTH_CLEAR_KEY,
-                                                   @RequestParam("requestedServiceId") String requestedServiceId
+    public Universal_DTO<Service_Model> serviceById(@RequestHeader("Request-Maker-Id") String requestMakerId,
+                                                   @RequestHeader("Auth-Clear-Key") String authClearKey,
+                                                   @RequestParam("id") String id
     ) {
-        return trustedServicesService.getServiceById(requestMakerId, Parse.toSha256(AUTH_CLEAR_KEY), requestedServiceId);
+        return trustedServicesService.getServiceById(requestMakerId, Parse.toSha256(authClearKey), id);
     }
 
     // WRITE
     @PostMapping(AppConfig.SERVICES_ENDPOINT_CREATE)
-    public Universal_DTO<String> serviceCreate(@RequestHeader("requestMakerId") String requestMakerId,
-                              @RequestHeader("AUTH_CLEAR_KEY") String AUTH_CLEAR_KEY,
-                              @RequestBody Service_Model newService
+    public Universal_DTO<String> save(@RequestHeader("Request-Maker-Id") String requestMakerId,
+                              @RequestHeader("Auth-Clear-Key") String authClearKey,
+                              @RequestBody Service_Model serviceToSave
     ) {
-        return trustedServicesService.createService(requestMakerId, Parse.toSha256(AUTH_CLEAR_KEY), newService);
+        return trustedServicesService.saveService(requestMakerId, Parse.toSha256(authClearKey), serviceToSave);
     }
 
     @PutMapping(AppConfig.SERVICES_ENDPOINT_UPDATE)
-    public Universal_DTO<String> serviceUpdate(@RequestHeader("requestMakerId") String requestMakerId,
-                              @RequestHeader("AUTH_CLEAR_KEY") String AUTH_CLEAR_KEY,
+    public Universal_DTO<String> updateById(@RequestHeader("Request-Maker-Id") String requestMakerId,
+                              @RequestHeader("Auth-Clear-Key") String authClearKey,
                               @RequestBody Service_Model serviceToUpdate
     ) { 
-        return trustedServicesService.updateService(requestMakerId, Parse.toSha256(AUTH_CLEAR_KEY), serviceToUpdate);
+        return trustedServicesService.updateService(requestMakerId, Parse.toSha256(authClearKey), serviceToUpdate);
     }
 
     // DELETE
     @DeleteMapping(AppConfig.SERVICES_ENDPOINT_DELETE_BY_ID)
-    public Universal_DTO<String> serviceDeleteById(@RequestHeader("requestMakerId") String requestMakerId,
-                                  @RequestHeader("AUTH_CLEAR_KEY") String AUTH_CLEAR_KEY,
-                                  @RequestParam("serviceToDeleteById") String serviceToDeleteById
+    public Universal_DTO<String> deleteById(@RequestHeader("Request-Maker-Id") String requestMakerId,
+                                  @RequestHeader("Auth-Clear-Key") String authClearKey,
+                                  @RequestParam("id") String id
     ) {
-        return trustedServicesService.deleteById(requestMakerId, Parse.toSha256(AUTH_CLEAR_KEY), serviceToDeleteById);
+        return trustedServicesService.deleteById(requestMakerId, Parse.toSha256(authClearKey), id);
     }
 }

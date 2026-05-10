@@ -1,6 +1,8 @@
 package com.bridge.configs.secrets;
 
 import com.bridge.configs.AppConfig;
+import com.bridge.dto.Universal_DTO;
+import com.bridge.dto.Universal_DTO.LogStatus;
 
 import java.util.Arrays;
 
@@ -31,22 +33,28 @@ public class Secrets {
 
         // MONGO-DB
         if (MONGO_AUTH_PWD != null) Arrays.fill(MONGO_AUTH_PWD, '\0');
-
-        System.out.println("[LOG] Secrets were cleared successfully.");
+        
+        Universal_DTO message = Universal_DTO.success(LogStatus.INFO, "Secrets were cleared successfully.");
+        System.out.println(message.getLog());
     }
 
     public static void validate() {
         // SSL
         if (AppConfig.SSL_ENABLED) {
-            if (KEY_STORE_PWD == null || KEY_STORE_PWD.length == 0)
-                throw new IllegalStateException("[EXCEPTION] Secret [KEY_STORE_PWD] is not set or empty.");
-
-            if (TRUST_STORE_PWD == null || TRUST_STORE_PWD.length == 0)
-                throw new IllegalStateException("[EXCEPTION] Secret [TRUST_STORE_PWD] is not set or empty.");
+            if (KEY_STORE_PWD == null || KEY_STORE_PWD.length == 0) {
+                Universal_DTO exceptionMessage = Universal_DTO.error(LogStatus.EXCEPTION, "Secret [KEY_STORE_PWD] is not set or empty.");
+                throw new IllegalStateException(exceptionMessage.getLog());
+            }
+            if (TRUST_STORE_PWD == null || TRUST_STORE_PWD.length == 0) {
+                Universal_DTO exceptionMessage = Universal_DTO.error(LogStatus.EXCEPTION, "Secret [TRUST_STORE_PWD] is not set or empty.");
+                throw new IllegalStateException(exceptionMessage.getLog());
+            }
         }
 
         // MONGO-DB
-        if (MONGO_AUTH_PWD == null || MONGO_AUTH_PWD.length == 0)
-            throw new IllegalStateException("[EXCEPTION] Secret [MONGO_AUTH_PWD] is not set or empty.");
+        if (MONGO_AUTH_PWD == null || MONGO_AUTH_PWD.length == 0) {
+            Universal_DTO exceptionMessage = Universal_DTO.error(LogStatus.EXCEPTION, "Secret [MONGO_AUTH_PWD] is not set or empty.");
+            throw new IllegalStateException(exceptionMessage.getLog());
+        }
     }
 }
