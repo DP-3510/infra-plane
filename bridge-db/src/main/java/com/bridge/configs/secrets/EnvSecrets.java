@@ -24,7 +24,7 @@ public class EnvSecrets {
         if (VAULT_SECRET_PATH != null) Arrays.fill(VAULT_SECRET_PATH, '\0');
         if (VAULT_SECRET_TOKEN != null) Arrays.fill(VAULT_SECRET_TOKEN, '\0');
 
-        Universal_DTO message = Universal_DTO.success(LogStatus.INFO, "Env secrets were cleaned successfully.");
+        Universal_DTO message = Universal_DTO.success(LogStatus.INFO, "Env secrets were cleared successfully.");
         System.out.println(message.getLog());
     }
 

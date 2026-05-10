@@ -122,24 +122,24 @@ public class Universal_DTO<T> {
         String result = new String();
         
         if (logStatus == null)
-            result = RESET + "[UNSET]";
+            result = RESET + "[UNSET]    ";
         else {
             switch (logStatus) {    
                 case WARNING:
-                    result = YELLOW + "[WARNING]";
+                    result = YELLOW + "[WARNING]  ";
                     break;
                 case ERROR:
-                    result = RED + "[ERROR]";
+                    result = RED + "[ERROR]    ";
                     break;
                 case EXCEPTION:
                     result = RED + "[EXCEPTION]";
                     break;
                 default:
-                    result = GREEN + "[INFO]";    
+                    result = GREEN + "[INFO]     ";    
                 }
         }
         
-        result += " ";
+        result += "\t";
 
         if (message == null)
             result += "-";
@@ -154,7 +154,7 @@ public class Universal_DTO<T> {
         String date = createdAt.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
         String time = createdAt.format(DateTimeFormatter.ofPattern("HH:mm:ss.SSS"));
         
-        String buildedMessage = paintMessage(logStatus, "[" + date + "] [" + time + "]\t" + message + "\n");
+        String buildedMessage = paintMessage(logStatus, "[" + date + "] [" + time + "]\t" + message + " ");
         return buildedMessage;
     }
 
