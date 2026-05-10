@@ -41,6 +41,6 @@ public class VerifyAccess {
         if (!authResult.getSuccess())
             return Universal_DTO.error(authResult.getLog());
 
-        return Universal_DTO.success("[INFO] All verifications passed successfully.");
+        return Universal_DTO.success(LogStatus.INFO, "All verifications passed successfully.");
     }
 }

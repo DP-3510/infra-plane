@@ -33,12 +33,9 @@ public class Configs_Service {
     public Universal_DTO<Boolean> configExist(String requestMakerId, String authHashKey, String id) {
         try {
             Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
-            if (!serviceResult.getSuccess())
-                return Universal_DTO.error(serviceResult.getLogStatus(), serviceResult.getLog());
-
             Universal_DTO<String> securityResult = 
             VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
-            if (!securityResult.getSuccess()) 
+            if (!securityResult.getSuccess())
                 return Universal_DTO.error(securityResult.getLog());
             
             return configsRepository.exist(id);
@@ -54,12 +51,9 @@ public class Configs_Service {
     public Universal_DTO<Config_Model> getConfigById(String requestMakerId, String authHashKey, String id) {
         try {
             Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
-            if (!serviceResult.getSuccess())
-                return Universal_DTO.error(serviceResult.getLog());
-
             Universal_DTO<String> securityResult = 
             VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
-            if (!securityResult.getSuccess()) 
+            if (!securityResult.getSuccess())
                 return Universal_DTO.error(securityResult.getLog());
 
             Universal_DTO<Config_Model> configResult = configsRepository.findById(id);
@@ -76,9 +70,6 @@ public class Configs_Service {
     public Universal_DTO<List<Config_Model>> getAllConfigs(String requestMakerId, String authHashKey) {
         try {
             Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
-            if (!serviceResult.getSuccess())
-                return Universal_DTO.error(serviceResult.getLog());
-
             Universal_DTO<String> securityResult = 
             VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
             if (!securityResult.getSuccess())
@@ -94,15 +85,69 @@ public class Configs_Service {
         }
     }
 
+    // WRITE
+    public Universal_DTO<String> createConfig(String requestMakerId, String authHashKey, Config_Model newConfig) {
+        try {
+            Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
+            Universal_DTO<String> securityResult = 
+            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.WRITE, dataBaseName, collectionName);
+            if (!securityResult.getSuccess())
+                return Universal_DTO.error(securityResult.getLog());
+
+            return configsRepository.save(newConfig);
+        }
+        catch (Exception e) {
+            Universal_DTO exceptionResult = Universal_DTO.error(LogStatus.EXCEPTION, "Failed to save config.", e);
+
+            System.out.println(exceptionResult.getLog() + exceptionResult.getStackTrace());
+            return Universal_DTO.error(exceptionResult.getLog());
+        }
+    }
+
+    public Universal_DTO<String> updateConfig(String requestMakerId, String authHashKey, Config_Model configToUpdate) {
+        try {
+            Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
+            Universal_DTO<String> securityResult = 
+            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.WRITE, dataBaseName, collectionName);
+            if (!securityResult.getSuccess())
+                return Universal_DTO.error(securityResult.getLog());
+
+            return configsRepository.update(configToUpdate);
+        }
+        catch (Exception e) {
+            Universal_DTO exceptionResult = Universal_DTO.error(LogStatus.EXCEPTION, "Failed to update config by id.", e);
+
+            System.out.println(exceptionResult.getLog() + exceptionResult.getStackTrace());
+            return Universal_DTO.error(exceptionResult.getLog());
+        }
+    }
+
+    // DELETE
+    public Universal_DTO<String> deleteConfigById(String requestMakerId, String authHashKey, String id) {
+        try {
+            Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
+            Universal_DTO<String> securityResult = 
+            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.DELETE, dataBaseName, collectionName);
+            if (!securityResult.getSuccess())
+                return Universal_DTO.error(securityResult.getLog());
+
+            return configsRepository.deleteById(id);
+        }
+        catch (Exception e) {
+            Universal_DTO exceptionResult = Universal_DTO.error(LogStatus.EXCEPTION, "Failed delete config by id.", e);
+
+            System.out.println(exceptionResult.getLog() + exceptionResult.getStackTrace());
+            return Universal_DTO.error(exceptionResult.getLog());
+        }
+    }
+    
+    // OTHER
     public Universal_DTO<List<Config_Model>> getOwnedConfigs(String requestMakerId, String authHashKey) {
         try {
             Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
-            if (!serviceResult.getSuccess())
-                return Universal_DTO.error(serviceResult.getLog());
-
             Universal_DTO<String> securityResult = 
             VerifyAccess.withOutPermission(serviceResult.getData(), authHashKey);
-            if (!securityResult.getSuccess()) 
+            if (!securityResult.getSuccess())
                 return Universal_DTO.error(securityResult.getLog());
 
             if (serviceResult.getData().getOwnedConfigs().size() == 0)
@@ -122,71 +167,6 @@ public class Configs_Service {
         }
         catch (Exception e) {
             Universal_DTO exceptionResult = Universal_DTO.error(LogStatus.EXCEPTION, "Failed retrive owned configs.", e);
-
-            System.out.println(exceptionResult.getLog() + exceptionResult.getStackTrace());
-            return Universal_DTO.error(exceptionResult.getLog());
-        }
-    }
-
-    // WRITE
-    public Universal_DTO<String> createConfig(String requestMakerId, String authHashKey, Config_Model newConfig) {
-        try {
-            Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
-            if (!serviceResult.getSuccess())
-                return Universal_DTO.error(serviceResult.getLog());
-
-            Universal_DTO<String> securityResult = 
-            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
-            if (!securityResult.getSuccess())
-                return Universal_DTO.error(securityResult.getLog());
-
-            return configsRepository.save(newConfig);
-        }
-        catch (Exception e) {
-            Universal_DTO exceptionResult = Universal_DTO.error(LogStatus.EXCEPTION, "Failed to save config.", e);
-
-            System.out.println(exceptionResult.getLog() + exceptionResult.getStackTrace());
-            return Universal_DTO.error(exceptionResult.getLog());
-        }
-    }
-
-    public Universal_DTO<String> updateConfig(String requestMakerId, String authHashKey, Config_Model configToUpdate) {
-        try {
-            Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
-            if (!serviceResult.getSuccess())
-                return Universal_DTO.error(serviceResult.getLog());
-
-            Universal_DTO<String> securityResult = 
-            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
-            if (!securityResult.getSuccess())
-                return Universal_DTO.error(securityResult.getLog());
-
-            return configsRepository.update(configToUpdate);
-        }
-        catch (Exception e) {
-            Universal_DTO exceptionResult = Universal_DTO.error(LogStatus.EXCEPTION, "Failed to update config by id.", e);
-
-            System.out.println(exceptionResult.getLog() + exceptionResult.getStackTrace());
-            return Universal_DTO.error(exceptionResult.getLog());
-        }
-    }
-
-    // DELETE
-    public Universal_DTO<String> deleteConfigById(String requestMakerId, String authHashKey, String id) {
-        try {
-            Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId); 
-            if (!serviceResult.getSuccess())
-                return Universal_DTO.error(serviceResult.getLog());
-
-            Universal_DTO<String> securityResult = 
-            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
-            if (!serviceResult.getSuccess())
-                return Universal_DTO.error(securityResult.getLog());
-
-            return configsRepository.deleteById(id);
-        }
-        catch (Exception e) {
-            Universal_DTO exceptionResult = Universal_DTO.error(LogStatus.EXCEPTION, "Failed delete config by id.", e);
 
             System.out.println(exceptionResult.getLog() + exceptionResult.getStackTrace());
             return Universal_DTO.error(exceptionResult.getLog());

@@ -112,7 +112,7 @@ public class Universal_Service {
         try {
             Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
             Universal_DTO<String> securityResult = 
-            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
+            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.WRITE, dataBaseName, collectionName);
             if (!securityResult.getSuccess()) 
                 return Universal_DTO.error(securityResult.getLog());
 
@@ -136,7 +136,7 @@ public class Universal_Service {
         try {
             Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
             Universal_DTO<String> securityResult = 
-            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
+            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.WRITE, dataBaseName, collectionName);
             if (!securityResult.getSuccess()) 
                 return Universal_DTO.error(securityResult.getLog());
 
@@ -161,7 +161,7 @@ public class Universal_Service {
         try {
             Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
             Universal_DTO<String> securityResult = 
-            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
+            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.DELETE, dataBaseName, collectionName);
             if (!securityResult.getSuccess()) 
                 return Universal_DTO.error(securityResult.getLog());
             

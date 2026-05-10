@@ -33,54 +33,54 @@ public class Tokens_Controller {
     // READ
     @GetMapping(AppConfig.TOKENS_ENDPOINT_EXIST)
     public Universal_DTO<Boolean> exist(@RequestHeader("Request-Maker-Id") String requestMakerId,
-                                        @RequestHeader("Auth-Clear-Key") String AUTH_CLEAR_KEY,
+                                        @RequestHeader("Auth-Clear-Key") String authClearKey,
                                         @RequestHeader("id") String id
     ) {
-        return tokensService.tokenExist(requestMakerId, Parse.toSha256(AUTH_CLEAR_KEY), Parse.toSha256(id));
+        return tokensService.tokenExist(requestMakerId, Parse.toSha256(authClearKey), Parse.toSha256(id));
     }
 
     @GetMapping(AppConfig.TOKENS_ENDPOINT_GET_BY_ID)
     public Universal_DTO<Token_Model> findById(@RequestHeader("Request-Maker-Id") String requestMakerId,
-                                            @RequestHeader("Auth-Clear-Key") String AUTH_CLEAR_KEY,
+                                            @RequestHeader("Auth-Clear-Key") String authClearKey,
                                             @RequestHeader("id") String id
     ) {
-        return tokensService.getTokenById(requestMakerId, Parse.toSha256(AUTH_CLEAR_KEY), Parse.toSha256(id));
+        return tokensService.getTokenById(requestMakerId, Parse.toSha256(authClearKey), Parse.toSha256(id));
     }
     
     // WRITE
     /* 
     @PostMapping(AppConfig.TOKENS_ENDPOINT_CREATE)
     public UniversalResult_DTO<String> save(@RequestHeader("Request-Maker-Id") String requestMakerId,
-                                        @RequestHeader("Auth-Clear-Key") String AUTH_CLEAR_KEY,
+                                        @RequestHeader("Auth-Clear-Key") String authClearKey,
                                         @RequestBody Token_Model newToken) {
-        return tokensService.createToken(requestMakerId, Parse.toSha256(AUTH_CLEAR_KEY), newToken); 
+        return tokensService.createToken(requestMakerId, Parse.toSha256(authClearKey), newToken); 
     }
 
     @PutMapping(AppConfig.TOKENS_ENDPOINT_UPDATE)
     public UniversalResult_DTO<String> update(@RequestHeader("Request-Maker-Id") String requestMakerId,
-                                        @RequestHeader("Auth-Clear-Key") String AUTH_CLEAR_KEY,
+                                        @RequestHeader("Auth-Clear-Key") String authClearKey,
                                         @RequestBody Token_Model tokenToUpdate) {
-        return tokensService.updateToken(requestMakerId, Parse.toSha256(AUTH_CLEAR_KEY), tokenToUpdate);
+        return tokensService.updateToken(requestMakerId, Parse.toSha256(authClearKey), tokenToUpdate);
     }
     */
 
     // DELETE
     @DeleteMapping(AppConfig.TOKENS_ENDPOINT_DELETE_BY_ID)
     public Universal_DTO<String> deleteById(@RequestHeader("Request-Maker-Id") String requestMakerId, 
-                                        @RequestHeader("Auth-Clear-Key") String AUTH_CLEAR_KEY,
+                                        @RequestHeader("Auth-Clear-Key") String authClearKey,
                                         @RequestHeader("id") String id
     ) {
-        return tokensService.deleteTokenById(requestMakerId, Parse.toSha256(AUTH_CLEAR_KEY), Parse.toSha256(id));
+        return tokensService.deleteTokenById(requestMakerId, Parse.toSha256(authClearKey), Parse.toSha256(id));
     }
 
     // OTHER
     @GetMapping(AppConfig.TOKENS_ENDPOINT_APPROVE_ACCESS_TO_END_POINT)
     public Universal_DTO<Boolean> approveAccessToTheEndPoint(@RequestHeader("Request-Maker-Id") String requestMakerId,
-                                        @RequestHeader("Auth-Clear-Key") String AUTH_CLEAR_KEY,
+                                        @RequestHeader("Auth-Clear-Key") String authClearKey,
                                         @RequestHeader("id") String id,
                                         @RequestParam("endPoint") String endPoint
     ) {
-        return tokensService.approveAccessToTheEndPoint(requestMakerId, Parse.toSha256(AUTH_CLEAR_KEY), Parse.toSha256(id), endPoint);
+        return tokensService.approveAccessToTheEndPoint(requestMakerId, Parse.toSha256(authClearKey), Parse.toSha256(id), endPoint);
     }    
 
 }

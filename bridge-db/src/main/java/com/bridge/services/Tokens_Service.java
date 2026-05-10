@@ -1,7 +1,6 @@
 package com.bridge.services;
 
 import java.util.List;
-import java.util.ArrayList;
 import com.bridge.configs.AppConfig;
 import com.bridge.dto.Universal_DTO;
 import com.bridge.dto.Universal_DTO.LogStatus;
@@ -34,7 +33,7 @@ public class Tokens_Service {
             Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
             Universal_DTO<String> securityResult = 
             VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
-            if (!serviceResult.getSuccess())
+            if (!securityResult.getSuccess())
                 return Universal_DTO.error(securityResult.getLog());
 
             return tokensRepository.exist(id);
@@ -52,7 +51,7 @@ public class Tokens_Service {
             Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
             Universal_DTO<String> securityResult = 
             VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
-            if (!serviceResult.getSuccess())
+            if (!securityResult.getSuccess())
                 return Universal_DTO.error(securityResult.getLog());
             
             return tokensRepository.findById(id);
@@ -70,7 +69,7 @@ public class Tokens_Service {
             Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
             Universal_DTO<String> securityResult = 
             VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
-            if (!serviceResult.getSuccess())
+            if (!securityResult.getSuccess())
                 return Universal_DTO.error(securityResult.getLog());
             
             return tokensRepository.findAll();
@@ -81,33 +80,6 @@ public class Tokens_Service {
             System.out.println(exceptionResult.getLog() + exceptionResult.getStackTrace());
             return Universal_DTO.error(exceptionResult.getLog());
         }
-    }
-    
-    public Universal_DTO<Boolean> approveAccessToTheEndPoint(String requestMakerId, String authHashKey, String id, String endPoint) {
-        try {
-            Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
-            Universal_DTO<String> securityResult = 
-            VerifyAccess.withOutPermission(serviceResult.getData(), authHashKey);
-            if (!serviceResult.getSuccess())
-                return Universal_DTO.error(securityResult.getLog(), false);
-            
-            Universal_DTO<Token_Model> tokenResult = tokensRepository.findById(id);
-            if (!tokenResult.getSuccess())
-                return Universal_DTO.error(tokenResult.getLog(), false);
-            if (!tokenResult.getData().getIsActive())
-                return Universal_DTO.error(LogStatus.WARNING, "Token [" + id + "] currently is inactive.", false);
-            
-            Boolean hasAccess = tokenResult.getData().getAllowedServices().get(requestMakerId).getAllowedEndPoints().contains(endPoint);
-
-            if (hasAccess) return Universal_DTO.success(LogStatus.INFO, "Access has been approved.", true);
-            else return Universal_DTO.error(LogStatus.INFO, "Access denined.", false);
-        }
-        catch (Exception e) {
-            Universal_DTO exceptionResult = Universal_DTO.error(LogStatus.EXCEPTION, "Failed approve access to end point.", e);            
-
-            System.out.println(exceptionResult.getLog() + exceptionResult.getStackTrace());
-            return Universal_DTO.error(exceptionResult.getLog(), false);
-        }   
     }
 
     // WRITE
@@ -152,8 +124,8 @@ public class Tokens_Service {
         try {
             Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
             Universal_DTO<String> securityResult = 
-            VerifyAccess.withOutPermission(serviceResult.getData(), authHashKey);
-            if (!serviceResult.getSuccess())
+            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.DELETE, dataBaseName, collectionName);
+            if (!securityResult.getSuccess())
                 return Universal_DTO.error(securityResult.getLog());
 
             return tokensRepository.deleteById(id);
@@ -164,5 +136,33 @@ public class Tokens_Service {
             System.out.println(exceptionResult.getLog() + exceptionResult.getStackTrace());
             return Universal_DTO.error(exceptionResult.getLog());
         }
+    }
+    
+    // OTHER
+    public Universal_DTO<Boolean> approveAccessToTheEndPoint(String requestMakerId, String authHashKey, String id, String endPoint) {
+        try {
+            Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
+            Universal_DTO<String> securityResult = 
+            VerifyAccess.withOutPermission(serviceResult.getData(), authHashKey);
+            if (!securityResult.getSuccess())
+                return Universal_DTO.error(securityResult.getLog(), false);
+            
+            Universal_DTO<Token_Model> tokenResult = tokensRepository.findById(id);
+            if (!tokenResult.getSuccess())
+                return Universal_DTO.error(tokenResult.getLog(), false);
+            if (!tokenResult.getData().getIsActive())
+                return Universal_DTO.error(LogStatus.WARNING, "Token [" + id + "] currently is inactive.", false);
+            
+            Boolean hasAccess = tokenResult.getData().getAllowedServices().get(requestMakerId).getAllowedEndPoints().contains(endPoint);
+
+            if (hasAccess) return Universal_DTO.success(LogStatus.INFO, "Access has been approved.", true);
+            else return Universal_DTO.error(LogStatus.INFO, "Access denined.", false);
+        }
+        catch (Exception e) {
+            Universal_DTO exceptionResult = Universal_DTO.error(LogStatus.EXCEPTION, "Failed approve access to end point.", e);            
+
+            System.out.println(exceptionResult.getLog() + exceptionResult.getStackTrace());
+            return Universal_DTO.error(exceptionResult.getLog(), false);
+        }   
     }
 }
