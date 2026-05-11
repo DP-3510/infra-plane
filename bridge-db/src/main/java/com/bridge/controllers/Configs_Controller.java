@@ -15,74 +15,82 @@ import java.util.List;
 @RequestMapping(AppConfig.ROOT_ENDPOINT + AppConfig.CONFIGS_ROOT_ENDPOINT)
 public class Configs_Controller {
     // VARIABLES
-    private final Configs_Service serviceConfigsService;
+    private final Configs_Service configsService;
 
     // CONSTRUCTORS
-    public Configs_Controller(Configs_Service serviceConfigsService) {
-        this.serviceConfigsService = serviceConfigsService;
+    public Configs_Controller(Configs_Service configsService) {
+        this.configsService = configsService;
     }
 
     // STATUS
     @GetMapping(AppConfig.CONFIGS_ENDPOINT_STATUS)
     public Universal_DTO<String> status() {
-        return Universal_DTO.success("[LOG] The collection [" + serviceConfigsService.collectionName + "] is up.");
+        return Universal_DTO.success("[LOG] The collection [" + configsService.collectionName + "] is up.");
     }
 
     // READ
     @GetMapping(AppConfig.CONFIGS_ENDPOINT_EXIST)
     public Universal_DTO<Boolean> existById(@RequestHeader("Request-Maker-Id") String requestMakerId,
-                               @RequestHeader("Auth-Clear-Key") String authClearKey,
-                               @RequestParam("id") String id
+        @RequestHeader("Auth-Clear-Key") String authClearKey,
+        @RequestParam("id") String id
     ) {
-        return serviceConfigsService.configExist(requestMakerId, Parse.toSha256(authClearKey), id);
+        return configsService.configExist(requestMakerId, Parse.toSha256(authClearKey), id);
     }
 
     @GetMapping(AppConfig.CONFIGS_ENDPOINT_GET_BY_ID)
     public Universal_DTO<Config_Model> configFindById(@RequestHeader("Request-Maker-Id") String requestMakerId,
-                                              @RequestHeader("Auth-Clear-Key") String authClearKey,
-                                              @RequestParam("id") String id
+        @RequestHeader("Auth-Clear-Key") String authClearKey,
+        @RequestParam("id") String id
     ) {
-        return serviceConfigsService.getConfigById(requestMakerId, Parse.toSha256(authClearKey), id);
+        return configsService.getConfigById(requestMakerId, Parse.toSha256(authClearKey), id);
     }
 
     @GetMapping(AppConfig.CONFIGS_ENDPOINT_GET_ALL)
     public Universal_DTO<List<Config_Model>> configs(@RequestHeader("Request-Maker-Id") String requestMakerId,
-                                               @RequestHeader("Auth-Clear-Key") String authClearKey
+        @RequestHeader("Auth-Clear-Key") String authClearKey
     ) {
-        return serviceConfigsService.getAllConfigs(requestMakerId, Parse.toSha256(authClearKey));
+        return configsService.getAllConfigs(requestMakerId, Parse.toSha256(authClearKey));
     }
 
     // WRITE
     @PostMapping(AppConfig.CONFIGS_ENDPOINT_CREATE)
     public Universal_DTO<String> createConfig(@RequestHeader("Request-Maker-Id") String requestMakerId,
-                             @RequestHeader("Auth-Clear-Key") String authClearKey,
-                             @RequestBody Config_Model configToSave
+        @RequestHeader("Auth-Clear-Key") String authClearKey,
+        @RequestBody Config_Model configToSave
     ) {
-        return serviceConfigsService.createConfig(requestMakerId, Parse.toSha256(authClearKey), configToSave);
+        return configsService.createConfig(requestMakerId, Parse.toSha256(authClearKey), configToSave);
     }
 
     @PutMapping(AppConfig.CONFIGS_ENDPOINT_UPDATE)
     public Universal_DTO<String> updateConfig(@RequestHeader("Request-Maker-Id") String requestMakerId,
-                             @RequestHeader("Auth-Clear-Key") String authClearKey,
-                             @RequestBody Config_Model configToUpdate
+        @RequestHeader("Auth-Clear-Key") String authClearKey,
+        @RequestBody Config_Model configToUpdate
     ) {
-        return serviceConfigsService.updateConfig(requestMakerId, Parse.toSha256(authClearKey), configToUpdate);
+        return configsService.updateConfig(requestMakerId, Parse.toSha256(authClearKey), configToUpdate);
     }
 
     // DELETE
     @DeleteMapping(AppConfig.CONFIGS_ENDPOINT_DELETE_BY_ID)
     public Universal_DTO<String> configDeleteById(@RequestHeader("Request-Maker-Id") String requestMakerId,
-                                 @RequestHeader("Auth-Clear-Key") String authClearKey,
-                                 @RequestParam("id") String id
+        @RequestHeader("Auth-Clear-Key") String authClearKey,
+        @RequestParam("id") String id
     ) {
-        return serviceConfigsService.deleteConfigById(requestMakerId, Parse.toSha256(authClearKey), id);
+        return configsService.deleteConfigById(requestMakerId, Parse.toSha256(authClearKey), id);
     }
 
     // OTHER
+    @GetMapping(AppConfig.CONFIGS_ENDPOINT_GET_OWNED_BY_ID)
+    public Universal_DTO<Config_Model> ownedConfigById(@RequestHeader("Request-Maker-Id") String requestMakerId,
+        @RequestHeader("Auth-Clear-Key") String authClearKey,
+        @RequestParam("id") String id
+    ) {
+        return configsService.getOwnedConfigById(requestMakerId, Parse.toSha256(authClearKey), id);
+    }
+
     @GetMapping(AppConfig.CONFIGS_ENDPOINT_GET_OWNED)
     public Universal_DTO<List<Config_Model>> ownedConfigs(@RequestHeader("Request-Maker-Id") String requestMakerId,
-                                                                         @RequestHeader("Auth-Clear-Key") String authClearKey
+        @RequestHeader("Auth-Clear-Key") String authClearKey
     ) {
-        return serviceConfigsService.getOwnedConfigs(requestMakerId, Parse.toSha256(authClearKey));
+        return configsService.getOwnedConfigs(requestMakerId, Parse.toSha256(authClearKey));
     }
 }

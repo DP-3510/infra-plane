@@ -142,6 +142,38 @@ public class Configs_Service {
     }
     
     // OTHER
+    public Universal_DTO<Config_Model> getOwnedConfigById(String requestMakerId, String authHashKey, String id) {
+        try {
+            Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
+            Universal_DTO<String> securityResult =
+            VerifyAccess.withOutPermission(serviceResult.getData(), authHashKey);
+            if (!securityResult.getSuccess())
+                return Universal_DTO.error(securityResult.getLog());
+
+            List<String> ownedConfigs = serviceResult.getData().getOwnedConfigs();
+            if (ownedConfigs == null || ownedConfigs.size() == 0)
+                return Universal_DTO.error(LogStatus.INFO, "Service [" + requestMakerId + "] has no owned configs.");
+
+            Universal_DTO<Config_Model> configResult = configsRepository.findById(id);
+            if (!configResult.getSuccess())
+                return Universal_DTO.error(configResult.getLog());
+            
+            if (!configResult.getData().getIsActive())
+                return Universal_DTO.error(LogStatus.INFO, "Config [" + id + "] is currently inactive.");
+
+            if (!ownedConfigs.contains(id))
+                return Universal_DTO.error(LogStatus.INFO, "Service [" + requestMakerId + "] has no owned config named [" + id + "].");
+
+            return configResult;
+        }
+        catch (Exception e) {
+            Universal_DTO exceptionMessage = Universal_DTO.error(LogStatus.EXCEPTION, "Failed get owned config by id.", e);
+            
+            System.out.println(exceptionMessage.getLog() + exceptionMessage.getStackTrace());
+            return Universal_DTO.error(exceptionMessage.getLog());
+        }
+    }
+
     public Universal_DTO<List<Config_Model>> getOwnedConfigs(String requestMakerId, String authHashKey) {
         try {
             Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);

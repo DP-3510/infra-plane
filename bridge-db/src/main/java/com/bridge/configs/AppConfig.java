@@ -65,7 +65,8 @@ public class AppConfig {
     public static final String CONFIGS_ENDPOINT_EXIST = "/exist-by-id";
     public static final String CONFIGS_ENDPOINT_GET_BY_ID = "/get-by-id";
     public static final String CONFIGS_ENDPOINT_GET_ALL = "/get-all";
-    public static final String CONFIGS_ENDPOINT_GET_OWNED = "/owned";
+    public static final String CONFIGS_ENDPOINT_GET_OWNED_BY_ID = "/get-owned-by-id";
+    public static final String CONFIGS_ENDPOINT_GET_OWNED = "/get-owned-list";
 
                 // WRITE
     public static final String CONFIGS_ENDPOINT_CREATE = "/save";
