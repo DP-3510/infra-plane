@@ -15,7 +15,7 @@ public class EnvSecrets {
     public static char[] getVAULT_SECRET_PATH() { return VAULT_SECRET_PATH; }
     public static void setVAULT_SECRET_PATH(char[] newPATH) { VAULT_SECRET_PATH = newPATH; }
 
-    // VAULT SECRET PATH
+    // VAULT SECRET TOKEN
     public static char[] getVAULT_SECRET_TOKEN() { return VAULT_SECRET_TOKEN; }
     public static void setVAULT_SECRET_TOKEN(char[] newTOKEN) { VAULT_SECRET_TOKEN = newTOKEN; }
 

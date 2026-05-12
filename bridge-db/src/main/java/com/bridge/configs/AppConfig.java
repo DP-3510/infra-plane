@@ -1,6 +1,8 @@
 package com.bridge.configs;
 
 public class AppConfig {
+    public static final String APP_NAME = "bridge-db";
+
     // SSL
     public static int PORT;
 

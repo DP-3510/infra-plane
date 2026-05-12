@@ -4,19 +4,26 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
+import com.bridge.dto.Universal_DTO;
+import com.bridge.dto.Universal_DTO.LogStatus;
 
 public class Parse {
     // CHARS
     public static String toString(String varName, String varValue) {
-        if (varValue == null || varValue.isBlank())
-            throw new IllegalStateException("[EXCEPTION] Variable [" + varName + "] is null or empty, expected variable type [String].");
+        if (varValue == null || varValue.isEmpty()) {
+            Universal_DTO exceptionMessage = 
+            Universal_DTO.error(LogStatus.EXCEPTION, "Variable [" + varName + "] is null or empty, expected variable type [String].");
+            throw new IllegalStateException(exceptionMessage.getLog());
+        }
 
         return varValue;
     }
 
     public static char[] toCharArray(String varName, String varValue) {
-        if (varValue == null || varValue.isBlank()) {
-            throw new IllegalStateException("[EXCEPTION] Variable [" + varName + "] is null or empty, expected variable type [Char[]].");
+        if (varValue == null || varValue.isEmpty()) {
+            Universal_DTO exceptionMessage = 
+            Universal_DTO.error(LogStatus.EXCEPTION, "Variable [" + varName + "] is null or empty, expected variable type [Char[]].");
+            throw new IllegalStateException(exceptionMessage.getLog());
         }
         return varValue.toCharArray();
     }
@@ -24,21 +31,27 @@ public class Parse {
     // INT
     public static int toInt(String varName, String varValue) {
         try {
-            if (varValue == null || varValue.isBlank()) {
-                throw new IllegalStateException("[EXCEPTION] Variable [" + varName + "] is null or empty, expected variable type [Int].");
+            if (varValue == null || varValue.isEmpty()) {
+                Universal_DTO exceptionMessage = 
+                Universal_DTO.error(LogStatus.EXCEPTION, "Variable [" + varName + "] is null or empty, expected variable type [Int].");
+                throw new IllegalStateException(exceptionMessage.getLog());
             }
 
             return Integer.parseInt(varValue);
         }
         catch (NumberFormatException e) {
-            throw new IllegalStateException("[EXCEPTION] Exception while parsing variable [" + varName + "], [" + e + "].");
+            Universal_DTO exceptionMessage = 
+            Universal_DTO.error(LogStatus.EXCEPTION, "Exception while parsing variable [" + varName + "], [" + e + "].");
+            throw new IllegalStateException(exceptionMessage.getLog());
         }
     }
 
     public static int port(String varName, String varValue) {
         int port = toInt(varName, varValue);
         if (port < 1 || port > 65535) {
-            throw new IllegalStateException("[EXCEPTION] Variable [" + varName + "] out of valid port range [1-65535].");
+            Universal_DTO exceptionMessage = 
+            Universal_DTO.error(LogStatus.EXCEPTION, "Variable [" + varName + "] out of valid port range [1-65535].");
+            throw new IllegalStateException(exceptionMessage.getLog());
         }
 
         return port;
@@ -46,12 +59,16 @@ public class Parse {
 
     // BOOLEAN
     public static boolean toBoolean(String varName, String varValue) {
-        if (varValue == null || varValue.isBlank()) {
-            throw new IllegalStateException("[EXCEPTION] Variable [" + varName + "] is null or empty, expected variable type [Boolean].");
+        if (varValue == null || varValue.isEmpty()) {
+            Universal_DTO exceptionMessage = 
+            Universal_DTO.error(LogStatus.EXCEPTION, "Variable [" + varName + "] is null or empty, expected variable type [Boolean].");
+            throw new IllegalStateException(exceptionMessage.getLog());
         }
 
         if (!varValue.equalsIgnoreCase("true") && !varValue.equalsIgnoreCase("false")) {
-            throw new IllegalStateException("[EXCEPTION] Variable [" + varName + "] is not a valid boolean.");
+            Universal_DTO exceptionMessage = 
+            Universal_DTO.error(LogStatus.EXCEPTION, "Variable [" + varName + "] is not a valid boolean.");
+            throw new IllegalStateException(exceptionMessage.getLog());
         }
         return Boolean.parseBoolean(varValue);
     }
@@ -69,7 +86,8 @@ public class Parse {
             }
             return hex.toString();
         } catch (NoSuchAlgorithmException e) {
-            throw new RuntimeException("SHA-256 not available");
+            Universal_DTO exceptionMessage = Universal_DTO.error(LogStatus.EXCEPTION, "SHA-256 not available.");
+            throw new RuntimeException(exceptionMessage.getLog());
         }
     }
 
@@ -94,7 +112,8 @@ public class Parse {
     
             return hex.toString();
         } catch (NoSuchAlgorithmException e) {
-            throw new RuntimeException("SHA-256 not available");
+            Universal_DTO exceptionMessage = Universal_DTO.error(LogStatus.EXCEPTION, "SHA-256 not available.");
+            throw new RuntimeException(exceptionMessage.getLog());
         }
     }
 }

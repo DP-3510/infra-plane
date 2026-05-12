@@ -1,4 +1,4 @@
-package com.bridge.configs.loaders;
+package com.bridge.configs.secrets.loaders;
 
 import com.bridge.configs.AppConfig;
 import com.bridge.configs.secrets.EnvSecrets;

@@ -2,7 +2,7 @@ package com.bridge.configs;
 
 import com.bridge.tools.Parse;
 
-public class AppConfigLoader {
+public class AppConfigEnvLoader {
     public static void load() {
         // SSL
         String PORT = System.getenv("PORT");

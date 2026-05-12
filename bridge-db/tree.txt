@@ -8,17 +8,17 @@
 │   │       │       └── bridge
 │   │       │           ├── BridgeDBApplication.java
 │   │       │           ├── configs
+│   │       │           │   ├── AppConfigEnvLoader.java
 │   │       │           │   ├── AppConfig.java
-│   │       │           │   ├── AppConfigLoader.java
-│   │       │           │   ├── loaders
-│   │       │           │   │   ├── NotOptionalEnvSecretsLoader.java
-│   │       │           │   │   ├── OptionalEnvSecretsLoader.java
-│   │       │           │   │   └── OptionalVaultSecretsLoader.java
 │   │       │           │   ├── modules
 │   │       │           │   │   ├── MongoConfig.java
 │   │       │           │   │   └── SSLConfig.java
 │   │       │           │   └── secrets
 │   │       │           │       ├── EnvSecrets.java
+│   │       │           │       ├── loaders
+│   │       │           │       │   ├── NotOptionalEnvSecretsLoader.java
+│   │       │           │       │   ├── OptionalEnvSecretsLoader.java
+│   │       │           │       │   └── OptionalVaultSecretsLoader.java
 │   │       │           │       └── Secrets.java
 │   │       │           ├── controllers
 │   │       │           │   ├── Configs_Controller.java
@@ -63,5 +63,8 @@
 │   │       │               └── Parse.java
 │   │       └── resources
 │   │           └── application.properties
-│   └── tree.txt
-└── README.md
+│   └── README.md
+
+Summary:
+- Folders: 23
+- Files: 42

@@ -1,13 +1,7 @@
-package com.bridge.configs.loaders;
+package com.bridge.configs.secrets.loaders;
 
-import com.bridge.configs.secrets.EnvSecrets;
-import com.bridge.configs.secrets.Secrets;
-import com.bridge.dto.Universal_DTO;
-import com.bridge.dto.Universal_DTO.LogStatus;
-import com.bridge.tools.Parse;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.bridge.configs.AppConfig;
 
 import java.io.IOException;
 import java.net.URI;
@@ -15,6 +9,13 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+
+import com.bridge.configs.AppConfig;
+import com.bridge.configs.secrets.EnvSecrets;
+import com.bridge.configs.secrets.Secrets;
+import com.bridge.dto.Universal_DTO;
+import com.bridge.dto.Universal_DTO.LogStatus;
+import com.bridge.tools.Parse;
 
 public class OptionalVaultSecretsLoader {
 
@@ -74,8 +75,10 @@ public class OptionalVaultSecretsLoader {
 
     public static void setSecrets() {
         // SSL
-        Secrets.setKEY_STORE_PWD(Parse.toCharArray("KEY_STORE_PWD", requireText(dataNode, "KEY_STORE_PWD")));
-        Secrets.setTRUST_STORE_PWD(Parse.toCharArray("TRUST_STORE_PWD", requireText(dataNode, "TRUST_STORE_PWD")));
+        if (AppConfig.SSL_ENABLED) {
+            Secrets.setKEY_STORE_PWD(Parse.toCharArray("KEY_STORE_PWD", requireText(dataNode, "KEY_STORE_PWD")));
+            Secrets.setTRUST_STORE_PWD(Parse.toCharArray("TRUST_STORE_PWD", requireText(dataNode, "TRUST_STORE_PWD")));
+        }
 
         // MONGO-DB
         Secrets.setMONGO_AUTH_PWD(Parse.toCharArray("MONGO_AUTH_PWD", requireText(dataNode, "MONGO_AUTH_PWD")));

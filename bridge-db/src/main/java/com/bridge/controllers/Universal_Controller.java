@@ -21,7 +21,7 @@ import com.bridge.tools.Parse;
 @RequestMapping(AppConfig.ROOT_ENDPOINT + AppConfig.UNIVERSAL_ROOT_ENDPOINT)
 public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
     // VARIABLES
-    private static Universal_Service universalService;
+    private final Universal_Service universalService;
 
     public Universal_Controller(Universal_Service universalService) {
         this.universalService = universalService;
@@ -29,13 +29,13 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
     
     // STATUS
     @GetMapping(AppConfig.UNIVERSAL_ENDPOINT_STATUS)
-    public static Universal_DTO<String> status() {
+    public Universal_DTO<String> status() {
         return Universal_DTO.success("[LOG] Controller of universal mapping is up.");
     }    
     
     // READ
     @GetMapping(AppConfig.UNIVERSAL_ENDPOINT_EXIST)
-    public static Universal_DTO<Boolean> exist(@RequestHeader("Request-Maker-Id") String requestMakerId,
+    public Universal_DTO<Boolean> exist(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("dataBaseName") String dataBaseName,
         @RequestParam("collectionName") String collectionName,
@@ -45,7 +45,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
     }
 
     @GetMapping(AppConfig.UNIVERSAL_ENDPOINT_GET_BY_ID)
-    public static Universal_DTO<Document> getById(@RequestHeader("Request-Maker-Id") String requestMakerId,
+    public Universal_DTO<Document> getById(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("dataBaseName") String dataBaseName,
         @RequestParam("collectionName") String collectionName,
@@ -55,7 +55,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
     }
 
     @GetMapping(AppConfig.UNIVERSAL_ENDPOINT_GET_ALL)
-    public static Universal_DTO<List<Document>> getAll(@RequestHeader("Request-Maker-Id") String requestMakerId,
+    public Universal_DTO<List<Document>> getAll(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("dataBaseName") String dataBaseName,
         @RequestParam("collectionName") String collectionName
@@ -65,7 +65,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
 
     // WRITE
     @PostMapping(AppConfig.UNIVERSAL_ENDPOINT_ADD_DATA)
-    public static Universal_DTO<String> saveData(@RequestHeader("Request-Maker-Id") String requestMakerId,
+    public Universal_DTO<String> saveData(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("dataBaseName") String dataBaseName,
         @RequestParam("collectionName") String collectionName,
@@ -75,7 +75,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
     }
 
     @PostMapping(AppConfig.UNIVERSAL_ENDPOINT_UPDATE_DATA)
-    public static Universal_DTO<String> updateData(@RequestHeader("Request-Maker-Id") String requestMakerId,
+    public Universal_DTO<String> updateData(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("dataBaseName") String dataBaseName,
         @RequestParam("collectionName") String collectionName,
@@ -85,7 +85,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
     }
     // DELETE
     @DeleteMapping(AppConfig.UNIVERSAL_ENDPOINT_DELETE_BY_ID)
-    public static Universal_DTO<String> deleteDataById(@RequestHeader("Request-Maker-Id") String requestMakerId,
+    public Universal_DTO<String> deleteDataById(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("dataBaseName") String dataBaseName,
         @RequestParam("collectionName") String collectionName,
