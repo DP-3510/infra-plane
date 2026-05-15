@@ -34,32 +34,44 @@ public class OptionalVaultSecretsLoader {
     private static void httpRequest() throws IOException, InterruptedException {
         String VAULT_ADDR = AppConfig.VAULT_PROTO + "://" + AppConfig.VAULT_HOST + ":" + AppConfig.VAULT_PORT;
 
-        client = HttpClient.newBuilder()
+        try {
+            client = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(AppConfig.VAULT_CONNECTION_TIMEOUT))
-                .build();
+            .build();
 
-        HttpRequest request = HttpRequest.newBuilder()
+            HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create((VAULT_ADDR + "/v1/" + new String(EnvSecrets.getVAULT_SECRET_PATH()))))
                 .header("X-Vault-Token", new String(EnvSecrets.getVAULT_SECRET_TOKEN()))
                 .GET()
-                .build();
+            .build();
 
-        response = client.send(request, HttpResponse.BodyHandlers.ofString());
-
-        if (response.statusCode() != 200) {
-            Universal_DTO exceptionMessage = Universal_DTO.error(LogStatus.ERROR, "Error fetching secrets from Vault.");
-            throw new IllegalStateException(exceptionMessage.getLog() + response.body());
+            response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        }
+        catch(Exception e) {
+            Universal_DTO exceptionMessage = Universal_DTO.error(LogStatus.EXCEPTION, "Failed send an http request to Vault.", e);
+            throw new IllegalStateException(exceptionMessage.getLog() + exceptionMessage.getStackTrace() + response.body());
         }
     }
 
-    public static void readResponse() throws IOException{
-        ObjectMapper mapper = new ObjectMapper();
-        JsonNode root = mapper.readTree(response.body());
-        dataNode = root.at("/data/data");
-
-        if (dataNode.isMissingNode()) {
-            Universal_DTO exceptionMessage = Universal_DTO.error(LogStatus.EXCEPTION, "Vault response doesn't contain the [/data/data] node.");
-            throw new IllegalStateException(exceptionMessage.getLog());
+    public static void readResponse() throws IOException {
+        try {
+            if (response.statusCode() != 200) {
+                Universal_DTO exceptionMessage = Universal_DTO.error(LogStatus.EXCEPTION, "Failed retrive data from Vault.");
+                throw new IllegalStateException(exceptionMessage.getLog());
+            }
+    
+            ObjectMapper mapper = new ObjectMapper();
+            JsonNode root = mapper.readTree(response.body());
+            dataNode = root.at("/data/data");
+    
+            if (dataNode.isMissingNode()) {
+                Universal_DTO exceptionMessage = Universal_DTO.error(LogStatus.EXCEPTION, "Vault response doesn't contain the [/data/data] node.");
+                throw new IllegalStateException(exceptionMessage.getLog());
+            }
+        }
+        catch(Exception e) {
+            Universal_DTO exceptionMessage = Universal_DTO.error(LogStatus.EXCEPTION, "Failed read response from [Vault].", e);
+            throw new IllegalStateException(exceptionMessage.getLog() + exceptionMessage.getStackTrace());
         }
     }
 
@@ -69,7 +81,6 @@ public class OptionalVaultSecretsLoader {
             Universal_DTO exceptionMessage = Universal_DTO.error(LogStatus.EXCEPTION, "Missing secret [" + key + "] in Vault response.");
             throw new IllegalStateException(exceptionMessage.getLog());
         }
-    
         return value.asText();
     }
 

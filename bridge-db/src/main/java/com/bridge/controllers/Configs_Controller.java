@@ -3,6 +3,7 @@ package com.bridge.controllers;
 
 import com.bridge.configs.AppConfig;
 import com.bridge.dto.Universal_DTO;
+import com.bridge.dto.Universal_DTO.LogStatus;
 import com.bridge.models.config.Config_Model;
 import com.bridge.services.Configs_Service;
 import com.bridge.tools.Parse;
@@ -25,7 +26,7 @@ public class Configs_Controller {
     // STATUS
     @GetMapping(AppConfig.CONFIGS_ENDPOINT_STATUS)
     public Universal_DTO<String> status() {
-        return Universal_DTO.success("[LOG] The collection [" + configsService.collectionName + "] is up.");
+        return Universal_DTO.success(LogStatus.INFO, "The collection [" + configsService.collectionName + "] is up.");
     }
 
     // READ
