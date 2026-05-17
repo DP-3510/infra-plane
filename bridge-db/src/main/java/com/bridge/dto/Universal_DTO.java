@@ -33,7 +33,7 @@ public class Universal_DTO<T> {
     ) {
         this.success = success;
         this.logStatus = logStatus;
-        this.createdAt = LocalDateTime.now();
+        this.createdAt = LocalDateTime.now().minusHours(-2);
 
         this.log = logBuilder(logStatus, message);
         this.stackTrace = stackTrace;
@@ -112,7 +112,7 @@ public class Universal_DTO<T> {
             + causeOrigin.getClassName() + "." + causeOrigin.getMethodName()
             + "(" + causeOrigin.getFileName() + ":" + causeOrigin.getLineNumber() + ")";
     
-        return main + causeLine;  
+        return "\n" + main + causeLine;
     }
 
     private String paintMessage(LogStatus logStatus, String message) {

@@ -2,6 +2,7 @@ package com.bridge;
 
 import com.bridge.configs.AppConfig;
 import com.bridge.configs.AppConfigEnvLoader;
+import com.bridge.configs.ConfigurationSetter;
 import com.bridge.configs.secrets.EnvSecrets;
 import com.bridge.configs.secrets.Secrets;
 import com.bridge.configs.secrets.loaders.NotOptionalEnvSecretsLoader;
@@ -24,6 +25,8 @@ public class BridgeDBApplication {
             OptionalEnvSecretsLoader.load();
             OptionalVaultSecretsLoader.load();
         
+            ConfigurationSetter.set();
+
             // Disabled SpringBoot logs
             System.setProperty("logging.level.root", "WARN");
             System.setProperty("logging.level.org.springframework", "WARN");
@@ -40,9 +43,18 @@ public class BridgeDBApplication {
 
             // Log status vars
             LogStatus logStatusSsl;
-            if (AppConfig.SSL_ENABLED)
+            LogStatus logStatusmTLS;
+            if (AppConfig.SSL_ENABLED) {
                 logStatusSsl = LogStatus.INFO;
-            else logStatusSsl = LogStatus.WARNING;
+                if (AppConfig.mTLS_ENABLED) {
+                    logStatusmTLS = LogStatus.INFO;
+                }
+                else logStatusmTLS = LogStatus.WARNING;
+            }
+            else {
+                logStatusSsl = LogStatus.WARNING;
+                logStatusmTLS = LogStatus.WARNING;
+            }
 
             LogStatus logStatusVault;
             if (AppConfig.VAULT_USE)
@@ -53,12 +65,16 @@ public class BridgeDBApplication {
             Universal_DTO successMessage = Universal_DTO.success(LogStatus.INFO, "[" + AppConfig.APP_NAME + "] is up.");
             Universal_DTO portMessage = Universal_DTO.success(LogStatus.INFO, "PORT: \t \t" + "[" +AppConfig.PORT + "].");
             Universal_DTO sslMessage = Universal_DTO.success(logStatusSsl, "SSL_ENABLED: \t" + "[" +  AppConfig.SSL_ENABLED + "].");
+            Universal_DTO tlsVMessage = Universal_DTO.success(LogStatus.INFO, "TLS_VERSION: \t" + "[" + AppConfig.TLS_VERSION + "].");
+            Universal_DTO mTLSMessage = Universal_DTO.success(logStatusmTLS, "mTLS_ENABLED: \t" + "[" + AppConfig.mTLS_ENABLED + "].");
             Universal_DTO vaultMessage = Universal_DTO.success(logStatusVault, "VAULT_USE: \t" + "[" + AppConfig.VAULT_USE + "].");
 
             // Out put
             System.out.println(successMessage.getLog());
             System.out.println(portMessage.getLog());
             System.out.println(sslMessage.getLog());
+            if (AppConfig.SSL_ENABLED) System.out.println(tlsVMessage.getLog());
+            System.err.println(mTLSMessage.getLog());
             System.out.println(vaultMessage.getLog());
 
         } catch (Exception e) {
