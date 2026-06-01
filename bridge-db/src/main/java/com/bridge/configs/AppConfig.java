@@ -26,8 +26,7 @@ public class AppConfig {
 
     public static String TRUST_STORE_PATH;
     public static String TRUST_STORE_TYPE;
-    public static String TRUST_STORE_ALIAS;
-
+    
     public static SSLContext SSL_CONTEXT;
     public static SSLParameters SSL_PARAMETERS;
 

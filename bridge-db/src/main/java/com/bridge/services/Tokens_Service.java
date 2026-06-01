@@ -139,24 +139,73 @@ public class Tokens_Service {
     }
     
     // OTHER
-    public Universal_DTO<Boolean> approveAccessToTheEndPoint(String requestMakerId, String authHashKey, String id, String endPoint) {
+    public Universal_DTO<Boolean> approveAccessToTheEndPoint(String requestMakerId, String authHashKey, String tokenOwner, String tokenId, String endPoint) {
         try {
+            Universal_DTO result;
+
             Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
-            Universal_DTO<String> securityResult = 
+            Universal_DTO securityResult = 
             VerifyAccess.withOutPermission(serviceResult.getData(), authHashKey);
             if (!securityResult.getSuccess())
                 return Universal_DTO.error(securityResult.getLog(), false);
             
-            Universal_DTO<Token_Model> tokenResult = tokensRepository.findById(id);
-            if (!tokenResult.getSuccess())
-                return Universal_DTO.error(tokenResult.getLog(), false);
-            if (!tokenResult.getData().getIsActive())
-                return Universal_DTO.error(LogStatus.WARNING, "Token [" + id + "] currently is inactive.", false);
+            Universal_DTO<Service_Model> tokenOwnerResult = servicesRepository.findById(tokenOwner);
+            if (!tokenOwnerResult.getSuccess()) {
+                result = Universal_DTO.error(LogStatus.WARNING, tokenOwnerResult.getLog(), false);
+                
+                System.out.println(tokenOwnerResult.getLog());
+                return result;
+            }
+
+            if (!tokenOwnerResult.getData().getIsActive()) {
+                result = Universal_DTO.error(LogStatus.WARNING, "Indicated token owner [" + tokenOwner + "] currently is innactive.", false);
+                
+                System.out.println(result.getLog());
+                return result;
+            }
+            
+            Universal_DTO<Token_Model> tokenResult = tokensRepository.findById(tokenId);
+            if (!tokenResult.getSuccess()) {
+                result = Universal_DTO.error(LogStatus.WARNING, tokenResult.getLog(), false);
+                
+                System.out.println(tokenResult.getLog());
+                return result;
+            }
+            
+            if (!tokenResult.getData().getOwnServiceId().equals(tokenOwner) || !tokenOwner.equals(tokenResult.getData().getOwnServiceId())) {
+                String neededSpace = "\t\t\t\t\t\t";
+
+                result = Universal_DTO.error(LogStatus.WARNING, "Mistmatch of token owner\n" +
+                neededSpace + "token id [" + tokenId + "],\n" +
+                neededSpace + "real owner [" + tokenResult.getData().getOwnServiceId() + "],\n" + 
+                neededSpace + "indicated token owner [" + tokenOwner + "],\n" +
+                neededSpace + "request maker [" + requestMakerId + "].");
+
+                System.out.println(result.getLog());
+                return result;
+            }
+
+            if (!tokenResult.getData().getIsActive()) {
+                result = Universal_DTO.error(LogStatus.WARNING, "Token [" + tokenId + "] send by [" + requestMakerId + "] currently is inactive.", false);
+                
+                System.out.println(result.getLog());
+                return result;
+            }                
             
             Boolean hasAccess = tokenResult.getData().getAllowedServices().get(requestMakerId).getAllowedEndPoints().contains(endPoint);
 
-            if (hasAccess) return Universal_DTO.success(LogStatus.INFO, "Access has been approved.", true);
-            else return Universal_DTO.error(LogStatus.INFO, "Access denined.", false);
+            if (hasAccess) {
+                result = 
+                Universal_DTO.success(LogStatus.INFO, "Access to end point [" + endPoint + "] of service [" + requestMakerId + "] has been approved.", true);
+                return result;
+            }
+            else {
+                result = Universal_DTO.error(LogStatus.WARNING, 
+                    "Access to end point [" + endPoint + "] of service [" + requestMakerId + "] by token [" + tokenId + "] hasn`t been approved.", false);
+                
+                System.out.println(result.getLog());
+                return result;
+            }
         }
         catch (Exception e) {
             Universal_DTO exceptionResult = Universal_DTO.error(LogStatus.EXCEPTION, "Failed approve access to end point.", e);            

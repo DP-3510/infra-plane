@@ -5,6 +5,8 @@ import org.springframework.stereotype.Service;
 import com.bridge.repositories.implementations.Services_RepositoryImpl;
 import com.bridge.repositories.implementations.Universal_RepositoryImpl;
 import com.bridge.security.VerifyAccess;
+
+import com.fasterxml.jackson.databind.JsonNode;
 import com.bridge.configs.AppConfig;
 import com.bridge.dto.Universal_DTO;
 import com.bridge.dto.Universal_DTO.LogStatus;
@@ -107,7 +109,7 @@ public class Universal_Service {
     
     // WRITE
     public Universal_DTO<String> saveData(String requestMakerId, String authHashKey,
-        String dataBaseName, String collectionName, Document data
+        String dataBaseName, String collectionName, Document body
     ) {
         try {
             Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
@@ -120,7 +122,7 @@ public class Universal_Service {
             if (!permissionResult.getData())
                 return Universal_DTO.error(permissionResult.getLogStatus(), permissionResult.getLog());
 
-            return universalRepository.saveData(dataBaseName, collectionName, data);
+            return universalRepository.saveData(dataBaseName, collectionName, body);
         }
         catch(Exception e) {
             Universal_DTO exceptionResult = Universal_DTO.error(LogStatus.EXCEPTION, "Failed save data.", e);
@@ -131,7 +133,7 @@ public class Universal_Service {
     }
 
     public Universal_DTO<String> updateData(String requestMakerId, String authHashKey,
-        String dataBaseName, String collectionName, Document data
+        String dataBaseName, String collectionName, Document body
     ) {
         try {
             Universal_DTO<Service_Model> serviceResult = servicesRepository.findById(requestMakerId);
@@ -144,7 +146,7 @@ public class Universal_Service {
             if (!permissionResult.getData())
                 return Universal_DTO.error(permissionResult.getLogStatus(), permissionResult.getLog());
 
-            return universalRepository.updateData(dataBaseName, collectionName, data);
+            return universalRepository.updateData(dataBaseName, collectionName, body);
         }
         catch(Exception e) {
             Universal_DTO exceptionResult = Universal_DTO.error(LogStatus.EXCEPTION, "Failed update data by id.", e);

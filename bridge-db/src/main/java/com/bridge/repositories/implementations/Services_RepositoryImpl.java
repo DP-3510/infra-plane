@@ -42,7 +42,7 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
 
         Document serviceDocument = COLLECTION.find(eq("_id", id)).first();
         if(serviceDocument == null)
-            return Universal_DTO.error(LogStatus.WARNING, "Variable [serviceDocument] is null.");
+            return Universal_DTO.error(LogStatus.WARNING, "Service with id [" + id + "] doesn`t exist.");
 
         Service_Model service = new Service_Model();
 

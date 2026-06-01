@@ -34,17 +34,17 @@ public class Tokens_Controller {
     @GetMapping(AppConfig.TOKENS_ENDPOINT_EXIST)
     public Universal_DTO<Boolean> exist(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
-        @RequestHeader("id") String id
+        @RequestHeader("Token-Id") String tokenId
     ) {
-        return tokensService.tokenExist(requestMakerId, Parse.toSha256(authClearKey), Parse.toSha256(id));
+        return tokensService.tokenExist(requestMakerId, Parse.toSha256(authClearKey), Parse.toSha256(tokenId));
     }
 
     @GetMapping(AppConfig.TOKENS_ENDPOINT_GET_BY_ID)
     public Universal_DTO<Token_Model> findById(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
-        @RequestHeader("id") String id
+        @RequestHeader("Token-Id") String tokenId
     ) {
-        return tokensService.getTokenById(requestMakerId, Parse.toSha256(authClearKey), Parse.toSha256(id));
+        return tokensService.getTokenById(requestMakerId, Parse.toSha256(authClearKey), Parse.toSha256(tokenId));
     }
     
     // WRITE
@@ -79,10 +79,11 @@ public class Tokens_Controller {
     @GetMapping(AppConfig.TOKENS_ENDPOINT_APPROVE_ACCESS_TO_END_POINT)
     public Universal_DTO<Boolean> approveAccessToTheEndPoint(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
-        @RequestHeader("id") String id,
+        @RequestHeader("Token-Owner") String tokenOwner,
+        @RequestHeader("Token-Id") String tokenId,
         @RequestParam("endPoint") String endPoint
     ) {
-        return tokensService.approveAccessToTheEndPoint(requestMakerId, Parse.toSha256(authClearKey), Parse.toSha256(id), endPoint);
+        return tokensService.approveAccessToTheEndPoint(requestMakerId, Parse.toSha256(authClearKey), tokenOwner, Parse.toSha256(tokenId), endPoint);
     }    
 
 }

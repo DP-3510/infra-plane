@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -26,7 +27,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
     public Universal_Controller(Universal_Service universalService) {
         this.universalService = universalService;
     }
-    
+
     // STATUS
     @GetMapping(AppConfig.UNIVERSAL_ENDPOINT_STATUS)
     public Universal_DTO<String> status() {
@@ -69,19 +70,19 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("dataBaseName") String dataBaseName,
         @RequestParam("collectionName") String collectionName,
-        @RequestBody Document data
+        @RequestBody Document body
     ) {
-        return universalService.saveData(requestMakerId, Parse.toSha256(authClearKey), dataBaseName, collectionName, data);
+        return universalService.saveData(requestMakerId, Parse.toSha256(authClearKey), dataBaseName, collectionName, body);
     }
 
-    @PostMapping(AppConfig.UNIVERSAL_ENDPOINT_UPDATE_DATA)
+    @PutMapping(AppConfig.UNIVERSAL_ENDPOINT_UPDATE_DATA)
     public Universal_DTO<String> updateData(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("dataBaseName") String dataBaseName,
         @RequestParam("collectionName") String collectionName,
-        @RequestBody Document data
+        @RequestBody Document body
     ) {
-        return universalService.updateData(requestMakerId, Parse.toSha256(authClearKey), dataBaseName, collectionName, data);
+        return universalService.updateData(requestMakerId, Parse.toSha256(authClearKey), dataBaseName, collectionName, body);
     }
     // DELETE
     @DeleteMapping(AppConfig.UNIVERSAL_ENDPOINT_DELETE_BY_ID)

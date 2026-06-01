@@ -28,7 +28,7 @@ public class Universal_DTO<T> {
     private T data;
 
     // CONSTRUCTORS
-    private Universal_DTO(Boolean success, LogStatus logStatus,
+    public Universal_DTO(Boolean success, LogStatus logStatus,
         String message, String stackTrace, T data
     ) {
         this.success = success;

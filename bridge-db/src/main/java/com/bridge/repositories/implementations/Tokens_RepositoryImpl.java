@@ -42,12 +42,12 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
         
         Document tokenDocument = COLLECTION.find(eq("_id", id)).first();
         if(tokenDocument == null)
-            return Universal_DTO.error(LogStatus.WARNING, "Variable [tokenDocument] is null.");
+            return Universal_DTO.error(LogStatus.WARNING, "Token with id [" + id + "] doesn`t exist.");
 
         Token_Model token = new Token_Model();
 
         token.setTokenId(tokenDocument.getString("_id"));
-        token.setOwnServiceId(tokenDocument.getString("ownService"));
+        token.setOwnServiceId(tokenDocument.getString("ownServiceId"));
         token.setIsActive(tokenDocument.getBoolean("isActive"));
         
         Map<String, AllowedEndPoints_Model> allowedEndPointsMap = new HashMap<>();
@@ -82,7 +82,7 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
             Token_Model token = new Token_Model();
 
             token.setTokenId(tokenDocument.getString("_id"));
-            token.setOwnServiceId(tokenDocument.getString("ownService"));
+            token.setOwnServiceId(tokenDocument.getString("ownServiceId"));
             token.setIsActive(tokenDocument.getBoolean("isActive"));
             
             Map<String, AllowedEndPoints_Model> allowedServicesMap = new HashMap();
@@ -174,7 +174,7 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
     
     // DELETE
     @Override
-    public Universal_DTO<String> deleteById(String id) {
+    public Universal_DTO deleteById(String id) {
         if (id == null)
             return Universal_DTO.error(LogStatus.WARNING, "Variable [id] is null.");
         

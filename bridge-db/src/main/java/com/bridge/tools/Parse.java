@@ -73,6 +73,7 @@ public class Parse {
         return Boolean.parseBoolean(varValue);
     }
 
+    // OTHER
     public static String toSha256(String input) {
         try {
             MessageDigest md = MessageDigest.getInstance("SHA-256");

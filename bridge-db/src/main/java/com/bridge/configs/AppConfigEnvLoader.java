@@ -41,9 +41,6 @@ public class AppConfigEnvLoader {
             
             String TRUST_STORE_TYPE = System.getenv("TRUST_STORE_TYPE");
             AppConfig.TRUST_STORE_TYPE = Parse.toString("TRUST_STORE_TYPE", TRUST_STORE_TYPE);
-
-            String TRUST_STORE_ALIAS = System.getenv("TRUST_STORE_ALIAS");
-            AppConfig.TRUST_STORE_ALIAS = Parse.toString("TRUST_STORE_ALIAS", TRUST_STORE_ALIAS);
         }
 
         // VAULT
