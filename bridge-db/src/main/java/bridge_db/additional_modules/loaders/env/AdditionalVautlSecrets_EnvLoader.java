@@ -1,0 +1,26 @@
+package bridge_db.additional_modules.loaders.env;
+
+import core.tools.Parse;
+import core.tools.debugging.ProcessingResult;
+import bridge_db.additional_modules.secrets.AdditionalVault_Secrets;
+import core.configs.Vault_Configurations;
+
+public class AdditionalVautlSecrets_EnvLoader {
+    private static void tryToLoad() {
+        ProcessingResult<char[]> additionalVaultSecretPathResult = 
+        Parse.toCharArray("ADDITIONAL_VAULT_SECRET_PATH", System.getenv("ADDITIONAL_VAULT_SECRET_PATH"));
+        
+        ProcessingResult<char[]> additionalVaultSecretTokenResult = 
+        Parse.toCharArray("ADDITIONAL_VAULT_SECRET_TOKEN", System.getenv("ADDITIONAL_VAULT_SECRET_TOKEN"));
+        
+        if (additionalVaultSecretPathResult.getSuccess())
+            AdditionalVault_Secrets.setADDITIONAL_VAULT_SECRET_PATH(additionalVaultSecretPathResult.getData());
+        if (additionalVaultSecretTokenResult.getSuccess())
+            AdditionalVault_Secrets.setADDITIONAL_VAULT_SECRET_PATH(additionalVaultSecretTokenResult.getData());
+    }
+
+    public static void processing() {
+        if (Vault_Configurations.WERE_LOADED && Vault_Configurations.VAULT_USE != null && Vault_Configurations.VAULT_USE)
+            tryToLoad();
+    }
+}

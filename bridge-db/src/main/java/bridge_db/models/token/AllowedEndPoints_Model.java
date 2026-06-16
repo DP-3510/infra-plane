@@ -1,0 +1,30 @@
+package bridge_db.models.token;
+
+import java.util.ArrayList;
+import java.util.List;
+import core.tools.debugging.ProcessingResult;
+import core.tools.debugging.ProcessingResult.LogStatus;
+
+public class AllowedEndPoints_Model {
+    // VARIABLES
+    private List<String> allowedEndPoints;
+
+    // CONSTRUCTORS
+    public AllowedEndPoints_Model() { this.allowedEndPoints = new ArrayList<>(); }
+
+    public AllowedEndPoints_Model(List<String> allowedEndPoints) {
+        this.allowedEndPoints = allowedEndPoints;
+    }
+
+    // ALLOWED ENDPOINTS
+    public List<String> getAllowedEndPoints() { return this.allowedEndPoints; }
+    public void setAllowedEndPoints(List<String> allowedEndPoints) { this.allowedEndPoints = allowedEndPoints; }
+    
+    // OTHER
+    public ProcessingResult<Boolean> validate() {
+        if (allowedEndPoints == null)
+            return ProcessingResult.error(LogStatus.WARNING, "Variable [allowedEndPoints] is null.", false);
+        
+        return ProcessingResult.success(LogStatus.INFO, "Allowed end points is valid.", true);
+    }
+}

@@ -1,0 +1,19 @@
+package bridge_db.repositories.interfaces;
+
+import core.tools.debugging.ProcessingResult;
+import org.bson.Document;
+import java.util.List;
+
+public interface Universal_RepositoryInt {
+    // GET
+    public ProcessingResult<Boolean> checkExistanceById(String dataBase, String collection, String id);
+    public ProcessingResult<Document> fetchById(String dataBase, String collection, String id);
+    public ProcessingResult<List<Document>> fetchAll(String dataBase, String collection);
+
+    // WRITE
+    public ProcessingResult place(String dataBase, String collection, Document body);
+    public ProcessingResult replaceById(String dataBase, String collection, Document body);
+
+    // DELETE
+    public ProcessingResult removeById(String dataBase, String collection, String id);
+}

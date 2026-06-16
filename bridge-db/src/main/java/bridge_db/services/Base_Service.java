@@ -1,0 +1,16 @@
+package bridge_db.services;
+
+import core.configs.Main_Configurations;
+import core.configs.Network_Configurations;
+
+
+public class Base_Service {
+    public static String status() {
+        String mesage = 
+        "Core version" + Main_Configurations.CORE_VERSION + "\n" +
+        Main_Configurations.APP_NAME + "\t\t\tis up\n" +
+        Main_Configurations.APP_NAME + "\t\t\tport " + Network_Configurations.APP_PORT + "\n";
+        
+        return mesage;
+    }
+}

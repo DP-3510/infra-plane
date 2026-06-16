@@ -6,7 +6,7 @@
 
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>com.bridge</groupId>
+    <groupId>own-frameworks</groupId>
     <artifactId>bridge-db</artifactId>
     <version>1.0-SNAPSHOT</version>
     <packaging>jar</packaging>
@@ -28,6 +28,12 @@
     </properties>
 
     <dependencies>
+       <dependency>
+            <groupId>own-frameworks</groupId>
+            <artifactId>core</artifactId>
+            <version>1.0-SNAPSHOT</version>
+        </dependency>
+
         <!-- Web starter (includes Jackson) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
