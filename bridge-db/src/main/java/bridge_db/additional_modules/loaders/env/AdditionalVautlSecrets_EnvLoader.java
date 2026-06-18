@@ -16,7 +16,7 @@ public class AdditionalVautlSecrets_EnvLoader {
         if (additionalVaultSecretPathResult.getSuccess())
             AdditionalVault_Secrets.setADDITIONAL_VAULT_SECRET_PATH(additionalVaultSecretPathResult.getData());
         if (additionalVaultSecretTokenResult.getSuccess())
-            AdditionalVault_Secrets.setADDITIONAL_VAULT_SECRET_PATH(additionalVaultSecretTokenResult.getData());
+            AdditionalVault_Secrets.setADDITIONAL_VAULT_SECRET_TOKEN(additionalVaultSecretTokenResult.getData());
     }
 
     public static void processing() {
