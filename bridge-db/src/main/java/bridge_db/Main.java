@@ -27,15 +27,14 @@ public class Main {
             
             coreStarter.start();
             additionalCoreStarter.tryTostart();
-
+            
+            new Thread(Terminal::start).start();
             springBootStart(args);
             
             MongoDB_Secrets.clear();
             Network_Secrets.clear();
             Vault_Secrets.clearNTW_VAULT_SECRETS();
             AdditionalVault_Secrets.clear();
-
-            Terminal.processing();
 
         } catch (Exception e) {
             ProcessingResult.error(LogStatus.EXCEPTION, "Failed to start up [" + Main_Configurations.APP_NAME + "]", e);
