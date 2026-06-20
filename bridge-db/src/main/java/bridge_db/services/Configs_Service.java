@@ -136,15 +136,17 @@ public class Configs_Service {
             if (ownedConfigs == null || ownedConfigs.size() == 0)
                 return ProcessingResult.error(LogStatus.INFO, "Service [" + requestMakerId + "] has no owned configs.");
 
+            if (!ownedConfigs.contains(id))
+                return ProcessingResult.error(LogStatus.INFO, "Service [" + requestMakerId + "] has no owned config named [" + id + "].");
+
             ProcessingResult<Config_Model> configResult = configsRepository.fetchById(id);
             if (!configResult.getSuccess())
                 return ProcessingResult.error(configResult.getLog());
             
             if (!configResult.getData().getIsActive())
                 return ProcessingResult.error(LogStatus.INFO, "Config [" + id + "] is currently inactive.");
-
-            if (!ownedConfigs.contains(id))
-                return ProcessingResult.error(LogStatus.INFO, "Service [" + requestMakerId + "] has no owned config named [" + id + "].");
+            if (!configResult.getData().getOwnServiceId().equals(requestMakerId))
+                return ProcessingResult.error(LogStatus.WARNING, "Service [" + requestMakerId + "] is not owner of [" + id + "] confg.");
 
             return configResult;
         }
@@ -170,7 +172,7 @@ public class Configs_Service {
             for (int i = 0; i < ownedConfigsId.size(); i++) {
                 ProcessingResult<Config_Model> configResult = configsRepository.fetchById(ownedConfigsId.get(i));
                 
-                if (configResult.getSuccess() && configResult.getData().getIsActive())
+                if (configResult.getSuccess() && configResult.getData().getIsActive() && configResult.getData().getOwnServiceId().equals(requestMakerId))
                     ownedConfigs.add(configResult.getData());
             }
             
