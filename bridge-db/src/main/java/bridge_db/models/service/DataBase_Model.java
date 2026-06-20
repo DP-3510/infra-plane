@@ -1,8 +1,11 @@
 package bridge_db.models.service;
-
+// java
 import java.util.List;
+// spring
+// core
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
+// own
 
 public class DataBase_Model {
     // VARIABLES

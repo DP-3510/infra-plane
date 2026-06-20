@@ -1,6 +1,9 @@
 package bridge_db.additional_modules.secrets;
-
+// java
 import java.util.Arrays;
+// spring
+// core
+// own
 
 public class AdditionalVault_Secrets {
     private static char[] ADDITIONAL_VAULT_SECRET_PATH;

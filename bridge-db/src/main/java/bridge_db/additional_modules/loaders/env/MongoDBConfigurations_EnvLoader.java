@@ -1,8 +1,11 @@
 package bridge_db.additional_modules.loaders.env;
-
+// java
+// spring
+// core
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
 import core.tools.Parse;
+// own
 import bridge_db.additional_modules.configs.MongoDB_Confgurations;
 
 public class MongoDBConfigurations_EnvLoader {

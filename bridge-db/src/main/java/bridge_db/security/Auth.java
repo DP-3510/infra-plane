@@ -1,7 +1,10 @@
 package bridge_db.security;
-
+// java
+// spring
+// core
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
+// own
 import bridge_db.models.service.Service_Model;
 
 public class Auth {

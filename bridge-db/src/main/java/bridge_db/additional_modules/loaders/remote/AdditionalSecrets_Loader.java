@@ -1,20 +1,22 @@
 package bridge_db.additional_modules.loaders.remote;
-
+// java
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.URI;
+// spring
 import com.fasterxml.jackson.databind.JsonNode;
-
+// core
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
 import core.tools.*;
 import core.clients.*;
 import core.configs.Vault_Configurations;
+import core.secrets.Network_Secrets;
+// own
 import bridge_db.additional_modules.configs.MongoDB_Confgurations;
 import bridge_db.additional_modules.secrets.AdditionalVault_Secrets;
 import bridge_db.additional_modules.secrets.MongoDB_Secrets;
-import core.secrets.Network_Secrets;
 
 public class AdditionalSecrets_Loader {
     private static HttpResponse<String> response;

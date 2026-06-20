@@ -1,6 +1,9 @@
 package bridge_db.additional_modules.secrets;
-
+// java
 import java.util.Arrays;
+// spring
+// core
+// own
 
 public class MongoDB_Secrets {
     private static char[] MONGO_DB_AUTH_DATA_BASE;

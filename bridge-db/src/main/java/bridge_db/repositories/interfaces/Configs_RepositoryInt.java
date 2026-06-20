@@ -1,8 +1,11 @@
 package bridge_db.repositories.interfaces;
-
-import core.tools.debugging.ProcessingResult;
-import bridge_db.models.config.Config_Model;
+// java
 import java.util.List;
+// spring
+// core
+import core.tools.debugging.ProcessingResult;
+// own
+import bridge_db.models.config.Config_Model;
 
 public interface Configs_RepositoryInt {
     // READ

@@ -1,8 +1,11 @@
 package bridge_db.repositories.interfaces;
-
-import core.tools.debugging.ProcessingResult;
-import org.bson.Document;
+// java
 import java.util.List;
+// spring
+import org.bson.Document;
+// core
+import core.tools.debugging.ProcessingResult;
+// own
 
 public interface Universal_RepositoryInt {
     // GET

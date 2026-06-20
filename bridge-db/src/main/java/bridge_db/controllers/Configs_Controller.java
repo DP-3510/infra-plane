@@ -1,12 +1,15 @@
 package bridge_db.controllers;
-
+// java
+import java.util.List;
+// spring
+import org.springframework.web.bind.annotation.*;
+// core
+import core.tools.debugging.ProcessingResult;
+import core.tools.Parse;
+// own
 import bridge_db.additional_modules.configs.EndPoints_Configurations;
 import bridge_db.models.config.Config_Model;
 import bridge_db.services.Configs_Service;
-import core.tools.debugging.ProcessingResult;
-import core.tools.Parse;
-import org.springframework.web.bind.annotation.*;
-import java.util.List;
 
 @RestController
 @RequestMapping(EndPoints_Configurations.ROOT_ENDPOINT + EndPoints_Configurations.CONFIGS_ROOT_ENDPOINT)

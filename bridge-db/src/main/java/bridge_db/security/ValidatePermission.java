@@ -1,14 +1,16 @@
 package bridge_db.security;
-
+// java
+import java.util.ArrayList;
+import java.util.List;
+// spring
+// core
+import core.tools.debugging.ProcessingResult;
+import core.tools.debugging.ProcessingResult.LogStatus;
+// own
 import bridge_db.models.service.Collection_Model;
 import bridge_db.models.service.DataBase_Model;
 import bridge_db.models.service.Permissions_Model;
 import bridge_db.models.service.Service_Model;
-import core.tools.debugging.ProcessingResult;
-import core.tools.debugging.ProcessingResult.LogStatus;
-
-import java.util.ArrayList;
-import java.util.List;
 
 public class ValidatePermission {
 

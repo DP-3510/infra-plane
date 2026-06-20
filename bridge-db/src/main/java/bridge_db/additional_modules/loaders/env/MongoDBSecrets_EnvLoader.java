@@ -1,9 +1,12 @@
 package bridge_db.additional_modules.loaders.env;
-
+// java
+// spring
+// core
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
 import core.tools.Parse;
 import core.configs.Vault_Configurations;
+// own
 import bridge_db.additional_modules.configs.MongoDB_Confgurations;
 import bridge_db.additional_modules.secrets.MongoDB_Secrets;
 

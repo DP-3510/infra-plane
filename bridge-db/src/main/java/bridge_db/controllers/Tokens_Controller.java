@@ -1,17 +1,19 @@
 package bridge_db.controllers;
-
-import bridge_db.additional_modules.configs.EndPoints_Configurations;
-import bridge_db.models.token.Token_Model;
-import bridge_db.services.Tokens_Service;
-import core.tools.debugging.ProcessingResult;
-import core.tools.Parse;
-
+// java
+// spring
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+// core
+import core.tools.debugging.ProcessingResult;
+import core.tools.Parse;
+// own
+import bridge_db.additional_modules.configs.EndPoints_Configurations;
+import bridge_db.models.token.Token_Model;
+import bridge_db.services.Tokens_Service;
 
 @RestController
 @RequestMapping(EndPoints_Configurations.ROOT_ENDPOINT + EndPoints_Configurations.TOKENS_ROOT_ENDPOINT)

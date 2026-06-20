@@ -1,17 +1,18 @@
 package bridge_db.services;
-
+// java
+import java.util.List;
+// spring
 import org.springframework.stereotype.Service;
-
+import org.bson.Document;
+// core
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
+// own
 import bridge_db.additional_modules.configs.MongoDB_Confgurations;
 import bridge_db.repositories.implementations.Services_RepositoryImpl;
 import bridge_db.repositories.implementations.Universal_RepositoryImpl;
 import bridge_db.security.VerifyAccess;
-
 import bridge_db.models.service.*;
-import org.bson.Document;
-import java.util.List;
 
 @Service
 public class Universal_Service {

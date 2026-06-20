@@ -1,9 +1,12 @@
 package bridge_db.models.token;
-
+// java
 import java.util.ArrayList;
 import java.util.List;
+// spring
+// core
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
+// own
 
 public class AllowedEndPoints_Model {
     // VARIABLES

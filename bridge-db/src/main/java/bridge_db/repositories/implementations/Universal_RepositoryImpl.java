@@ -1,18 +1,18 @@
 package bridge_db.repositories.implementations;
-
-import core.tools.debugging.ProcessingResult;
-import core.tools.debugging.ProcessingResult.LogStatus;
-
-import bridge_db.additional_modules.setters.MongoDB_Setter;
-import bridge_db.repositories.interfaces.Universal_RepositoryInt;
-import com.mongodb.client.MongoCollection;
-import org.bson.Document;
-
-import static com.mongodb.client.model.Filters.eq;
-import org.springframework.stereotype.Repository;
-
+// java
 import java.util.ArrayList;
 import java.util.List;
+// spring
+import com.mongodb.client.MongoCollection;
+import org.bson.Document;
+import static com.mongodb.client.model.Filters.eq;
+import org.springframework.stereotype.Repository;
+// core
+import core.tools.debugging.ProcessingResult;
+import core.tools.debugging.ProcessingResult.LogStatus;
+// own
+import bridge_db.additional_modules.setters.MongoDB_Setter;
+import bridge_db.repositories.interfaces.Universal_RepositoryInt;
 
 @Repository
 public class Universal_RepositoryImpl implements Universal_RepositoryInt{

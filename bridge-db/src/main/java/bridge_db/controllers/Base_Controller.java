@@ -1,8 +1,11 @@
 package bridge_db.controllers;
-
+// java
+// spring
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+// core
+// own
 import bridge_db.additional_modules.configs.EndPoints_Configurations;
 import bridge_db.services.Base_Service;
 

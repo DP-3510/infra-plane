@@ -1,8 +1,10 @@
 package bridge_db.repositories.interfaces;
-
+// java
+// spring
+// core
 import core.tools.debugging.ProcessingResult;
+// own
 import bridge_db.models.service.Service_Model;
-
 
 public interface Services_RepositoryInt {
     // READ

@@ -1,9 +1,12 @@
 package bridge_db.security;
-
-import bridge_db.models.service.Service_Model;
-import bridge_db.models.service.Permissions_Model;
+// java
+// spring
+// core
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
+// own
+import bridge_db.models.service.Service_Model;
+import bridge_db.models.service.Permissions_Model;
 
 public class VerifyAccess {
     

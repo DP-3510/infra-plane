@@ -1,11 +1,9 @@
 package bridge_db.controllers;
 
-import org.bson.Document;
+// java
 import java.util.List;
-
-import core.tools.debugging.ProcessingResult;
-import core.tools.Parse;
-
+// spring
+import org.bson.Document;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -15,7 +13,10 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
-
+// core
+import core.tools.debugging.ProcessingResult;
+import core.tools.Parse;
+// own
 import bridge_db.additional_modules.configs.EndPoints_Configurations;
 import bridge_db.services.Universal_Service;
 

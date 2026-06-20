@@ -1,4 +1,8 @@
 package bridge_db.additional_modules.configs;
+// java
+// spring
+// core
+// own
 
 public class MongoDB_Confgurations {
     public static Boolean MONGO_DB_USE;

@@ -1,4 +1,8 @@
 package bridge_db.additional_modules.configs;
+// java
+// spring
+// core
+// own
 
 public class EndPoints_Configurations {
     // END POINTS

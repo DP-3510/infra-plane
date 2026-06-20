@@ -1,21 +1,5 @@
 package bridge_db.additional_modules.setters;
-
-import core.tools.debugging.ProcessingResult;
-import core.tools.debugging.ProcessingResult.LogStatus;
-import core.configs.Network_Configurations;
-import core.secrets.Network_Secrets;
-import bridge_db.additional_modules.configs.MongoDB_Confgurations;
-import bridge_db.additional_modules.secrets.MongoDB_Secrets;
-import com.mongodb.MongoClientSettings;
-import com.mongodb.MongoCredential;
-import com.mongodb.ServerAddress;
-import com.mongodb.client.MongoClient;
-import com.mongodb.client.MongoClients;
-import com.mongodb.client.MongoCollection;
-import org.bson.Document;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-
+// java
 import javax.net.ssl.KeyManager;
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
@@ -25,6 +9,25 @@ import java.security.KeyStore;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+// spring
+import org.bson.Document;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import com.mongodb.MongoClientSettings;
+import com.mongodb.MongoCredential;
+import com.mongodb.ServerAddress;
+import com.mongodb.client.MongoClient;
+import com.mongodb.client.MongoClients;
+import com.mongodb.client.MongoCollection;
+// core
+import core.tools.debugging.ProcessingResult;
+import core.tools.debugging.ProcessingResult.LogStatus;
+import core.configs.Network_Configurations;
+import core.secrets.Network_Secrets;
+
+// own
+import bridge_db.additional_modules.configs.MongoDB_Confgurations;
+import bridge_db.additional_modules.secrets.MongoDB_Secrets;
 
 @Configuration
 public class MongoDB_Setter {

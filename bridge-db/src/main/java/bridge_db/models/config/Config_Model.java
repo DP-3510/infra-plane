@@ -1,9 +1,12 @@
 package bridge_db.models.config;
-
+// java
 import java.util.HashMap;
 import java.util.Map;
+// spring
+// core
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
+// own
 
 public class Config_Model {
     // VARIABLES

@@ -1,9 +1,12 @@
 package bridge_db.additional_modules.loaders.env;
-
+// java
+// spring
+// core
 import core.tools.Parse;
 import core.tools.debugging.ProcessingResult;
-import bridge_db.additional_modules.secrets.AdditionalVault_Secrets;
 import core.configs.Vault_Configurations;
+// own
+import bridge_db.additional_modules.secrets.AdditionalVault_Secrets;
 
 public class AdditionalVautlSecrets_EnvLoader {
     private static void tryToLoad() {

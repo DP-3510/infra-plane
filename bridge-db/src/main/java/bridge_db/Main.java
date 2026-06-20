@@ -1,21 +1,22 @@
 package bridge_db;
-
+// java
+// spring
 import org.springframework.boot.Banner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.ComponentScan;
-
-import bridge_db.additional_modules.AdditionalCoreStarter_Impl;
-import bridge_db.additional_modules.secrets.AdditionalVault_Secrets;
-import bridge_db.additional_modules.secrets.MongoDB_Secrets;
+// core
+import core.tools.debugging.ProcessingResult;
+import core.tools.debugging.ProcessingResult.LogStatus;
 import core.CoreStarter;
 import core.configs.Main_Configurations;
 import core.secrets.Network_Secrets;
 import core.secrets.Vault_Secrets;
 import core.terminal.Terminal;
-// core
-import core.tools.debugging.ProcessingResult;
-import core.tools.debugging.ProcessingResult.LogStatus;
+// own
+import bridge_db.additional_modules.AdditionalCoreStarter_Impl;
+import bridge_db.additional_modules.secrets.AdditionalVault_Secrets;
+import bridge_db.additional_modules.secrets.MongoDB_Secrets;
 
 @ComponentScan(basePackages = {"bridge_db", "core"})
 @SpringBootApplication

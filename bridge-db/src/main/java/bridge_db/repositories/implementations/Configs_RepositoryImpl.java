@@ -1,21 +1,21 @@
 package bridge_db.repositories.implementations;
-
+// java
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+// spring
+import com.mongodb.client.MongoCollection;
+import org.bson.Document;
+import org.springframework.stereotype.Repository;
+import static com.mongodb.client.model.Filters.eq;
+// core
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
-
+// own
 import bridge_db.additional_modules.configs.MongoDB_Confgurations;
 import bridge_db.additional_modules.setters.MongoDB_Setter;
 import bridge_db.models.config.Config_Model;
 import bridge_db.repositories.interfaces.Configs_RepositoryInt;
-import com.mongodb.client.MongoCollection;
-import org.bson.Document;
-import org.springframework.stereotype.Repository;
-
-import static com.mongodb.client.model.Filters.eq;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 
 @Repository
 public class Configs_RepositoryImpl implements Configs_RepositoryInt {
