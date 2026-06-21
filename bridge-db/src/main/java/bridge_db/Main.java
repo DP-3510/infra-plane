@@ -27,7 +27,7 @@ public class Main {
             AdditionalCoreStarter_Impl additionalCoreStarter = new AdditionalCoreStarter_Impl();
             
             coreStarter.start();
-            additionalCoreStarter.tryTostart();
+            additionalCoreStarter.tryToStart();
             
             new Thread(Terminal::start).start();
             springBootStart(args);
