@@ -14,7 +14,7 @@ import core.secrets.Network_Secrets;
 import core.secrets.Vault_Secrets;
 import core.terminal.Terminal;
 // own
-import bridge_db.additional_modules.AdditionalCoreStarter_Impl;
+import bridge_db.additional_modules.AdditionalAppStarter_Impl;
 import bridge_db.additional_modules.secrets.AdditionalVault_Secrets;
 import bridge_db.additional_modules.secrets.MongoDB_Secrets;
 
@@ -24,10 +24,10 @@ public class Main {
     public static void main(String[] args) throws Exception {
         try {
             CoreStarter coreStarter = new CoreStarter();
-            AdditionalCoreStarter_Impl additionalCoreStarter = new AdditionalCoreStarter_Impl();
+            AdditionalAppStarter_Impl additionalAppStarter = new AdditionalAppStarter_Impl();
             
             coreStarter.start();
-            additionalCoreStarter.tryToStart();
+            additionalAppStarter.tryToStart();
             
             new Thread(Terminal::start).start();
             springBootStart(args);
