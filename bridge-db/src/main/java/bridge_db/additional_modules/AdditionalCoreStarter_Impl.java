@@ -6,6 +6,7 @@ import core.configs.Main_Configurations;
 import core.interfaces.AdditionalCoreStarter_Int;
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
+import core.terminal.Terminal;
 // own
 
 public class AdditionalCoreStarter_Impl implements AdditionalCoreStarter_Int{
@@ -16,6 +17,8 @@ public class AdditionalCoreStarter_Impl implements AdditionalCoreStarter_Int{
             throw new IllegalStateException();
         }
 
+        Terminal.setBuildInCommands();
+    
         AdditionalDataLoadController_Impl additionalLoader = new AdditionalDataLoadController_Impl();
         
         additionalLoader.tryToLoadAdditionalEnvConfigurations();
