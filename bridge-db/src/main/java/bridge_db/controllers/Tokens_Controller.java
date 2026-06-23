@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 // core
 import core.tools.debugging.ProcessingResult;
-import core.tools.Parse;
+import core.tools.Parse_Tools;
 // own
 import bridge_db.additional_modules.configs.EndPoints_Configurations;
 import bridge_db.models.token.Token_Model;
@@ -32,7 +32,7 @@ public class Tokens_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestHeader("Token-Id") String tokenId
     ) {
-        return tokensService.checkExistanceById(requestMakerId, Parse.toSha256(authClearKey).getData(), Parse.toSha256(tokenId).getData());
+        return tokensService.checkExistanceById(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), Parse_Tools.toSha256(tokenId).getData());
     }
 
     @GetMapping(EndPoints_Configurations.TOKENS_ENDPOINT_GET_BY_ID)
@@ -40,7 +40,7 @@ public class Tokens_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestHeader("Token-Id") String tokenId
     ) {
-        return tokensService.fetchById(requestMakerId, Parse.toSha256(authClearKey).getData(), Parse.toSha256(tokenId).getData());
+        return tokensService.fetchById(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), Parse_Tools.toSha256(tokenId).getData());
     }
     
     // WRITE
@@ -50,7 +50,7 @@ public class Tokens_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestBody Token_Model newToken
     ) {
-        return tokensService.createToken(requestMakerId, Parse.toSha256(authClearKey), newToken); 
+        return tokensService.createToken(requestMakerId, Parse_Tools.toSha256(authClearKey), newToken); 
     }
 
     @PutMapping(EndPoints_Configurations.TOKENS_ENDPOINT_UPDATE)
@@ -58,7 +58,7 @@ public class Tokens_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestBody Token_Model tokenToUpdate
     ) {
-        return tokensService.updateToken(requestMakerId, Parse.toSha256(authClearKey), tokenToUpdate);
+        return tokensService.updateToken(requestMakerId, Parse_Tools.toSha256(authClearKey), tokenToUpdate);
     }
     */
 
@@ -68,7 +68,7 @@ public class Tokens_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestHeader("Token-Id") String tokenId
     ) {
-        return tokensService.removeById(requestMakerId, Parse.toSha256(authClearKey).getData(), Parse.toSha256(tokenId).getData());
+        return tokensService.removeById(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), Parse_Tools.toSha256(tokenId).getData());
     }
 
     // OTHER
@@ -79,6 +79,6 @@ public class Tokens_Controller {
         @RequestHeader("Token-Id") String tokenId,
         @RequestParam("endPoint") String endPoint
     ) {
-        return tokensService.approveAccessToEndPoint(requestMakerId, Parse.toSha256(authClearKey).getData(), tokenOwner, Parse.toSha256(tokenId).getData(), endPoint);
+        return tokensService.approveAccessToEndPoint(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), tokenOwner, Parse_Tools.toSha256(tokenId).getData(), endPoint);
     }    
 }

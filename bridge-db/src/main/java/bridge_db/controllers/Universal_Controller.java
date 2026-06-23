@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 // core
 import core.tools.debugging.ProcessingResult;
-import core.tools.Parse;
+import core.tools.Parse_Tools;
 // own
 import bridge_db.additional_modules.configs.EndPoints_Configurations;
 import bridge_db.services.Universal_Service;
@@ -38,7 +38,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         @RequestParam("collectionName") String collectionName,
         @RequestParam("id") String id
     ) {
-        return universalService.chekExistanceById(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, id);
+        return universalService.chekExistanceById(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), dataBaseName, collectionName, id);
     }
 
     @GetMapping(EndPoints_Configurations.UNIVERSAL_ENDPOINT_GET_BY_ID)
@@ -48,7 +48,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         @RequestParam("collectionName") String collectionName,
         @RequestParam("id") String id
     ) {
-        return universalService.fetchById(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, id);
+        return universalService.fetchById(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), dataBaseName, collectionName, id);
     }
 
     @GetMapping(EndPoints_Configurations.UNIVERSAL_ENDPOINT_GET_ALL)
@@ -57,7 +57,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         @RequestParam("dataBaseName") String dataBaseName,
         @RequestParam("collectionName") String collectionName
     ) {
-        return universalService.fetchAll(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName);
+        return universalService.fetchAll(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), dataBaseName, collectionName);
     }
 
     // WRITE
@@ -68,7 +68,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         @RequestParam("collectionName") String collectionName,
         @RequestBody Document body
     ) {
-        return universalService.place(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, body);
+        return universalService.place(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), dataBaseName, collectionName, body);
     }
 
     @PutMapping(EndPoints_Configurations.UNIVERSAL_ENDPOINT_UPDATE_DATA)
@@ -78,7 +78,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         @RequestParam("collectionName") String collectionName,
         @RequestBody Document body
     ) {
-        return universalService.replaceById(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, body);
+        return universalService.replaceById(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), dataBaseName, collectionName, body);
     }
     // DELETE
     @DeleteMapping(EndPoints_Configurations.UNIVERSAL_ENDPOINT_DELETE_BY_ID)
@@ -88,6 +88,6 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         @RequestParam("collectionName") String collectionName,
         @RequestParam("id") String id
     ) {
-        return universalService.removeById(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, id);
+        return universalService.removeById(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), dataBaseName, collectionName, id);
     }
 }

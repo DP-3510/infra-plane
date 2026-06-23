@@ -4,7 +4,7 @@ package bridge_db.controllers;
 import org.springframework.web.bind.annotation.*;
 // core
 import core.tools.debugging.ProcessingResult;
-import core.tools.Parse;
+import core.tools.Parse_Tools;
 // own
 import bridge_db.additional_modules.configs.EndPoints_Configurations;
 import bridge_db.models.service.Service_Model;
@@ -27,7 +27,7 @@ public class Services_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
     ) {
-        return servicesService.checkExistanceById(requestMakerId, Parse.toSha256(authClearKey).getData(), id);
+        return servicesService.checkExistanceById(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), id);
     }
 
     @GetMapping(EndPoints_Configurations.SERVICES_ENDPOINT_GET_BY_ID)
@@ -35,7 +35,7 @@ public class Services_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
     ) {
-        return servicesService.fetchById(requestMakerId, Parse.toSha256(authClearKey).getData(), id);
+        return servicesService.fetchById(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), id);
     }
 
     // WRITE
@@ -44,7 +44,7 @@ public class Services_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestBody Service_Model serviceToPlace
     ) {
-        return servicesService.place(requestMakerId, Parse.toSha256(authClearKey).getData(), serviceToPlace);
+        return servicesService.place(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), serviceToPlace);
     }
 
     @PutMapping(EndPoints_Configurations.SERVICES_ENDPOINT_UPDATE)
@@ -52,7 +52,7 @@ public class Services_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestBody Service_Model serviceToReplace
     ) { 
-        return servicesService.replaceById(requestMakerId, Parse.toSha256(authClearKey).getData(), serviceToReplace);
+        return servicesService.replaceById(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), serviceToReplace);
     }
 
     // DELETE
@@ -61,6 +61,6 @@ public class Services_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
     ) {
-        return servicesService.removeById(requestMakerId, Parse.toSha256(authClearKey).getData(), id);
+        return servicesService.removeById(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), id);
     }
 }
