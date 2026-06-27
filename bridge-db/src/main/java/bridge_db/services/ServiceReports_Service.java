@@ -96,7 +96,7 @@ public class ServiceReports_Service {
     }
 
     // DELETE
-    public ProcessingResult<String> remoteById(String requestMakerId, String authHashKey, String id) {
+    public ProcessingResult<String> removeById(String requestMakerId, String authHashKey, String id) {
         try {
             ProcessingResult<Service_Model> serviceResult = servicesRepository.fetchById(requestMakerId);
             ProcessingResult securityResult = 

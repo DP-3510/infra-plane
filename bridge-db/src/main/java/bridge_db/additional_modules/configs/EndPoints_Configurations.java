@@ -66,7 +66,7 @@ public class EndPoints_Configurations {
     public static final String SERVICE_REPORTS_END_POINT_REPLACE_BY_ID = "/replace-by-id";
     public static final String SERVICE_REPORTS_END_POINT_REPLACE_CONTENT_BY_ID = "/replace-content-by-id";
             // DELETE
-    public static final String SERVICE_REPORTS_END_POINT_REMOVE_BY_ID = "/delete-by-id";
+    public static final String SERVICE_REPORTS_END_POINT_REMOVE_BY_ID = "/remove-by-id";
 
         // UNIVERSAL 
     public static final String UNIVERSAL_ROOT_ENDPOINT = "/any-db-collection";

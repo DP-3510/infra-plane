@@ -66,11 +66,11 @@ public class ServiceReports_Controller {
     
     // DELETE
     @DeleteMapping(EndPoints_Configurations.SERVICE_REPORTS_END_POINT_REMOVE_BY_ID)
-    public ProcessingResult<ServiceReport_Model> removeById(@RequestHeader("Request-Maker-Id") String requestMakerId,
+    public ProcessingResult<String> removeById(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
     ) {
-        return serviceReportsService.fetchById(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), id);
+        return serviceReportsService.removeById(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), id);
     }
     
     // OTHER
