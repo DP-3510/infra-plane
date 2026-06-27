@@ -31,8 +31,8 @@ public class ServiceReports_Controller {
     }
 
     // READ
-    @GetMapping(EndPoints_Configurations.SERVICE_REPORTS_END_POINT_EXIST)
-    public ProcessingResult<Boolean> checkExistanceById(@RequestHeader("Reqest-Maker-Id") String requestMakerId,
+    @GetMapping(EndPoints_Configurations.SERVICE_REPORTS_END_POINT_EXIST_BY_ID)
+    public ProcessingResult<Boolean> checkExistanceById(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
     ) {
@@ -40,7 +40,7 @@ public class ServiceReports_Controller {
     }
     
     @GetMapping(EndPoints_Configurations.SERVICE_REPORTS_END_POINT_GET_BY_ID)
-    public ProcessingResult<ServiceReport_Model> fetchById(@RequestHeader("Reqest-Maker-Id") String requestMakerId,
+    public ProcessingResult<ServiceReport_Model> fetchById(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
     ) {
@@ -49,7 +49,7 @@ public class ServiceReports_Controller {
 
     // WRITE
     @PostMapping(EndPoints_Configurations.SERVICE_REPORTS_END_POINT_PLACE)
-    public ProcessingResult place(@RequestHeader("Reqest-Maker-Id") String requestMakerId,
+    public ProcessingResult place(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestBody ServiceReport_Model serviceReportToPlace
     ) {
@@ -57,7 +57,7 @@ public class ServiceReports_Controller {
     }
     
     @PutMapping(EndPoints_Configurations.SERVICE_REPORTS_END_POINT_REPLACE_BY_ID)
-    public ProcessingResult<ServiceReport_Model> replaceById(@RequestHeader("Reqest-Maker-Id") String requestMakerId,
+    public ProcessingResult<ServiceReport_Model> replaceById(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestBody ServiceReport_Model serviceReportToReplace
     ) {
@@ -66,7 +66,7 @@ public class ServiceReports_Controller {
     
     // DELETE
     @DeleteMapping(EndPoints_Configurations.SERVICE_REPORTS_END_POINT_REMOVE_BY_ID)
-    public ProcessingResult<ServiceReport_Model> removeById(@RequestHeader("Reqest-Maker-Id") String requestMakerId,
+    public ProcessingResult<ServiceReport_Model> removeById(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
     ) {

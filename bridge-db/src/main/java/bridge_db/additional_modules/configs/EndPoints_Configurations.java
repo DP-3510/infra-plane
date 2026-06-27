@@ -58,7 +58,7 @@ public class EndPoints_Configurations {
         // SERVICE REPORTS
     public static final String SERVICE_REPORTS_ROOT_END_POINT = "/service-reports";
             // GET
-    public static final String SERVICE_REPORTS_END_POINT_EXIST = "/exist-by-id";
+    public static final String SERVICE_REPORTS_END_POINT_EXIST_BY_ID = "/exist-by-id";
     public static final String SERVICE_REPORTS_END_POINT_GET_BY_ID = "/get-by-id";
     public static final String SERVICE_REPORTS_END_POINT_GET_OWNED_BY_ID = "/get-owned-by-id";
             // WRITE
