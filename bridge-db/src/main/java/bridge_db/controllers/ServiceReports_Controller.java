@@ -20,7 +20,7 @@ import bridge_db.models.service_report.ServiceReport_Model;
 import bridge_db.services.ServiceReports_Service;
 
 @RestController
-@RequestMapping(EndPoints_Configurations.ROOT_ENDPOINT + EndPoints_Configurations.SERVICES_ROOT_ENDPOINT)
+@RequestMapping(EndPoints_Configurations.ROOT_ENDPOINT + EndPoints_Configurations.SERVICE_REPORTS_ROOT_END_POINT)
 public class ServiceReports_Controller {
     // VARIABLES
     private ServiceReports_Service serviceReportsService;
