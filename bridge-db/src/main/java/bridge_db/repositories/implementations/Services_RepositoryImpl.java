@@ -26,7 +26,7 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
 
     // CONSTRUCTORS
     public Services_RepositoryImpl(MongoDB_Setter.MongoCollectionFactory factory) {
-        this.COLLECTION = factory.getCollection(MongoDB_Confgurations.INFRASTRUCTURE_DB_NAME, MongoDB_Confgurations.SERVICES_COLLECTION_NAME).getData();
+        this.COLLECTION = factory.getCollection(MongoDB_Confgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDB_Confgurations.SERVICES_COLLECTION_NAME).getData();
     }
 
     // READ
@@ -59,12 +59,15 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
             Service_Model service = new Service_Model();
     
             service.setId(serviceDocument.getString("_id"));
-            service.setAuthHashKey(serviceDocument.getString("authHashKey"));
             service.setIsActive(serviceDocument.getBoolean("isActive", false));
+            service.setAuthHashKey(serviceDocument.getString("authHashKey"));        
     
             List<String> configs = serviceDocument.getList("ownedConfigs", String.class);
             if (configs != null) service.setOwnedConfigs(configs);
-    
+
+            List<String> serviceReports = serviceDocument.getList("ownedServiceReports", String.class);
+            if (configs != null) service.setOwnedServiceReports(serviceReports);
+        
             List<DataBase_Model> dataBases = new ArrayList<>();
             Document dataBaseDocument = serviceDocument.get("dataBaseList", Document.class);
     
@@ -130,13 +133,17 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
             if (serviceToPlace.getAuthHashKey() == null || serviceToPlace.getAuthHashKey().isEmpty()) 
                 return ProcessingResult.error(LogStatus.WARNING, "Variable [authHashKey] is null or empty.");
             
-            newServiceDocument.append("authHashKey", serviceToPlace.getAuthHashKey());
             newServiceDocument.append("isActive", serviceToPlace.getIsActive());
-    
+            newServiceDocument.append("authHashKey", serviceToPlace.getAuthHashKey());            
+
             List<String> configs = serviceToPlace.getOwnedConfigs();
             if (configs == null || configs.isEmpty()) newServiceDocument.append("ownedConfigs", new ArrayList());
             else newServiceDocument.append("ownedConfigs", configs);
-    
+            
+            List<String> serviceReports = serviceToPlace.getOwnedServiceReports();
+            if (serviceReports == null || serviceReports.isEmpty()) newServiceDocument.append("ownedServiceReports", new ArrayList());
+            else newServiceDocument.append("ownedServiceReports", serviceReports);
+
             Document dataBasesDocument = new Document();
             List<DataBase_Model> dataBases = serviceToPlace.getDataBases();
     
@@ -196,15 +203,21 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
             if (serviceToReplace.getAuthHashKey() == null || serviceToReplace.getAuthHashKey().isEmpty())
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [authHashKey] is null or empty.");
     
-            serviceDocument.append("authHashKey", serviceToReplace.getAuthHashKey());
             serviceDocument.append("isActive", serviceToReplace.getIsActive());
+            serviceDocument.append("authHashKey", serviceToReplace.getAuthHashKey());            
     
             if (serviceToReplace.getOwnedConfigs() != null) {
                 serviceDocument.append("ownedConfigs", serviceToReplace.getOwnedConfigs());
             }
             else serviceDocument.append("ownedConfigs", new ArrayList<>());
-    
-            if (serviceToReplace.getOwnedConfigs() == null || serviceToReplace.getOwnedConfigs().isEmpty()) {
+            
+            if (serviceToReplace.getOwnedServiceReports() != null) {
+                serviceDocument.append("ownedServiceReports", serviceToReplace.getOwnedServiceReports());
+            }
+            else serviceDocument.append("ownedServiceReports", new ArrayList<>());
+            
+
+            if (serviceToReplace.getDataBases() == null || serviceToReplace.getDataBases().isEmpty()) {
                 serviceDocument.append("dataBaseList", new Document());
             }
             else {

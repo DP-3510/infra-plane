@@ -23,9 +23,9 @@ public class MongoDBConfigurations_EnvLoader {
                 MongoDB_Confgurations.MONGO_DB_PORT = mongoDBPortResult.getData();
 
             // infr
-            ProcessingResult<String> infrastructureDBNameResult = Parse_Tools.toString("INFRASTRUCTURE_DB_NAME", System.getenv("INFRASTRUCTURE_DB_NAME"));
+            ProcessingResult<String> infrastructureDBNameResult = Parse_Tools.toString("INFRASTRUCTURE_DATA_BASE_NAME", System.getenv("INFRASTRUCTURE_DATA_BASE_NAME"));
             if (infrastructureDBNameResult.getSuccess())
-                MongoDB_Confgurations.INFRASTRUCTURE_DB_NAME = infrastructureDBNameResult.getData();
+                MongoDB_Confgurations.INFRASTRUCTURE_DATA_BASE_NAME = infrastructureDBNameResult.getData();
 
             ProcessingResult<String> serviceCollectionNameResult = Parse_Tools.toString("SERVICES_COLLECTION_NAME", System.getenv("SERVICES_COLLECTION_NAME"));
             if (serviceCollectionNameResult.getSuccess())
@@ -34,6 +34,11 @@ public class MongoDBConfigurations_EnvLoader {
             ProcessingResult<String> configsCollectionNameResult = Parse_Tools.toString("CONFIGS_COLLECTION_NAME", System.getenv("CONFIGS_COLLECTION_NAME"));
             if (configsCollectionNameResult.getSuccess())
                 MongoDB_Confgurations.CONFIGS_COLLECTION_NAME = configsCollectionNameResult.getData();
+
+            ProcessingResult<String> servicesReportsCollectionNameResult = 
+            Parse_Tools.toString("SERVICES_REPORTS_COLLECTION_NAME", System.getenv("SERVICES_REPORTS_COLLECTION_NAME"));
+            if (servicesReportsCollectionNameResult.getSuccess())
+                MongoDB_Confgurations.SERVICES_REPORTS_COLLECTION_NAME = servicesReportsCollectionNameResult.getData();
 
             ProcessingResult<String> tokensCollectionNameResult = Parse_Tools.toString("TOKENS_COLLECTION_NAME", System.getenv("TOKENS_COLLECTION_NAME"));
             if (tokensCollectionNameResult.getSuccess())
@@ -61,16 +66,21 @@ public class MongoDBConfigurations_EnvLoader {
                 result = false;
             }
             // infr
-            if (MongoDB_Confgurations.INFRASTRUCTURE_DB_NAME == null) {
+            if (MongoDB_Confgurations.INFRASTRUCTURE_DATA_BASE_NAME == null) {
                 result = false;
             }
             
             if (MongoDB_Confgurations.SERVICES_COLLECTION_NAME == null) {
                 result = false;
             }
+            
             if (MongoDB_Confgurations.CONFIGS_COLLECTION_NAME == null) {
                 result = false;
             }
+            if (MongoDB_Confgurations.SERVICES_REPORTS_COLLECTION_NAME == null) {
+                result = false;
+            }
+            
             if (MongoDB_Confgurations.TOKENS_COLLECTION_NAME == null) {
                 result = false;
             }

@@ -52,8 +52,21 @@ public class EndPoints_Configurations {
                 // WRITE
     public static final String TOKENS_ENDPOINT_CREATE = "/save";
     public static final String TOKENS_ENDPOINT_UPDATE = "/update-by-id";
-                // DELETE
+                // DELETE                
     public static final String TOKENS_ENDPOINT_DELETE_BY_ID = "/delete-by-id";
+        
+        // SERVICE REPORTS
+    public static final String SERVICE_REPORTS_ROOT_END_POINT = "/service-reports";
+            // GET
+    public static final String SERVICE_REPORTS_END_POINT_EXIST = "/exist-by-id";
+    public static final String SERVICE_REPORTS_END_POINT_GET_BY_ID = "/get-by-id";
+    public static final String SERVICE_REPORTS_END_POINT_GET_OWNED_BY_ID = "/get-owned-by-id";
+            // WRITE
+    public static final String SERVICE_REPORTS_END_POINT_PLACE = "/place";
+    public static final String SERVICE_REPORTS_END_POINT_REPLACE_BY_ID = "/replace-by-id";
+    public static final String SERVICE_REPORTS_END_POINT_REPLACE_CONTENT_BY_ID = "/replace-content-by-id";
+            // DELETE
+    public static final String SERVICE_REPORTS_END_POINT_REMOVE_BY_ID = "/delete-by-id";
 
         // UNIVERSAL 
     public static final String UNIVERSAL_ROOT_ENDPOINT = "/any-db-collection";

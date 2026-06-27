@@ -21,7 +21,7 @@ public class Tokens_Service {
     private final Services_RepositoryImpl servicesRepository;
     private final Tokens_RepositoryImpl tokensRepository;
     
-    public final String dataBaseName = MongoDB_Confgurations.INFRASTRUCTURE_DB_NAME;
+    public final String dataBaseName = MongoDB_Confgurations.INFRASTRUCTURE_DATA_BASE_NAME;
     public final String collectionName = MongoDB_Confgurations.TOKENS_COLLECTION_NAME;
     
     // CONSTRUCTORS
@@ -149,7 +149,7 @@ public class Tokens_Service {
             }
 
             if (!tokenOwnerResult.getData().getIsActive()) {
-                result = ProcessingResult.error(LogStatus.WARNING, "Indicated token owner [" + tokenOwner + "] currently is innactive.", false);
+                result = ProcessingResult.error(LogStatus.WARNING, "Service [" + tokenOwner + "] is signed as innactive.", false);
                 
                 System.out.println(result.getLog());
                 return result;
@@ -163,24 +163,16 @@ public class Tokens_Service {
                 return result;
             }
             
-            if (!tokenResult.getData().getOwnServiceId().equals(tokenOwner) || !tokenOwner.equals(tokenResult.getData().getOwnServiceId())) {
-                String neededSpace = "\t\t\t\t\t\t";
-
-                result = ProcessingResult.error(LogStatus.WARNING, "Mistmatch of token owner\n" +
-                neededSpace + "token id [" + tokenId + "],\n" +
-                neededSpace + "real owner [" + tokenResult.getData().getOwnServiceId() + "],\n" + 
-                neededSpace + "indicated token owner [" + tokenOwner + "],\n" +
-                neededSpace + "request maker [" + requestMakerId + "].");
-
+            if (!tokenResult.getData().getIsActive()) {
+                result = ProcessingResult.error(LogStatus.WARNING, "Token [" + tokenId + "] is signed as innactive", false);
+                
                 System.out.println(result.getLog());
                 return result;
             }
 
-            if (!tokenResult.getData().getIsActive()) {
-                result = ProcessingResult.error(LogStatus.WARNING, "Token [" + tokenId + "] send by [" + requestMakerId + "] currently is inactive.", false);
+            if (!tokenResult.getData().getOwners().contains(tokenOwner)) {
                 
-                System.out.println(result.getLog());
-                return result;
+                return ProcessingResult.error(LogStatus.WARNING, "Service [" + tokenOwner + "] is not signed as owner of [" + tokenId + "].");
             }                
             
             Boolean hasAccess = tokenResult.getData().getAllowedServices().get(requestMakerId).getAllowedEndPoints().contains(endPoint);

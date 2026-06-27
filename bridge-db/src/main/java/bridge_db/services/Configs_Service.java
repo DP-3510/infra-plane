@@ -22,7 +22,7 @@ public class Configs_Service {
     private final Configs_RepositoryImpl configsRepository;
     private final Services_RepositoryImpl servicesRepository;
     
-    public final String dataBaseName = MongoDB_Confgurations.INFRASTRUCTURE_DB_NAME;
+    public final String dataBaseName = MongoDB_Confgurations.INFRASTRUCTURE_DATA_BASE_NAME;
     public final String collectionName = MongoDB_Confgurations.CONFIGS_COLLECTION_NAME;
 
     // CONSTRUCTORS
@@ -147,8 +147,8 @@ public class Configs_Service {
             
             if (!configResult.getData().getIsActive())
                 return ProcessingResult.error(LogStatus.INFO, "Config [" + id + "] is currently inactive.");
-            if (!configResult.getData().getOwnServiceId().equals(requestMakerId))
-                return ProcessingResult.error(LogStatus.WARNING, "Service [" + requestMakerId + "] is not owner of [" + id + "] confg.");
+            if (!configResult.getData().getOwners().contains(requestMakerId))
+                return ProcessingResult.error(LogStatus.WARNING, "Service [" + requestMakerId + "] is not owner of [" + id + "] config.");
 
             return configResult;
         }
@@ -174,7 +174,7 @@ public class Configs_Service {
             for (int i = 0; i < ownedConfigsId.size(); i++) {
                 ProcessingResult<Config_Model> configResult = configsRepository.fetchById(ownedConfigsId.get(i));
                 
-                if (configResult.getSuccess() && configResult.getData().getIsActive() && configResult.getData().getOwnServiceId().equals(requestMakerId))
+                if (configResult.getSuccess() && configResult.getData().getIsActive() && configResult.getData().getOwners().contains(requestMakerId))
                     ownedConfigs.add(configResult.getData());
             }
             

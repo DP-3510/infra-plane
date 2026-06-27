@@ -28,8 +28,8 @@ public class Universal_Service {
 
     // OTHER
     private ProcessingResult<Boolean> validateInfrastructureDbAccess(String dataBaseName) {
-        if (dataBaseName != null && dataBaseName.equals(MongoDB_Confgurations.INFRASTRUCTURE_DB_NAME))
-            return ProcessingResult.error(LogStatus.WARNING, "Permission denied to data base [" + MongoDB_Confgurations.INFRASTRUCTURE_DB_NAME + "].", false);
+        if (dataBaseName != null && dataBaseName.equals(MongoDB_Confgurations.INFRASTRUCTURE_DATA_BASE_NAME))
+            return ProcessingResult.error(LogStatus.WARNING, "Permission denied to data base [" + MongoDB_Confgurations.INFRASTRUCTURE_DATA_BASE_NAME + "].", false);
         
         return ProcessingResult.error(LogStatus.INFO, "Pemission granted.", true);
     }

@@ -15,8 +15,6 @@ public interface Configs_RepositoryInt {
     // WRITE
     public ProcessingResult<String> place(Config_Model config);
     public ProcessingResult<String> replaceById(Config_Model config);
-
     // DELETE
     public ProcessingResult<String> removeById(String id);
-
 }

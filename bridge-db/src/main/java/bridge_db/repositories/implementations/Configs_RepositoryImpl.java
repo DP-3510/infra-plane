@@ -24,7 +24,7 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
 
     // CONSTRUCTORS
     public Configs_RepositoryImpl(MongoDB_Setter.MongoCollectionFactory factory) {
-        this.COLLECTION = factory.getCollection(MongoDB_Confgurations.INFRASTRUCTURE_DB_NAME, MongoDB_Confgurations.CONFIGS_COLLECTION_NAME).getData();
+        this.COLLECTION = factory.getCollection(MongoDB_Confgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDB_Confgurations.CONFIGS_COLLECTION_NAME).getData();
     }
 
     // READ
@@ -57,10 +57,11 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
             Config_Model config = new Config_Model();
     
             config.setConfigId(configDocument.getString("_id"));
-            config.setOwnServiceId(configDocument.getString("ownServiceId"));
             config.setIsActive(configDocument.getBoolean("isActive"));
-            config.setConfigData(configDocument.get("configData", Map.class));
-    
+            
+            config.setOwners(configDocument.getList("owners", String.class));
+            config.setContent(configDocument.get("content", Map.class));
+            
             return ProcessingResult.success(LogStatus.INFO, "Config fethced successfully.", config);
         }
         catch (Exception e) {
@@ -78,9 +79,10 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
                 Config_Model config = new Config_Model();
 
                 config.setConfigId(documents.get(i).getString("_id"));
-                config.setOwnServiceId(documents.get(i).getString("ownSerdviceId"));
                 config.setIsActive(documents.get(i).getBoolean("isActive"));
-                config.setConfigData(documents.get(i).get("configData", Map.class));
+                
+                config.setOwners(documents.get(i).getList("owners", String.class));
+                config.setContent(documents.get(i).get("content", Map.class));
 
                 configs.add(config);
             }
@@ -103,9 +105,9 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
                 return ProcessingResult.error(LogStatus.WARNING, "Config by id [" + configToPlace.getConfigId() + "] alredy exist.");
     
             Document document = new Document("_id", configToPlace.getConfigId())
-                    .append("ownServiceId", configToPlace.getOwnServiceId())
-                    .append("isActive", configToPlace.getIsActive())
-                    .append("configData", configToPlace.getConfigData());
+                .append("isActive", configToPlace.getIsActive())
+                .append("owners", configToPlace.getOwners())
+            .append("content", configToPlace.getContent());
             
             COLLECTION.insertOne(document);
             return ProcessingResult.success(LogStatus.INFO, "New config placed successfully.");
@@ -122,9 +124,9 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
                 return ProcessingResult.error(LogStatus.WARNING, "Config with id [" + configToReaplace.getConfigId() + "] doesn`t exist.");
     
             Document document = new Document("_id", configToReaplace.getConfigId())
-                    .append("ownServiceId", configToReaplace.getOwnServiceId())
-                    .append("isActive", configToReaplace.getIsActive())
-                    .append("configData", configToReaplace.getConfigData());
+                .append("isActive", configToReaplace.getIsActive())
+                .append("owners", configToReaplace.getOwners())
+            .append("content", configToReaplace.getContent());
     
             COLLECTION.replaceOne(eq("_id", configToReaplace.getConfigId()), document);
             return ProcessingResult.success(LogStatus.INFO, "Config replaced by id successfully.");

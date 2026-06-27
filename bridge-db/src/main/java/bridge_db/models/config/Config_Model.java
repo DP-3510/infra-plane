@@ -2,6 +2,7 @@ package bridge_db.models.config;
 // java
 import java.util.HashMap;
 import java.util.Map;
+import java.util.List;
 // spring
 // core
 import core.tools.debugging.ProcessingResult;
@@ -11,52 +12,53 @@ import core.tools.debugging.ProcessingResult.LogStatus;
 public class Config_Model {
     // VARIABLES
     private String configId;
-    private String ownServiceId;
     private boolean isActive;
-    private Map<String, Object> configData;
+
+    private List<String> owners;
+    private Map<String, Object> content;
 
     // CONSTRUCTORS
     public Config_Model() {};
 
-    public Config_Model(String configId, String ownServiceId) {
+    public Config_Model(String configId, List<String> owners) {
         this.configId = configId;
-        this.ownServiceId = ownServiceId;
         this.isActive = false;
-        this.configData = new HashMap<>();
+        this.owners = owners;        
+        this.content = new HashMap<>();
     }
 
-    public Config_Model(String configId, String ownServiceId, boolean isActive,
-                                 Map<String, Object> configData) {
+    public Config_Model(String configId, boolean isActive, List<String> owners,
+                                 Map<String, Object> content) {
         this.configId = configId;
-        this.ownServiceId = ownServiceId;
         this.isActive = isActive;
-        this.configData = configData;
+        this.owners = owners;
+        this.content = content;
     }
 
     // CONFIG ID
     public String getConfigId() { return this.configId; }
     public void setConfigId(String id) { this.configId = id; }
 
-    // SERVICE ID
-    public String getOwnServiceId() { return this.ownServiceId; }
-    public void setOwnServiceId(String ownServiceId) { this.ownServiceId = ownServiceId; }
-
     // ACTIVE
     public boolean getIsActive() { return this.isActive; }
     public void setIsActive(boolean isActive) { this.isActive = isActive; }
 
-    // CONFIG DATA
-    public Map<String, Object> getConfigData() { return this.configData; }
-    public void setConfigData(Map<String, Object> configData) { this.configData = configData; }
+    // OWNERS
+    public List<String> getOwners() { return this.owners; }
+    public void setOwners(List<String> owners) { this.owners = owners; }
+
+    // CONTENT
+    public Map<String, Object> getContent() { return this.content; }
+    public void setContent(Map<String, Object> content) { this.content = content; }
 
     // OTHER
     public ProcessingResult<Boolean> validate() {
         if (configId == null)
             return ProcessingResult.error(LogStatus.WARNING, "Variable [configId] is null.", false);
-        else if (ownServiceId == null)
-            return ProcessingResult.error(LogStatus.WARNING, "Variable [ownServiceId] is null.", false);
-        else if (configData == null)
-            return ProcessingResult.error(LogStatus.WARNING, "Variable [configData] is null.", false);
+        else if (owners == null)
+            return ProcessingResult.error(LogStatus.WARNING, "Variable [owners] is null.", false);
+        else if (content == null)
+            return ProcessingResult.error(LogStatus.WARNING, "Variable [content] is null.", false);
         else
             return ProcessingResult.success(LogStatus.INFO, "Config [" + configId + "] is valid.", true);
     }

@@ -17,7 +17,7 @@ public class Services_Service {
     // VARIABLES
     private final Services_RepositoryImpl servicesRepository;
     
-    public final String dataBaseName = MongoDB_Confgurations.INFRASTRUCTURE_DB_NAME;
+    public final String dataBaseName = MongoDB_Confgurations.INFRASTRUCTURE_DATA_BASE_NAME;
     public final String collectionName = MongoDB_Confgurations.SERVICES_COLLECTION_NAME;
 
     // CONSTRUCTORS

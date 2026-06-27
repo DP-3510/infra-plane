@@ -2,6 +2,7 @@ package bridge_db.models.token;
 // java
 import java.util.HashMap;
 import java.util.Map;
+import java.util.List;
 // spring
 // core
 import core.tools.debugging.ProcessingResult;
@@ -11,8 +12,9 @@ import core.tools.debugging.ProcessingResult.LogStatus;
 public class Token_Model {
     // VARIABLES
     private String tokenId; // HASH
-    private String ownServiceId;
     private boolean isActive;
+
+    private List<String> owners;
     private Map<String, AllowedEndPoints_Model> allowedServicesMap;
 
     // CONSTRUCTORS
@@ -20,15 +22,15 @@ public class Token_Model {
         this.allowedServicesMap = new HashMap<>();
     }
 
-    public Token_Model(String tokenId, String ownService) {
+    public Token_Model(String tokenId, List<String> owners) {
         this.tokenId = tokenId;
-        this.ownServiceId = ownService;
+        this.owners = owners;
         this.allowedServicesMap = new HashMap<>();
     }
 
-    public Token_Model(String tokenId, String ownService, Map<String, AllowedEndPoints_Model> allowedEndPoints) {
+    public Token_Model(String tokenId, List<String> owners, Map<String, AllowedEndPoints_Model> allowedEndPoints) {
         this.tokenId = tokenId;
-        this.ownServiceId = ownService;
+        this.owners = owners;
         this.allowedServicesMap = allowedEndPoints;
     }
 
@@ -36,13 +38,13 @@ public class Token_Model {
     public String getTokenId() { return this.tokenId; }
     public void setTokenId(String tokenId) { this.tokenId = tokenId; }
 
-    // OWN SERVICE
-    public String getOwnServiceId() { return this.ownServiceId; }
-    public void setOwnServiceId(String ownServiceId) { this.ownServiceId = ownServiceId; }
-
     // ACTIVE
     public boolean getIsActive() { return this.isActive; }
     public void setIsActive(boolean isActive) { this.isActive = isActive; }
+    
+    // OWN SERVICE
+    public List<String> getOwners() { return this.owners; }
+    public void setOwners(List<String> owners) { this.owners = owners; }
 
     // ALLOWED SERVICES
     public Map<String, AllowedEndPoints_Model> getAllowedServices() { return this.allowedServicesMap; }
@@ -52,8 +54,8 @@ public class Token_Model {
     public ProcessingResult<Boolean> validate() {
         if (tokenId == null)
             return ProcessingResult.error(LogStatus.WARNING, "Variable [tokenId] is null.", false);
-        else if (ownServiceId == null)
-            return ProcessingResult.error(LogStatus.WARNING, "Varaible [ownServiceId] is null.", false);
+        else if (owners == null)
+            return ProcessingResult.error(LogStatus.WARNING, "Varaible [owners] is null.", false);
         else if (allowedServicesMap == null)
             return ProcessingResult.error(LogStatus.WARNING, "Variable [allowedServicesMap] is null.", true);
         else

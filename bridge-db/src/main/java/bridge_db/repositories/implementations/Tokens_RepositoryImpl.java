@@ -26,7 +26,7 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
 
     // CONSTRUCTORS
     public Tokens_RepositoryImpl(MongoDB_Setter.MongoCollectionFactory factory) {
-        this.COLLECTION = factory.getCollection(MongoDB_Confgurations.INFRASTRUCTURE_DB_NAME, MongoDB_Confgurations.TOKENS_COLLECTION_NAME).getData();
+        this.COLLECTION = factory.getCollection(MongoDB_Confgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDB_Confgurations.TOKENS_COLLECTION_NAME).getData();
     }
     
     // READ
@@ -59,9 +59,9 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
             Token_Model token = new Token_Model();
     
             token.setTokenId(tokenDocument.getString("_id"));
-            token.setOwnServiceId(tokenDocument.getString("ownServiceId"));
             token.setIsActive(tokenDocument.getBoolean("isActive"));
-            
+            token.setOwners(tokenDocument.getList("owners", String.class));
+
             Map<String, AllowedEndPoints_Model> allowedEndPointsMap = new HashMap<>();
             Document allowedServicesDocument = tokenDocument.get("allowedServices", Document.class);
             
@@ -99,8 +99,9 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
                 Token_Model token = new Token_Model();
 
                 token.setTokenId(tokenDocument.getString("_id"));
-                token.setOwnServiceId(tokenDocument.getString("ownServiceId"));
                 token.setIsActive(tokenDocument.getBoolean("isActive"));
+                token.setOwners(tokenDocument.getList("owners", String.class));
+                
 
                 Map<String, AllowedEndPoints_Model> allowedServicesMap = new HashMap();
                 Document allowedServicesDocument = tokenDocument.get("allowedServices", Document.class);
