@@ -11,7 +11,7 @@ import core.tools.debugging.ProcessingResult.LogStatus;
 
 public class Config_Model {
     // VARIABLES
-    private String _id;
+    private String id;
     private boolean isActive;
 
     private List<String> owners;
@@ -20,24 +20,24 @@ public class Config_Model {
     // CONSTRUCTORS
     public Config_Model() {};
 
-    public Config_Model(String _id, List<String> owners) {
-        this._id = _id;
+    public Config_Model(String id, List<String> owners) {
+        this.id = id;
         this.isActive = false;
         this.owners = owners;        
         this.content = new HashMap<>();
     }
 
-    public Config_Model(String _id, boolean isActive, List<String> owners,
+    public Config_Model(String id, boolean isActive, List<String> owners,
                                  Map<String, Object> content) {
-        this._id = _id;
+        this.id = id;
         this.isActive = isActive;
         this.owners = owners;
         this.content = content;
     }
 
     // CONFIG ID
-    public String getId() { return this._id; }
-    public void setId(String _id) { this._id = _id; }
+    public String getId() { return this.id; }
+    public void setId(String id) { this.id = id; }
 
     // ACTIVE
     public boolean getIsActive() { return this.isActive; }
@@ -53,13 +53,13 @@ public class Config_Model {
 
     // OTHER
     public ProcessingResult<Boolean> validate() {
-        if (_id == null)
-            return ProcessingResult.error(LogStatus.WARNING, "Variable [_id] is null.", false);
+        if (id == null)
+            return ProcessingResult.error(LogStatus.WARNING, "Variable [id] is null.", false);
         else if (owners == null)
             return ProcessingResult.error(LogStatus.WARNING, "Variable [owners] is null.", false);
         else if (content == null)
             return ProcessingResult.error(LogStatus.WARNING, "Variable [content] is null.", false);
         else
-            return ProcessingResult.success(LogStatus.INFO, "Config [" + _id + "] is valid.", true);
+            return ProcessingResult.success(LogStatus.INFO, "Config [" + id + "] is valid.", true);
     }
 }
