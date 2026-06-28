@@ -1,5 +1,6 @@
 package bridge_db.controllers;
 // java
+import java.util.List;
 // spring
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,17 +34,23 @@ public class Tokens_Controller {
     @GetMapping(EndPoints_Configurations.TOKENS_EXIST_BY_ID_END_POINT)
     public ProcessingResult<Boolean> checkExistanceById(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
-        @RequestHeader("Token-Id") String tokenId
+        @RequestHeader("id") String id
     ) {
-        return tokensService.checkExistanceById(requestMakerId, Parse_Tool.toSha256(authClearKey).getData(), Parse_Tool.toSha256(tokenId).getData());
+        return tokensService.checkExistanceById(requestMakerId, Parse_Tool.toSha256(authClearKey).getData(), id);
     }
 
     @GetMapping(EndPoints_Configurations.TOKENS_FETCH_BY_ID_END_POINT)
     public ProcessingResult<Token_Model> fetchById(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
-        @RequestHeader("Token-Id") String tokenId
+        @RequestHeader("id") String id
     ) {
-        return tokensService.fetchById(requestMakerId, Parse_Tool.toSha256(authClearKey).getData(), Parse_Tool.toSha256(tokenId).getData());
+        return tokensService.fetchById(requestMakerId, Parse_Tool.toSha256(authClearKey).getData(), id);
+    }
+    @GetMapping(EndPoints_Configurations.TOKENS_FETCH_ALL_END_POINT)
+    public ProcessingResult<List<Token_Model>> fetchById(@RequestHeader("Request-Maker-Id") String requestMakerId,
+        @RequestHeader("Auth-Clear-Key") String authClearKey
+    ) {
+        return tokensService.fetchAll(requestMakerId, Parse_Tool.toSha256(authClearKey).getData());
     }
     
     // WRITE
@@ -65,11 +72,11 @@ public class Tokens_Controller {
     
     // DELETE
     @DeleteMapping(EndPoints_Configurations.TOKENS_REMOVE_BY_ID_END_POINT)
-    public ProcessingResult<String> removeById(@RequestHeader("Request-Maker-Id") String requestMakerId, 
+    public ProcessingResult<String> removeById(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
-        @RequestHeader("Token-Id") String tokenId
+        @RequestHeader("id") String id
     ) {
-        return tokensService.removeById(requestMakerId, Parse_Tool.toSha256(authClearKey).getData(), Parse_Tool.toSha256(tokenId).getData());
+        return tokensService.removeById(requestMakerId, Parse_Tool.toSha256(authClearKey).getData(), id);
     }
 
     // OTHER
@@ -77,9 +84,9 @@ public class Tokens_Controller {
     public ProcessingResult<Boolean> approveAccessToEndPoint(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestHeader("Token-Owner") String tokenOwner,
-        @RequestHeader("Token-Id") String tokenId,
+        @RequestHeader("id") String id,
         @RequestParam("endPoint") String endPoint
     ) {
-        return tokensService.approveAccessToEndPoint(requestMakerId, Parse_Tool.toSha256(authClearKey).getData(), tokenOwner, Parse_Tool.toSha256(tokenId).getData(), endPoint);
+        return tokensService.approveAccessToEndPoint(requestMakerId, Parse_Tool.toSha256(authClearKey).getData(), tokenOwner, Parse_Tool.toSha256(id).getData(), endPoint);
     }    
 }

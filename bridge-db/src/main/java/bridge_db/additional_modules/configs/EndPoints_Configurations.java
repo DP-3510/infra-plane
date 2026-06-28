@@ -14,6 +14,7 @@ public class EndPoints_Configurations {
                 // READ
     public static final String SERVICES_EXIST_BY_ID_END_POINT = "/exist-by-id";
     public static final String SERVICES_FETCH_BY_ID_END_POINT = "/fetch-by-id";
+    public static final String SERVICES_FETCH_ALL_END_POINT = "/fetch-all";
                 // WRITE
     public static final String SERVICES_PLACE_END_POINT = "/place";
     public static final String SERVICES_REPLACE_BY_ID_END_POINT = "/replace-by-id";
@@ -54,6 +55,7 @@ public class EndPoints_Configurations {
             // GET
     public static final String SERVICE_REPORTS_EXIST_BY_ID_END_POINT = "/exist-by-id";
     public static final String SERVICE_REPORTS_FETCH_BY_ID_END_POINT = "/fetch-by-id";
+    public static final String SERVICE_REPORTS_FETCH_ALL_END_POINT = "/fetch-all";
     public static final String SERVICE_REPORTS_FETCH_OWNED_BY_ID_END_POINT = "/fetch-owned-by-id";
             // WRITE
     public static final String SERVICE_REPORTS_PLACE_END_POINT = "/place";

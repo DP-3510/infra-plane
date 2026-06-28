@@ -1,5 +1,6 @@
 package bridge_db.repositories.interfaces;
 // java
+import java.util.List;
 // spring
 // core
 import core.tools.debugging.ProcessingResult;
@@ -10,6 +11,7 @@ public interface ServiceReports_RepositoryInt {
     // READ
     public ProcessingResult<Boolean> checkExistanceById(String id);
     public ProcessingResult<ServiceReport_Model> fetchById(String id);
+    public ProcessingResult<List<ServiceReport_Model>> fetchAll();
     // WRITE
     public ProcessingResult<String> place(ServiceReport_Model serviceReport);
     public ProcessingResult<String> replaceById(ServiceReport_Model serviceReport);

@@ -135,7 +135,7 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
             if (tokenToPlace == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [tokenToPlace] is null.");
             else {
                 ProcessingResult<Boolean> validationResult = tokenToPlace.validate();
-                if (!validationResult.getSuccess()) return ProcessingResult.error(validationResult.getLogStatus(), validationResult.getLog());
+                if (!validationResult.getSuccess()) return ProcessingResult.error(validationResult.getLog());
             }
         
             Document tokenDocument = new Document();
@@ -173,7 +173,7 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
             if (tokenToReplace == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [tokenToReplace] is null.");
             else {
                 ProcessingResult<Boolean> validationResult = tokenToReplace.validate();
-                if (!validationResult.getSuccess()) return ProcessingResult.error(validationResult.getLogStatus(), validationResult.getLog());
+                if (!validationResult.getSuccess()) return ProcessingResult.error(validationResult.getLog());
             }
 
             Document tokenDocument = new Document();

@@ -98,8 +98,11 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
     @Override
     public ProcessingResult<String> place(Config_Model configToPlace) {
         try {
-            if (configToPlace == null)
-                return ProcessingResult.error(LogStatus.ERROR, "Variable [newConfig] is null.");
+            if (configToPlace == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [configToPlace] is null.");
+            else {
+                ProcessingResult<Boolean> validationResult = configToPlace.validate();
+                if (!validationResult.getSuccess()) return ProcessingResult.error(validationResult.getLog());
+            }
             
             if (COLLECTION.find(eq("_id", configToPlace.getId())).first() != null)
                 return ProcessingResult.error(LogStatus.WARNING, "Config with id [" + configToPlace.getId() + "] alredy exist.");
@@ -121,20 +124,26 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
     }
 
     @Override
-    public ProcessingResult<String> replaceById(Config_Model configToReaplace) {
+    public ProcessingResult<String> replaceById(Config_Model configToReplace) {
         try {
-            if (COLLECTION.find(eq("_id", configToReaplace.getId())).first() == null)
-                return ProcessingResult.error(LogStatus.WARNING, "Config with id [" + configToReaplace.getId() + "] doesn`t exist.");
+            if (configToReplace == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [configToReplace] is null.");
+            else {
+                ProcessingResult<Boolean> validationResult = configToReplace.validate();
+                if (!validationResult.getSuccess()) return ProcessingResult.error(validationResult.getLog());
+            }            
+
+            if (COLLECTION.find(eq("_id", configToReplace.getId())).first() == null)
+                return ProcessingResult.error(LogStatus.WARNING, "Config with id [" + configToReplace.getId() + "] doesn`t exist.");
     
             Document configDocument = new Document();
             
-            configDocument.append("_id", configToReaplace.getId());
-            configDocument.append("isActive", configToReaplace.getIsActive());
+            configDocument.append("_id", configToReplace.getId());
+            configDocument.append("isActive", configToReplace.getIsActive());
             
-            configDocument.append("owners", configToReaplace.getOwners());
-            configDocument.append("content", configToReaplace.getContent());
+            configDocument.append("owners", configToReplace.getOwners());
+            configDocument.append("content", configToReplace.getContent());
     
-            COLLECTION.replaceOne(eq("_id", configToReaplace.getId()), configDocument);
+            COLLECTION.replaceOne(eq("_id", configToReplace.getId()), configDocument);
             return ProcessingResult.success(LogStatus.INFO, "Config replaced by id successfully.");
         }
         catch (Exception e) {

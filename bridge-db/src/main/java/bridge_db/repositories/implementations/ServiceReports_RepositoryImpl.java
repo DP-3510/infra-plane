@@ -1,5 +1,7 @@
 package bridge_db.repositories.implementations;
 // java
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 // spring
 import com.mongodb.client.MongoCollection;
@@ -60,17 +62,52 @@ public class ServiceReports_RepositoryImpl implements ServiceReports_RepositoryI
             serviceReport.setOwners(serviceReportDocument.getList("owners", String.class));
             serviceReport.setContent(serviceReportDocument.get("content", Map.class));            
 
-            return ProcessingResult.success(LogStatus.INFO, "Config fethced successfully.", serviceReport);
+            return ProcessingResult.success(LogStatus.INFO, "Service report fethced by id successfully.", serviceReport);
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching service report by id", e);
         }
     }
+
+    @Override
+    public ProcessingResult<List<ServiceReport_Model>> fetchAll() {
+        try {
+            List<Document> serviceReportDocuments = COLLECTION.find().into(new ArrayList<>());
+            if (serviceReportDocuments == null) 
+                return ProcessingResult.error(LogStatus.WARNING, "No service reports found.");
+            
+            List<ServiceReport_Model> serviceReports = new ArrayList<>();
+
+            for (int i = 0; i < serviceReportDocuments.size(); i++) {
+                Document serviceReportDocument = serviceReportDocuments.get(i);
+
+                ServiceReport_Model serviceReport = new ServiceReport_Model();
+    
+                serviceReport.setId(serviceReportDocument.getString("_id"));
+                serviceReport.setIsActive(serviceReportDocument.getBoolean("isActive"));
+                
+                serviceReport.setOwners(serviceReportDocument.getList("owners", String.class));
+                serviceReport.setContent(serviceReportDocument.get("content", Map.class));
+
+                serviceReports.add(serviceReport);
+            }
+
+            return ProcessingResult.success(LogStatus.INFO, "All service reports fethced successfully.", serviceReports);
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching all service reports", e);
+        }
+    }
+
     // WRITE
+    @Override
     public ProcessingResult<String> place(ServiceReport_Model serviceReportToPlace) {
         try {
-            if (serviceReportToPlace == null)
-                return ProcessingResult.error(LogStatus.ERROR, "Variable [serviceReport] is null.");
+            if (serviceReportToPlace == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [serviceReportToPlace] is null.");
+            else {
+                ProcessingResult<Boolean> validationResult = serviceReportToPlace.validate();
+                if (!validationResult.getSuccess()) return ProcessingResult.error(validationResult.getLog());
+            }
             
             if (COLLECTION.find(eq("_id", serviceReportToPlace.getId())).first() != null)
                 return ProcessingResult.error(LogStatus.WARNING, "Service report by id [" + serviceReportToPlace.getId() + "] alredy exist.");
@@ -87,13 +124,18 @@ public class ServiceReports_RepositoryImpl implements ServiceReports_RepositoryI
             return ProcessingResult.success(LogStatus.INFO, "New service report placed successfully.");
         }
         catch (Exception e) {
-            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while placing service report by id", e);
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while placing service report", e);
         }
     }
+    
+    @Override
     public ProcessingResult<String> replaceById(ServiceReport_Model serviceReportToReplace) {
         try {
-            if (serviceReportToReplace == null)
-                return ProcessingResult.error(LogStatus.ERROR, "Variable [serviceReportToReplace] is null.");
+            if (serviceReportToReplace == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [serviceReportToReplace] is null.");
+            else {
+                ProcessingResult<Boolean> validationResult = serviceReportToReplace.validate();
+                if (!validationResult.getSuccess()) return ProcessingResult.error(validationResult.getLog());
+            }
 
             if (COLLECTION.find(eq("_id", serviceReportToReplace.getId())).first() == null)
                 return ProcessingResult.error(LogStatus.WARNING, "Service report with id [" + serviceReportToReplace.getId() + "] doesn`t exist.");
@@ -114,6 +156,7 @@ public class ServiceReports_RepositoryImpl implements ServiceReports_RepositoryI
         }
     }
     // DELETE
+    @Override
     public ProcessingResult<String> removeById(String id) {
         try {
             if (id == null || id.isEmpty())
@@ -123,7 +166,7 @@ public class ServiceReports_RepositoryImpl implements ServiceReports_RepositoryI
             else
                 COLLECTION.deleteOne(eq("_id", id));
 
-            return ProcessingResult.success(LogStatus.INFO, "Service report deleted successfully.");
+            return ProcessingResult.success(LogStatus.INFO, "Service report removed by id successfully.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while removing service report by id", e);

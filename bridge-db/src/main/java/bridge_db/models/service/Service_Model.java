@@ -15,6 +15,7 @@ public class Service_Model {
     
     private List<String> ownedConfigs;
     private List<String> ownedServiceReports;
+    private List<String> ownedTokens;
 
     private List<DataBase_Model> dataBases;
 
@@ -24,13 +25,14 @@ public class Service_Model {
     }
 
     public Service_Model(String id, String authHashKey, boolean isActive,
-                         List<String> ownedConfigs, List<String> ownedServiceReports, List<DataBase_Model> dataBases) {
+                         List<String> ownedConfigs, List<String> ownedServiceReports, List<String> ownedTokens, List<DataBase_Model> dataBases) {
         this.id = id;
         this.authHashKey = authHashKey;
         this.isActive = isActive;
 
         this.ownedConfigs = ownedConfigs;
         this.ownedServiceReports = ownedServiceReports;
+        this.ownedTokens = ownedTokens;
 
         this.dataBases = dataBases;
     }
@@ -54,7 +56,11 @@ public class Service_Model {
     // SERVICE REPORTS
     public List<String> getOwnedServiceReports() { return this.ownedServiceReports; }
     public void setOwnedServiceReports(List<String> ownedServiceReports) { this.ownedServiceReports = ownedServiceReports; }
-
+    
+    // TOKENS
+    public List<String> getOwnedTokens() { return this.ownedTokens; }
+    public void setOwnedTokens(List<String> ownedTokens) { this.ownedTokens = ownedTokens; }
+    
     // DATABASES
     public List<DataBase_Model> getDataBases() { return this.dataBases; }
     public void setDataBases(List<DataBase_Model> dataBases) { this.dataBases = dataBases; }
@@ -68,7 +74,9 @@ public class Service_Model {
         else if (ownedConfigs == null)
             return ProcessingResult.error(LogStatus.WARNING, "Variable [ownedConfigs] is null.", false);
         else if (ownedServiceReports == null)
-            return ProcessingResult.error(LogStatus.WARNING, "Variable [ownedServiceReports] is null.", false);        
+            return ProcessingResult.error(LogStatus.WARNING, "Variable [ownedServiceReports] is null.", false);
+        else if (ownedTokens == null)
+            return ProcessingResult.error(LogStatus.WARNING, "Variable [ownedTokens] is null.", false);
         else if (dataBases == null)
             return ProcessingResult.error(LogStatus.WARNING, "Variable [dataBases] is null.", false);
         else

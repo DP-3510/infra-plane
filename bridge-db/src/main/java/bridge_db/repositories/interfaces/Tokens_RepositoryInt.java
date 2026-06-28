@@ -15,7 +15,6 @@ public interface Tokens_RepositoryInt {
     // WRITE
     public ProcessingResult<String> place(Token_Model token);
     public ProcessingResult<String> replaceById(Token_Model token);
-
     // DELETE
     public ProcessingResult<String> removeById(String tokenId);
 }

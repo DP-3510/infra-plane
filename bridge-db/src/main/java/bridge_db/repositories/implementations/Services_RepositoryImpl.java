@@ -67,7 +67,10 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
 
             List<String> serviceReports = serviceDocument.getList("ownedServiceReports", String.class);
             if (configs != null) service.setOwnedServiceReports(serviceReports);
-        
+
+            List<String> tokens = serviceDocument.getList("ownedTokens", String.class);
+            if (tokens != null) service.setOwnedTokens(tokens);
+
             List<DataBase_Model> dataBases = new ArrayList<>();
             Document dataBaseDocument = serviceDocument.get("dataBaseList", Document.class);
     
@@ -113,14 +116,88 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
         }
     }
 
+    @Override
+    public ProcessingResult<List<Service_Model>> fetchAll() {
+        try {
+            List<Document> serviceDocuments = COLLECTION.find().into(new ArrayList<>());
+            if (serviceDocuments == null)
+                return ProcessingResult.error(LogStatus.WARNING, "No services found.");
+            
+            List<Service_Model> services = new ArrayList<>();
+
+            for (int i = 0; i < serviceDocuments.size(); i++) {
+                Document serviceDocument = serviceDocuments.get(i);
+
+                Service_Model service = new Service_Model();
+    
+                service.setId(serviceDocument.getString("_id"));
+                service.setIsActive(serviceDocument.getBoolean("isActive", false));
+                service.setAuthHashKey(serviceDocument.getString("authHashKey"));        
+                
+                List<String> configs = serviceDocument.getList("ownedConfigs", String.class);
+                if (configs != null) service.setOwnedConfigs(configs);
+
+                List<String> serviceReports = serviceDocument.getList("ownedServiceReports", String.class);
+                if (configs != null) service.setOwnedServiceReports(serviceReports);
+                
+                List<String> tokens = serviceDocument.getList("ownedTokens", String.class);
+                if (tokens != null) service.setOwnedTokens(tokens);
+                
+                List<DataBase_Model> dataBases = new ArrayList<>();
+                Document dataBaseDocument = serviceDocument.get("dataBaseList", Document.class);
+                
+                if (dataBaseDocument != null) {
+                    List<String> dataBaseKeys = new ArrayList<>(dataBaseDocument.keySet());
+                    for (int j = 0; j < dataBaseKeys.size(); j++) {
+                        DataBase_Model dataBase = new DataBase_Model();
+                        String dataBaseName = dataBaseKeys.get(j);
+                        dataBase.setDataBaseName(dataBaseName);
+                    
+                        Document dataBaseInner = dataBaseDocument.get(dataBaseName, Document.class);
+                        Document collectionDocument = dataBaseInner.get("collectionList", Document.class);
+                        List<Collection_Model> collections = new ArrayList<>();
+                    
+                        if (collectionDocument != null) {
+                            List<String> collectionKeys = new ArrayList<>(collectionDocument.keySet());
+                            for (int k = 0; k < collectionKeys.size(); k++) {
+                                String collectionName = collectionKeys.get(k);
+                                Collection_Model collection = new Collection_Model();
+                                collection.setCollectionName(collectionName);
+                            
+                                List<String> permissionStrings = collectionDocument.getList(collectionName, String.class);
+                                List<Permissions_Model> permissions = new ArrayList<>();
+                                if (permissionStrings != null) {
+                                    for (int l = 0; l < permissionStrings.size(); l++) {
+                                        permissions.add(Permissions_Model.valueOf(permissionStrings.get(l)));
+                                    }
+                                }
+                                collection.setPermissions(permissions);
+                                collections.add(collection);
+                            }
+                        }
+                        dataBase.setCollections(collections);
+                        dataBases.add(dataBase);
+                    }   
+                }
+                service.setDataBases(dataBases);
+                services.add(service);
+            }
+
+            return ProcessingResult.success(LogStatus.INFO, "All services fetched successfully.", services);
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching all services", e);
+        }
+    }
+
     // WRITE
     @Override
     public ProcessingResult<String> place(Service_Model serviceToPlace) {
         try {
-            if (serviceToPlace == null) return ProcessingResult.error(LogStatus.WARNING, "Variable [newService] is null.");
+            if (serviceToPlace == null) return ProcessingResult.error(LogStatus.WARNING, "Variable [serviceToPlace] is null.");
             else {
                 ProcessingResult<Boolean> validationResult = serviceToPlace.validate();
-                if (!validationResult.getSuccess()) return ProcessingResult.error(validationResult.getLogStatus(), validationResult.getLog());
+                if (!validationResult.getSuccess()) return ProcessingResult.error(validationResult.getLog());
             }
 
             Document newServiceDocument = new Document();
@@ -137,6 +214,10 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
             if (serviceReports == null || serviceReports.isEmpty()) newServiceDocument.append("ownedServiceReports", new ArrayList());
             else newServiceDocument.append("ownedServiceReports", serviceReports);
 
+            List<String> tokens = serviceToPlace.getOwnedTokens();
+            if (tokens == null || tokens.isEmpty()) newServiceDocument.append("ownedTokens", new ArrayList());
+            else newServiceDocument.append("ownedTokens", tokens);
+            
             Document dataBasesDocument = new Document();
             List<DataBase_Model> dataBases = serviceToPlace.getDataBases();
     
@@ -178,10 +259,10 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
     @Override
     public ProcessingResult<String> replaceById(Service_Model serviceToReplace) {
         try {
-            if (serviceToReplace == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [serviceToUpdate] is null.");
+            if (serviceToReplace == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [serviceToReplace] is null.");
             else {
                 ProcessingResult<Boolean> validationResult = serviceToReplace.validate();
-                if (!validationResult.getSuccess()) return ProcessingResult.error(validationResult.getLogStatus(), validationResult.getLog());
+                if (!validationResult.getSuccess()) return ProcessingResult.error(validationResult.getLog());
             }
 
             Document serviceDocument = new Document();
@@ -192,6 +273,8 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
     
             serviceDocument.append("ownedConfigs", serviceToReplace.getOwnedConfigs());
             serviceDocument.append("ownedServiceReports", serviceToReplace.getOwnedServiceReports());
+            serviceDocument.append("ownedTokens", serviceToReplace.getOwnedTokens());
+
             serviceDocument.append("dataBaseList", new Document());            
 
             Document dataBasesDocument = new Document();

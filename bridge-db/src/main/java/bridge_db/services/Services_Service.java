@@ -1,5 +1,6 @@
 package bridge_db.services;
 // java
+import java.util.List;
 // spring
 import org.springframework.stereotype.Service;
 // core
@@ -55,6 +56,21 @@ public class Services_Service {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fethcing service by id", e);
         }
     }
+
+    public ProcessingResult<List<Service_Model>> fetchAll(String requestMakerId, String authHashKey) {
+        try {
+            ProcessingResult<Service_Model> serviceResult = servicesRepository.fetchById(requestMakerId);
+            ProcessingResult<String> securityResult = 
+            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
+            if (!securityResult.getSuccess())
+                return ProcessingResult.error(securityResult.getLog());
+            
+            return servicesRepository.fetchAll();
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fethcing all services", e);
+        }
+    }    
 
     // WRITE
     public ProcessingResult<String> place(String requestMakerId, String authHashKey, Service_Model serviceToPlace) {

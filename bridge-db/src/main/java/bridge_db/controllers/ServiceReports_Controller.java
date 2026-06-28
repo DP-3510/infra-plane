@@ -1,6 +1,7 @@
 package bridge_db.controllers;
 // java
 import java.util.Map;
+import java.util.List;
 // spring
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -45,6 +46,12 @@ public class ServiceReports_Controller {
         @RequestParam("id") String id
     ) {
         return serviceReportsService.fetchById(requestMakerId, Parse_Tool.toSha256(authClearKey).getData(), id);
+    }
+    @GetMapping(EndPoints_Configurations.SERVICE_REPORTS_FETCH_ALL_END_POINT)
+    public ProcessingResult<List<ServiceReport_Model>> fetchAll(@RequestHeader("Request-Maker-Id") String requestMakerId,
+        @RequestHeader("Auth-Clear-Key") String authClearKey
+    ) {
+        return serviceReportsService.fetchAll(requestMakerId, Parse_Tool.toSha256(authClearKey).getData());
     }
 
     // WRITE

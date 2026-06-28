@@ -1,6 +1,7 @@
 package bridge_db.services;
 // java
 import java.util.Map;
+import java.util.List;
 // spring
 import org.springframework.stereotype.Service;
 // core
@@ -63,6 +64,24 @@ public class ServiceReports_Service {
         }
 
     }
+
+    public ProcessingResult<List<ServiceReport_Model>> fetchAll(String requestMakerId, String authHashKey) {
+        try {
+            ProcessingResult<Service_Model> serviceResult = servicesRepository.fetchById(requestMakerId);
+            ProcessingResult securityResult =
+            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
+
+            if (!securityResult.getSuccess())
+                return ProcessingResult.error(securityResult.getLog()); 
+            
+            return serviceReportsRepository.fetchAll();
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching all service reports", e);
+        }
+
+    }
+    
     // WRITE
     public ProcessingResult place(String requestMakerId, String authHashKey, ServiceReport_Model serviceReportToPlace) {
         try {

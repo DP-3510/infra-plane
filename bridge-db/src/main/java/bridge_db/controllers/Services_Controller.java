@@ -1,5 +1,6 @@
 package bridge_db.controllers;
 // java
+import java.util.List;
 // spring
 import org.springframework.web.bind.annotation.*;
 // core
@@ -36,6 +37,13 @@ public class Services_Controller {
         @RequestParam("id") String id
     ) {
         return servicesService.fetchById(requestMakerId, Parse_Tool.toSha256(authClearKey).getData(), id);
+    }
+    
+    @GetMapping(EndPoints_Configurations.SERVICES_FETCH_ALL_END_POINT)
+    public ProcessingResult<List<Service_Model>> fetchById(@RequestHeader("Request-Maker-Id") String requestMakerId,
+        @RequestHeader("Auth-Clear-Key") String authClearKey
+    ) {
+        return servicesService.fetchAll(requestMakerId, Parse_Tool.toSha256(authClearKey).getData());
     }
 
     // WRITE
