@@ -72,6 +72,6 @@ public class Service_Model {
         else if (dataBases == null)
             return ProcessingResult.error(LogStatus.WARNING, "Variable [dataBases] is null.", false);
         else
-            return ProcessingResult.error(LogStatus.INFO, "Service model [" + id + "] is valid.", true);
+            return ProcessingResult.success(LogStatus.INFO, "Service model [" + id + "] is valid.", true);
     }
 }
