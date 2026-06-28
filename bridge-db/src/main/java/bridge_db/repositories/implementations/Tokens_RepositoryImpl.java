@@ -88,11 +88,15 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
     @Override
     public ProcessingResult<List<Token_Model>> fetchAll() {
         try {
+            System.out.println("debugg point 1");
+
             List<Document> tokenDocuments = COLLECTION.find().into(new ArrayList<>());
             if (tokenDocuments == null || tokenDocuments.isEmpty())
                 return ProcessingResult.error(LogStatus.WARNING, "There is no tokens yet.");
 
             List<Token_Model> tokens = new ArrayList<>();
+
+            System.out.println("debugg point 2");
 
             for (int i = 0; i < tokenDocuments.size(); i++) {
                 Document tokenDocument = tokenDocuments.get(i);
@@ -101,8 +105,7 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
                 token.setId(tokenDocument.getString("_id"));
                 token.setIsActive(tokenDocument.getBoolean("isActive"));
                 token.setOwners(tokenDocument.getList("owners", String.class));
-                
-
+            
                 Map<String, AllowedEndPoints_Model> allowedServicesMap = new HashMap();
                 Document allowedServicesDocument = tokenDocument.get("allowedServices", Document.class);
 
@@ -116,10 +119,14 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
                         allowedServicesMap.put(allowedServiceKeys.get(j), allowedEndPoints);
                     }
                 }
-
+                
+                System.out.println("debugg point 3");
+                
                 token.setAllowedServices(allowedServicesMap);
                 tokens.add(token);
             }
+
+            System.out.println("debugg point 4");
 
             return ProcessingResult.success(LogStatus.INFO, "All tokens fetched successfully.", tokens);
         }
