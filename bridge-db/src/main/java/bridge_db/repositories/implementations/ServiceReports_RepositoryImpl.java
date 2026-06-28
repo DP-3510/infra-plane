@@ -4,7 +4,6 @@ import java.util.Map;
 // spring
 import com.mongodb.client.MongoCollection;
 import org.bson.Document;
-import org.springframework.data.mongodb.core.aggregation.ComparisonOperators.Eq;
 import org.springframework.stereotype.Repository;
 import static com.mongodb.client.model.Filters.eq;
 // core
@@ -55,7 +54,7 @@ public class ServiceReports_RepositoryImpl implements ServiceReports_RepositoryI
     
             ServiceReport_Model serviceReport = new ServiceReport_Model();
     
-            serviceReport.setServiceReportId(serviceReportDocument.getString("_id"));
+            serviceReport.setId(serviceReportDocument.getString("_id"));
             serviceReport.setIsActive(serviceReportDocument.getBoolean("isActive"));
             
             serviceReport.setOwners(serviceReportDocument.getList("owners", String.class));
@@ -68,40 +67,46 @@ public class ServiceReports_RepositoryImpl implements ServiceReports_RepositoryI
         }
     }
     // WRITE
-    public ProcessingResult place(ServiceReport_Model serviceReportToPlace) {
+    public ProcessingResult<String> place(ServiceReport_Model serviceReportToPlace) {
         try {
             if (serviceReportToPlace == null)
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [serviceReport] is null.");
             
-            if (COLLECTION.find(eq("_id", serviceReportToPlace.getServiceReportId())).first() != null)
-                return ProcessingResult.error(LogStatus.WARNING, "Service report by id [" + serviceReportToPlace.getServiceReportId() + "] alredy exist.");
+            if (COLLECTION.find(eq("_id", serviceReportToPlace.getId())).first() != null)
+                return ProcessingResult.error(LogStatus.WARNING, "Service report by id [" + serviceReportToPlace.getId() + "] alredy exist.");
             
-            Document document = new Document("_id", serviceReportToPlace.getServiceReportId())
-                .append("isActive", serviceReportToPlace.getIsActive())
-                .append("owners", serviceReportToPlace.getOwners())
-            .append("content", serviceReportToPlace.getContent());
+            Document serviceReportDocument = new Document("_id", serviceReportToPlace.getId());
+            
+            serviceReportDocument.append("_id", serviceReportToPlace.getId());
+            serviceReportDocument.append("isActive", serviceReportToPlace.getIsActive());
+            
+            serviceReportDocument.append("owners", serviceReportToPlace.getOwners());
+            serviceReportDocument.append("content", serviceReportToPlace.getContent());
 
-            COLLECTION.insertOne(document);
+            COLLECTION.insertOne(serviceReportDocument);
             return ProcessingResult.success(LogStatus.INFO, "New service report placed successfully.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while placing service report by id", e);
         }
     }
-    public ProcessingResult replaceById(ServiceReport_Model serviceReportToReplace) {
+    public ProcessingResult<String> replaceById(ServiceReport_Model serviceReportToReplace) {
         try {
             if (serviceReportToReplace == null)
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [serviceReportToReplace] is null.");
 
-            if (COLLECTION.find(eq("_id", serviceReportToReplace.getServiceReportId())).first() == null)
-                return ProcessingResult.error(LogStatus.WARNING, "Service report with id [" + serviceReportToReplace.getServiceReportId() + "] doesn`t exist.");
+            if (COLLECTION.find(eq("_id", serviceReportToReplace.getId())).first() == null)
+                return ProcessingResult.error(LogStatus.WARNING, "Service report with id [" + serviceReportToReplace.getId() + "] doesn`t exist.");
 
-            Document document = new Document("_id", serviceReportToReplace.getServiceReportId())
-                .append("isActive", serviceReportToReplace.getIsActive())
-                .append("owners", serviceReportToReplace.getOwners())
-            .append("content", serviceReportToReplace.getContent());
+            Document serviceReportDocument = new Document("_id", serviceReportToReplace.getId());
+            
+            serviceReportDocument.append("_id", serviceReportToReplace.getId());
+            serviceReportDocument.append("isActive", serviceReportToReplace.getIsActive());
+            
+            serviceReportDocument.append("owners", serviceReportToReplace.getOwners());
+            serviceReportDocument.append("content", serviceReportToReplace.getContent());
 
-            COLLECTION.replaceOne(eq("_id", serviceReportToReplace.getServiceReportId()), document);
+            COLLECTION.replaceOne(eq("_id", serviceReportToReplace.getId()), serviceReportDocument);
             return ProcessingResult.success(LogStatus.INFO, "Service report was replaced by id successfully.");
         }
         catch (Exception e) {
@@ -109,7 +114,7 @@ public class ServiceReports_RepositoryImpl implements ServiceReports_RepositoryI
         }
     }
     // DELETE
-    public ProcessingResult removeById(String id) {
+    public ProcessingResult<String> removeById(String id) {
         try {
             if (id == null || id.isEmpty())
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.");
@@ -119,7 +124,6 @@ public class ServiceReports_RepositoryImpl implements ServiceReports_RepositoryI
                 COLLECTION.deleteOne(eq("_id", id));
 
             return ProcessingResult.success(LogStatus.INFO, "Service report deleted successfully.");
-
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while removing service report by id", e);

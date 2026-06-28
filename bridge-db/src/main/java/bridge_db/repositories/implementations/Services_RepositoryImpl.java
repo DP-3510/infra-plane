@@ -51,7 +51,7 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
         try {
             if (id == null)
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [requestedServiceId] is null.");
-    
+            
             Document serviceDocument = COLLECTION.find(eq("_id", id)).first();
             if(serviceDocument == null)
                 return ProcessingResult.error(LogStatus.WARNING, "Service with id [" + id + "] doesn`t exist.");
@@ -117,22 +117,15 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
     @Override
     public ProcessingResult<String> place(Service_Model serviceToPlace) {
         try {
-            if (serviceToPlace == null) 
-                return ProcessingResult.error(LogStatus.WARNING, "Variable [newService] is null.");
-            
+            if (serviceToPlace == null) return ProcessingResult.error(LogStatus.WARNING, "Variable [newService] is null.");
+            else {
+                ProcessingResult<Boolean> validationResult = serviceToPlace.validate();
+                if (!validationResult.getSuccess()) return ProcessingResult.error(validationResult.getLogStatus(), validationResult.getLog());
+            }
+
             Document newServiceDocument = new Document();
 
-            if (serviceToPlace.getId() == null || serviceToPlace.getId().isEmpty()) 
-                return ProcessingResult.error(LogStatus.WARNING, "Variable [newService] is null or empty");
-            
-            if (COLLECTION.find(eq("_id", serviceToPlace.getId())).first() != null)
-                return ProcessingResult.error(LogStatus.WARNING, "Service with id [" + serviceToPlace.getId() + "] alredy exist.");
-
             newServiceDocument.append("_id", serviceToPlace.getId());
-    
-            if (serviceToPlace.getAuthHashKey() == null || serviceToPlace.getAuthHashKey().isEmpty()) 
-                return ProcessingResult.error(LogStatus.WARNING, "Variable [authHashKey] is null or empty.");
-            
             newServiceDocument.append("isActive", serviceToPlace.getIsActive());
             newServiceDocument.append("authHashKey", serviceToPlace.getAuthHashKey());            
 
@@ -147,34 +140,31 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
             Document dataBasesDocument = new Document();
             List<DataBase_Model> dataBases = serviceToPlace.getDataBases();
     
-            if (dataBases != null && !dataBases.isEmpty()) {
-                for (int i = 0; i < dataBases.size(); i++) {
-                    DataBase_Model dataBase = dataBases.get(i);
-    
-                    if (dataBase.getDataBaseName() == null || dataBase.getDataBaseName().isEmpty()) continue;
-                    Document collectionsDocument = new Document();
-    
-                    if (dataBase.getCollections() == null || dataBase.getCollections().isEmpty()) continue;
-                    List<Collection_Model> collections = dataBase.getCollections();
-    
-                    for (int j = 0; j < collections.size(); j++) {
-                        Collection_Model collection = collections.get(j);
-    
-                        if (collection.getCollectionName() == null || collection.getCollectionName().isEmpty()) continue;
-                        List<String> permissionsString = new ArrayList<>();
-    
-                        if (collection.getPermissions() != null && !collection.getPermissions().isEmpty()) {
-                            for (int k = 0; k < collection.getPermissions().size(); k++) {
-                                permissionsString.add(collection.getPermissions().get(k).toString());
-                            }
+            for (int i = 0; i < dataBases.size(); i++) {
+                DataBase_Model dataBase = dataBases.get(i);
+
+                if (dataBase.getDataBaseName() == null || dataBase.getDataBaseName().isEmpty()) continue;
+                Document collectionsDocument = new Document();
+
+                if (dataBase.getCollections() == null || dataBase.getCollections().isEmpty()) continue;
+                List<Collection_Model> collections = dataBase.getCollections();
+
+                for (int j = 0; j < collections.size(); j++) {
+                    Collection_Model collection = collections.get(j);
+
+                    if (collection.getCollectionName() == null || collection.getCollectionName().isEmpty()) continue;
+                    List<String> permissionsString = new ArrayList<>();
+
+                    if (collection.getPermissions() != null && !collection.getPermissions().isEmpty()) {
+                        for (int k = 0; k < collection.getPermissions().size(); k++) {
+                            permissionsString.add(collection.getPermissions().get(k).toString());
                         }
-                        collectionsDocument.append(collection.getCollectionName(), permissionsString);
                     }
-                    Document dataBaseInner = new Document("collectionList", collectionsDocument);
-                    dataBasesDocument.append(dataBase.getDataBaseName(), dataBaseInner);
+                    collectionsDocument.append(collection.getCollectionName(), permissionsString);
                 }
+                Document dataBaseInner = new Document("collectionList", collectionsDocument);
+                dataBasesDocument.append(dataBase.getDataBaseName(), dataBaseInner);
             }
-            else newServiceDocument.append("dataBaseList", new ArrayList<>());
             newServiceDocument.append("dataBaseList", dataBasesDocument);
             
             COLLECTION.insertOne(newServiceDocument);
@@ -188,70 +178,52 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
     @Override
     public ProcessingResult<String> replaceById(Service_Model serviceToReplace) {
         try {
-            if (serviceToReplace == null)
-                return ProcessingResult.error(LogStatus.ERROR, "Variable [serviceToUpdate] is null.");
-            
+            if (serviceToReplace == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [serviceToUpdate] is null.");
+            else {
+                ProcessingResult<Boolean> validationResult = serviceToReplace.validate();
+                if (!validationResult.getSuccess()) return ProcessingResult.error(validationResult.getLogStatus(), validationResult.getLog());
+            }
+
             Document serviceDocument = new Document();
-    
-            if (serviceToReplace.getId() == null || serviceToReplace.getId().isEmpty())
-                return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.");
-            if (COLLECTION.find(eq("_id", serviceToReplace.getId())).first() == null)
-                return ProcessingResult.error(LogStatus.WARNING, "Service with id [" + serviceToReplace.getId() + "] doesn`t exist.");
-
+            
             serviceDocument.append("_id", serviceToReplace.getId());
-
-            if (serviceToReplace.getAuthHashKey() == null || serviceToReplace.getAuthHashKey().isEmpty())
-                return ProcessingResult.error(LogStatus.ERROR, "Variable [authHashKey] is null or empty.");
-    
             serviceDocument.append("isActive", serviceToReplace.getIsActive());
             serviceDocument.append("authHashKey", serviceToReplace.getAuthHashKey());            
     
-            if (serviceToReplace.getOwnedConfigs() != null) {
-                serviceDocument.append("ownedConfigs", serviceToReplace.getOwnedConfigs());
-            }
-            else serviceDocument.append("ownedConfigs", new ArrayList<>());
-            
-            if (serviceToReplace.getOwnedServiceReports() != null) {
-                serviceDocument.append("ownedServiceReports", serviceToReplace.getOwnedServiceReports());
-            }
-            else serviceDocument.append("ownedServiceReports", new ArrayList<>());
-            
+            serviceDocument.append("ownedConfigs", serviceToReplace.getOwnedConfigs());
+            serviceDocument.append("ownedServiceReports", serviceToReplace.getOwnedServiceReports());
+            serviceDocument.append("dataBaseList", new Document());            
 
-            if (serviceToReplace.getDataBases() == null || serviceToReplace.getDataBases().isEmpty()) {
-                serviceDocument.append("dataBaseList", new Document());
-            }
-            else {
-                Document dataBasesDocument = new Document();
-                List<DataBase_Model> dataBases = serviceToReplace.getDataBases();
-    
-                for (int i = 0; i < dataBases.size(); i++) {
-                    DataBase_Model dataBase = dataBases.get(i);
-    
-                    if (dataBase.getDataBaseName() == null || dataBase.getDataBaseName().isEmpty()) continue;
-                    Document collectionsDocument = new Document();
-    
-                    if (dataBase.getCollections() == null || dataBase.getCollections().isEmpty()) continue;
-                    List<Collection_Model> collections = dataBase.getCollections();
-    
-                    for (int j = 0; j < collections.size(); j++) {
-                        Collection_Model collection = collections.get(j);
-    
-                        if (collection.getCollectionName() == null || collection.getCollectionName().isEmpty()) continue;
-                        List<String> permissionsString = new ArrayList<>();
-    
-                        if (collection.getPermissions() != null && !collection.getPermissions().isEmpty()) {
-                            for (int k = 0; k < collection.getPermissions().size(); k++) {
-                                permissionsString.add(collection.getPermissions().get(k).toString());
-                            }
-                            collectionsDocument.append(collection.getCollectionName(), permissionsString);
+            Document dataBasesDocument = new Document();
+            List<DataBase_Model> dataBases = serviceToReplace.getDataBases();
+        
+            for (int i = 0; i < dataBases.size(); i++) {
+                DataBase_Model dataBase = dataBases.get(i);
+            
+                if (dataBase.getDataBaseName() == null || dataBase.getDataBaseName().isEmpty()) continue;
+                Document collectionsDocument = new Document();
+            
+                if (dataBase.getCollections() == null || dataBase.getCollections().isEmpty()) continue;
+                List<Collection_Model> collections = dataBase.getCollections();
+            
+                for (int j = 0; j < collections.size(); j++) {
+                    Collection_Model collection = collections.get(j);
+                
+                    if (collection.getCollectionName() == null || collection.getCollectionName().isEmpty()) continue;
+                    List<String> permissionsString = new ArrayList<>();
+                
+                    if (collection.getPermissions() != null && !collection.getPermissions().isEmpty()) {
+                        for (int k = 0; k < collection.getPermissions().size(); k++) {
+                            permissionsString.add(collection.getPermissions().get(k).toString());
                         }
-                        else collectionsDocument.append(collection.getCollectionName(), new ArrayList<>());
+                        collectionsDocument.append(collection.getCollectionName(), permissionsString);
                     }
-                    Document dataBaseInner = new Document("collectionList", collectionsDocument);
-                    dataBasesDocument.append(dataBase.getDataBaseName(), dataBaseInner);
+                    else collectionsDocument.append(collection.getCollectionName(), new ArrayList<>());
                 }
-                serviceDocument.append("dataBaseList", dataBasesDocument);
+                Document dataBaseInner = new Document("collectionList", collectionsDocument);
+                dataBasesDocument.append(dataBase.getDataBaseName(), dataBaseInner);
             }
+            serviceDocument.append("dataBaseList", dataBasesDocument);            
     
             COLLECTION.replaceOne(eq("_id", serviceToReplace.getId()), serviceDocument);
             return ProcessingResult.success(LogStatus.INFO, "Service replaced by id successfully.");

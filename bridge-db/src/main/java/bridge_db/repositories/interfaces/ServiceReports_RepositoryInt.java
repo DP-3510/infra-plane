@@ -11,8 +11,8 @@ public interface ServiceReports_RepositoryInt {
     public ProcessingResult<Boolean> checkExistanceById(String id);
     public ProcessingResult<ServiceReport_Model> fetchById(String id);
     // WRITE
-    public ProcessingResult place(ServiceReport_Model serviceReport);
-    public ProcessingResult replaceById(ServiceReport_Model serviceReport);
+    public ProcessingResult<String> place(ServiceReport_Model serviceReport);
+    public ProcessingResult<String> replaceById(ServiceReport_Model serviceReport);
     // DELETE
-    public ProcessingResult removeById(String id);
+    public ProcessingResult<String> removeById(String id);
 }

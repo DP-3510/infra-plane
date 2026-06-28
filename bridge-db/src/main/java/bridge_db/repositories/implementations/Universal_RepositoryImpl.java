@@ -83,7 +83,7 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
 
     // WRITE
     @Override
-    public ProcessingResult place(String dataBaseName, String collectionName, Document bodyDocument) {
+    public ProcessingResult<String> place(String dataBaseName, String collectionName, Document bodyDocument) {
         try {
             ProcessingResult<MongoCollection<Document>> collectionResult = FACTORY.getCollection(dataBaseName, collectionName);
             if (!collectionResult.getSuccess()) 
@@ -109,7 +109,7 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
     }
     
     @Override
-    public ProcessingResult replaceById(String dataBaseName, String collectionName, Document bodyDocument) {
+    public ProcessingResult<String> replaceById(String dataBaseName, String collectionName, Document bodyDocument) {
         try {
             ProcessingResult<MongoCollection<Document>> collectionResult = FACTORY.getCollection(dataBaseName, collectionName);
             if (!collectionResult.getSuccess()) 
@@ -122,11 +122,8 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
             if (id == null || id.isEmpty()) 
                 return ProcessingResult.error(LogStatus.ERROR, "BodyDocument to replace doesn`t contain [_id] param.");
             
-            if (collectionResult.getData().find(eq("id", id)).first() == null) 
-                return ProcessingResult.error(LogStatus.WARNING, "Data to replace by id [" + id + "] doesn`t exist.");
-            
             collectionResult.getData().replaceOne(eq("_id", id), bodyDocument);
-            return ProcessingResult.success(LogStatus.INFO, "Data replaced successfully.");
+            return ProcessingResult.success(LogStatus.INFO, "Data replaced by id successfully.");
         }
         catch(Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, 
@@ -136,15 +133,12 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
 
     // DELETE
     @Override
-    public ProcessingResult removeById(String dataBaseName, String collectionName, String id) {
+    public ProcessingResult<String> removeById(String dataBaseName, String collectionName, String id) {
         try {
             ProcessingResult<MongoCollection<Document>> collectionResult = FACTORY.getCollection(dataBaseName, collectionName);
             if (!collectionResult.getSuccess()) return ProcessingResult.error(collectionResult.getLog());
 
             if (id == null || id.isEmpty()) return ProcessingResult.error(LogStatus.ERROR, "Varaible [id] is null or empty.");
-
-            Document dataDocument = collectionResult.getData().find(eq("_id", id)).first();
-            if (dataDocument == null || dataDocument.isEmpty()) return ProcessingResult.error(LogStatus.WARNING, "Data to delete by id [" + id + "] doesn`t exist.");
 
             collectionResult.getData().deleteOne(eq("_id", id));
             return ProcessingResult.success(LogStatus.INFO, "Data removed successfully.");

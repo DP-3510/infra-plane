@@ -58,7 +58,7 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
     
             Token_Model token = new Token_Model();
     
-            token.setTokenId(tokenDocument.getString("_id"));
+            token.setId(tokenDocument.getString("_id"));
             token.setIsActive(tokenDocument.getBoolean("isActive"));
             token.setOwners(tokenDocument.getList("owners", String.class));
 
@@ -98,7 +98,7 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
                 Document tokenDocument = tokenDocuments.get(i);
                 Token_Model token = new Token_Model();
 
-                token.setTokenId(tokenDocument.getString("_id"));
+                token.setId(tokenDocument.getString("_id"));
                 token.setIsActive(tokenDocument.getBoolean("isActive"));
                 token.setOwners(tokenDocument.getList("owners", String.class));
                 
@@ -128,75 +128,86 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
         }
     }
 
-    // WRITE
-    /*
+    // WRITE    
     @Override 
-    public void save(Token_Model newToken) {
-        if (newToken == null) return;
-        if (newToken.getTokenId() == null || newToken.getTokenId().length() == 0) return; 
-        if (exist(newToken.getTokenId())) return;
-
-        String hashTokenId = Parse.toSha256(newToken.getTokenId());
-        Document tokenDocument = new Document();
-
-        tokenDocument.append("_id", hashTokenId);
-        tokenDocument.append("OWN-SERVICE", newToken.getOwnService());
-        tokenDocument.append("IS-ACTIVE", newToken.getIsActive());
-        
-        Document allowedServicesDocument = new Document();
-        
-        Map<String, AllowedEndPoints_Model> allowedServicesToEndPointsMap = newToken.getAllowedServices();
-        List<String> allowedServiceKeys = new ArrayList<>(allowedServicesToEndPointsMap.keySet());
-         
-        if (allowedServiceKeys != null && !allowedServiceKeys.isEmpty()) {
-            for (int i = 0; i < allowedServiceKeys.size(); i++) {
-                Document allowedServiceDocument = new Document();
-
-                allowedServiceDocument.append("ALLOWED-END-POINTS", allowedServicesToEndPointsMap.get(allowedServiceKeys.get(i)));
-                allowedServicesDocument.append(allowedServiceKeys.get(i), allowedServiceDocument);
+    public ProcessingResult<String> place(Token_Model tokenToPlace) {
+        try {
+            if (tokenToPlace == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [tokenToPlace] is null.");
+            else {
+                ProcessingResult<Boolean> validationResult = tokenToPlace.validate();
+                if (!validationResult.getSuccess()) return ProcessingResult.error(validationResult.getLogStatus(), validationResult.getLog());
             }
-        }
-        tokenDocument.append("ALLOWED-SERVICES", allowedServicesDocument);
         
-        COLLECTION.insertOne(tokenDocument);
+            Document tokenDocument = new Document();
+
+            tokenDocument.append("_id", tokenToPlace.getId());
+            tokenDocument.append("isActive", tokenToPlace.getIsActive());
+            tokenDocument.append("owners", tokenToPlace.getOwners());
+
+            Document allowedServicesDocument = new Document();
+
+            Map<String, AllowedEndPoints_Model> allowedServicesToEndPointsMap = tokenToPlace.getAllowedServices();
+            List<String> allowedServiceKeys = new ArrayList<>(allowedServicesToEndPointsMap.keySet());
+
+            if (allowedServiceKeys != null && !allowedServiceKeys.isEmpty()) {
+                for (int i = 0; i < allowedServiceKeys.size(); i++) {
+                    Document allowedServiceDocument = new Document();
+
+                    allowedServiceDocument.append("allowedEndPoints", allowedServicesToEndPointsMap.get(allowedServiceKeys.get(i)));
+                    allowedServicesDocument.append(allowedServiceKeys.get(i), allowedServiceDocument);
+                }
+            }
+            tokenDocument.append("allowedServices", allowedServicesDocument);
+
+            COLLECTION.insertOne(tokenDocument);
+            return ProcessingResult.success(LogStatus.INFO, "New token placed successfully");
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while placing token", e);
+        }
     }
 
     @Override
-    public void update(Token_Model tokenToUpdate) {
-        if (tokenToUpdate == null) return;
-        if (tokenToUpdate.getTokenId() == null || tokenToUpdate.getTokenId().length() == 0) return; 
-        if (!exist(tokenToUpdate.getTokenId())) return;
-
-        String hashTokenId = Parse.toSha256(tokenToUpdate.getTokenId());
-        Document tokenDocument = new Document();
-        
-        tokenDocument.append("_id", hashTokenId);
-        tokenDocument.append("OWN-SERVICE", tokenToUpdate.getOwnService());
-        tokenDocument.append("IS-ACTIVE", tokenToUpdate.getIsActive());
-        
-        Document allowedServicesDocument = new Document();
-        
-        Map<String, AllowedEndPoints_Model> allowedServicesToEndPointsMap = tokenToUpdate.getAllowedServices();
-        List<String> allowedServiceKeys = new ArrayList<>(tokenToUpdate.getAllowedServices().keySet());
-
-        if (allowedServiceKeys != null && !allowedServiceKeys.isEmpty() ) {
-            for (int i = 0; i < allowedServiceKeys.size(); i++) {
-                Document allowedServiceDocument = new Document();
-
-                allowedServiceDocument.append("ALLOWED-END-POINTS", allowedServicesToEndPointsMap.get(allowedServiceKeys.get(i)));
-                allowedServicesDocument.append(allowedServiceKeys.get(i), allowedServiceDocument);
+    public ProcessingResult<String> replaceById(Token_Model tokenToReplace) {
+        try {
+            if (tokenToReplace == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [tokenToReplace] is null.");
+            else {
+                ProcessingResult<Boolean> validationResult = tokenToReplace.validate();
+                if (!validationResult.getSuccess()) return ProcessingResult.error(validationResult.getLogStatus(), validationResult.getLog());
             }
-        }
 
-        tokenDocument.append("ALLOWED-SERVIVES", allowedServicesDocument);
-        
-        COLLECTION.replaceOne(eq("_id", hashTokenId), tokenDocument);
+            Document tokenDocument = new Document();
+
+            tokenDocument.append("_id", tokenToReplace.getId());
+            tokenDocument.append("isActive", tokenToReplace.getIsActive());
+            tokenDocument.append("owners", tokenToReplace.getOwners());        
+
+            Document allowedServicesDocument = new Document();
+
+            Map<String, AllowedEndPoints_Model> allowedServicesToEndPointsMap = tokenToReplace.getAllowedServices();
+                List<String> allowedServiceKeys = new ArrayList<>(tokenToReplace.getAllowedServices().keySet());
+
+            if (allowedServiceKeys != null && !allowedServiceKeys.isEmpty() ) {
+                for (int i = 0; i < allowedServiceKeys.size(); i++) {
+                        Document allowedServiceDocument = new Document();
+
+                    allowedServiceDocument.append("allowedEndPoints", allowedServicesToEndPointsMap.get(allowedServiceKeys.get(i)));
+                    allowedServicesDocument.append(allowedServiceKeys.get(i), allowedServiceDocument);
+                }
+            }
+            tokenDocument.append("allowedServices", allowedServicesDocument);
+
+            COLLECTION.replaceOne(eq("_id", tokenToReplace.getId()), tokenDocument);
+            return ProcessingResult.error(LogStatus.INFO, "Token replaced by id successfully.");
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while replacing token by id", e);
+        }
     }
-    */
     
     // DELETE
     @Override
-    public ProcessingResult removeById(String id) {
+    public ProcessingResult<String> removeById(String id) {
         try {
             if (id == null || id.isEmpty())
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.");

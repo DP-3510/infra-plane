@@ -9,7 +9,7 @@ import core.tools.debugging.ProcessingResult.LogStatus;
 
 public class Service_Model {
     // VARIABLES
-    private String serviceId;
+    private String _id;
     private boolean isActive;
     private String authHashKey;
     
@@ -23,9 +23,9 @@ public class Service_Model {
         this.isActive = false;
     }
 
-    public Service_Model(String serviceId, String authHashKey, boolean isActive,
+    public Service_Model(String _id, String authHashKey, boolean isActive,
                          List<String> ownedConfigs, List<String> ownedServiceReports, List<DataBase_Model> dataBases) {
-        this.serviceId = serviceId;
+        this._id = _id;
         this.authHashKey = authHashKey;
         this.isActive = isActive;
 
@@ -36,8 +36,8 @@ public class Service_Model {
     }
 
     // ID
-    public String getId() { return this.serviceId; }
-    public void setId(String serviceId) { this.serviceId = serviceId; }
+    public String getId() { return this._id; }
+    public void setId(String _id) { this._id = _id; }
 
     // ACTIVE
     public boolean getIsActive() { return this.isActive; }
@@ -61,8 +61,8 @@ public class Service_Model {
 
     // OTHER
     public ProcessingResult<Boolean> validate() {
-        if (serviceId == null)
-            return ProcessingResult.error(LogStatus.WARNING, "Variable [id] is null.", false);
+        if (_id == null)
+            return ProcessingResult.error(LogStatus.WARNING, "Variable [_id] is null.", false);
         else if (authHashKey == null)
             return ProcessingResult.error(LogStatus.WARNING, "Variable [authHashKey] is null.", false);
         else if (ownedConfigs == null)
@@ -72,6 +72,6 @@ public class Service_Model {
         else if (dataBases == null)
             return ProcessingResult.error(LogStatus.WARNING, "Variable [dataBases] is null.", false);
         else
-            return ProcessingResult.error(LogStatus.INFO, "Service model [" + serviceId + "] is valid.", true);
+            return ProcessingResult.error(LogStatus.INFO, "Service model [" + _id + "] is valid.", true);
     }
 }

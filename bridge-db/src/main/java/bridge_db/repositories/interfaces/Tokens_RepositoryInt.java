@@ -13,8 +13,8 @@ public interface Tokens_RepositoryInt {
     public ProcessingResult<Token_Model> fetchById(String tokenId);
     public ProcessingResult<List<Token_Model>> fetchAll();
     // WRITE
-    //public void save(Token_Model token);
-    //public void update(Token_Model token);
+    public ProcessingResult<String> place(Token_Model token);
+    public ProcessingResult<String> replaceById(Token_Model token);
 
     // DELETE
     public ProcessingResult<String> removeById(String tokenId);

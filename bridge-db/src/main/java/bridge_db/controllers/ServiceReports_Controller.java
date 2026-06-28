@@ -20,7 +20,7 @@ import bridge_db.models.service_report.ServiceReport_Model;
 import bridge_db.services.ServiceReports_Service;
 
 @RestController
-@RequestMapping(EndPoints_Configurations.ROOT_ENDPOINT + EndPoints_Configurations.SERVICE_REPORTS_ROOT_END_POINT)
+@RequestMapping(EndPoints_Configurations.ROOT_END_POINT + EndPoints_Configurations.SERVICES_ROOT_END_POINT)
 public class ServiceReports_Controller {
     // VARIABLES
     private ServiceReports_Service serviceReportsService;
@@ -31,7 +31,7 @@ public class ServiceReports_Controller {
     }
 
     // READ
-    @GetMapping(EndPoints_Configurations.SERVICE_REPORTS_END_POINT_EXIST_BY_ID)
+    @GetMapping(EndPoints_Configurations.SERVICE_REPORTS_EXIST_BY_ID_END_POINT)
     public ProcessingResult<Boolean> checkExistanceById(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
@@ -39,7 +39,7 @@ public class ServiceReports_Controller {
         return serviceReportsService.checkExistanceById(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), id);
     }
     
-    @GetMapping(EndPoints_Configurations.SERVICE_REPORTS_END_POINT_GET_BY_ID)
+    @GetMapping(EndPoints_Configurations.SERVICE_REPORTS_FETCH_BY_ID_END_POINT)
     public ProcessingResult<ServiceReport_Model> fetchById(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
@@ -48,7 +48,7 @@ public class ServiceReports_Controller {
     }
 
     // WRITE
-    @PostMapping(EndPoints_Configurations.SERVICE_REPORTS_END_POINT_PLACE)
+    @PostMapping(EndPoints_Configurations.SERVICE_REPORTS_PLACE_END_POINT)
     public ProcessingResult place(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestBody ServiceReport_Model serviceReportToPlace
@@ -56,7 +56,7 @@ public class ServiceReports_Controller {
         return serviceReportsService.place(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), serviceReportToPlace);
     }
     
-    @PutMapping(EndPoints_Configurations.SERVICE_REPORTS_END_POINT_REPLACE_BY_ID)
+    @PutMapping(EndPoints_Configurations.SERVICE_REPORTS_REPLACE_BY_ID_END_POINT)
     public ProcessingResult<ServiceReport_Model> replaceById(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestBody ServiceReport_Model serviceReportToReplace
@@ -65,7 +65,7 @@ public class ServiceReports_Controller {
     }
     
     // DELETE
-    @DeleteMapping(EndPoints_Configurations.SERVICE_REPORTS_END_POINT_REMOVE_BY_ID)
+    @DeleteMapping(EndPoints_Configurations.SERVICE_REPORTS_REMOVE_BY_ID_END_POINT)
     public ProcessingResult<String> removeById(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
@@ -74,7 +74,7 @@ public class ServiceReports_Controller {
     }
     
     // OTHER
-    @GetMapping(EndPoints_Configurations.SERVICE_REPORTS_END_POINT_GET_OWNED_BY_ID)
+    @GetMapping(EndPoints_Configurations.SERVICE_REPORTS_FETCH_OWNED_BY_ID_END_POINT)
     public ProcessingResult<ServiceReport_Model> fetchOwnedById(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
@@ -82,7 +82,7 @@ public class ServiceReports_Controller {
         return serviceReportsService.fetchOwnedById(requestMakerId, authClearKey, id);
     }
 
-    @PutMapping(EndPoints_Configurations.SERVICE_REPORTS_END_POINT_REPLACE_CONTENT_BY_ID)
+    @PutMapping(EndPoints_Configurations.SERVICE_REPORTS_REPLACE_CONTENT_BY_ID_END_POINT)
     public ProcessingResult replaceOwnedContentById(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestBody Map<String, Object> content

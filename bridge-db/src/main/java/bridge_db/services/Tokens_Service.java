@@ -77,41 +77,35 @@ public class Tokens_Service {
     }
 
     // WRITE
-    /* 
-    public UniversalResult_DTO<String> createToken(String requestMakerId, String authHashKey, Token_Model newToken) {
+    public ProcessingResult<String> place(String requestMakerId, String authHashKey, Token_Model newToken) {
         try {
-            UniversalResult_DTO<String> securityResult = VerifyAccess.withPermission(requestMakerId, authHashKey, Permissions_Model.WRITE,
-                servicesRepository
-            );
-            if (!securityResult.getSuccess()) return UniversalResult_DTO.error(securityResult.getLog());
-
-            tokensRepository.save(newToken);
-            return UniversalResult_DTO.success("[INFO] Token created successfully.");
+            ProcessingResult<Service_Model> serviceResult = servicesRepository.fetchById(requestMakerId);
+            ProcessingResult<String> securityResult = 
+            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.WRITE, dataBaseName, collectionName);
+            if (!securityResult.getSuccess())
+                return ProcessingResult.error(securityResult.getLog());
+            
+            return tokensRepository.place(newToken);
         }
         catch (Exception e) {
-            return UniversalResult_DTO.error("[EXCEPTION] Exception while saving the new token [" + e + "].");
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while placing token", e);
         }
     }
 
-    public UniversalResult_DTO<String> updateToken(String requestMakerId, String authHashKey, Token_Model tokenToUpdate) {
+    public ProcessingResult<String> replaceById(String requestMakerId, String authHashKey, Token_Model tokenToUpdate) {
         try {
-            UniversalResult_DTO<String> securityResult = VerifyAccess.withPermission(requestMakerId, authHashKey, Permissions_Model.WRITE,
-                servicesRepository
-            );
-            if (!securityResult.getSuccess()) return UniversalResult_DTO.error(securityResult.getLog());
+            ProcessingResult<Service_Model> serviceResult = servicesRepository.fetchById(requestMakerId);
+            ProcessingResult<String> securityResult = 
+            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.WRITE, dataBaseName, collectionName);
+            if (!securityResult.getSuccess())
+                return ProcessingResult.error(securityResult.getLog());
 
-            if (!tokensRepository.exist(tokenToUpdate.getTokenId()))
-                return UniversalResult_DTO.error("[EXCEPTION] Requested token to update is not found.");
-
-            tokensRepository.update(tokenToUpdate);
-            return UniversalResult_DTO.success("[INFO] Token updated successfully.");
-
+            return tokensRepository.replaceById(tokenToUpdate);
         }
         catch (Exception e) {
-            return UniversalResult_DTO.error("[EXCEPTION] Exception while updating token [" + e + "].");
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while replacing token by id", e);
         }
     }
-    */
 
     // DELETE
     public ProcessingResult<String> removeById(String requestMakerId, String authHashKey, String id) {

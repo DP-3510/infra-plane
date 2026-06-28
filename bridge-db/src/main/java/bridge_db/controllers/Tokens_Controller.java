@@ -3,6 +3,9 @@ package bridge_db.controllers;
 // spring
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -16,7 +19,7 @@ import bridge_db.models.token.Token_Model;
 import bridge_db.services.Tokens_Service;
 
 @RestController
-@RequestMapping(EndPoints_Configurations.ROOT_ENDPOINT + EndPoints_Configurations.TOKENS_ROOT_ENDPOINT)
+@RequestMapping(EndPoints_Configurations.ROOT_END_POINT + EndPoints_Configurations.TOKENS_ROOT_ENDPOINT)
 public class Tokens_Controller {
     // VARIABLES
     private final Tokens_Service tokensService;
@@ -27,7 +30,7 @@ public class Tokens_Controller {
     }
     
     // READ
-    @GetMapping(EndPoints_Configurations.TOKENS_ENDPOINT_EXIST)
+    @GetMapping(EndPoints_Configurations.TOKENS_EXIST_BY_ID_END_POINT)
     public ProcessingResult<Boolean> checkExistanceById(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestHeader("Token-Id") String tokenId
@@ -35,7 +38,7 @@ public class Tokens_Controller {
         return tokensService.checkExistanceById(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), Parse_Tools.toSha256(tokenId).getData());
     }
 
-    @GetMapping(EndPoints_Configurations.TOKENS_ENDPOINT_GET_BY_ID)
+    @GetMapping(EndPoints_Configurations.TOKENS_FETCH_BY_ID_END_POINT)
     public ProcessingResult<Token_Model> fetchById(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestHeader("Token-Id") String tokenId
@@ -44,26 +47,24 @@ public class Tokens_Controller {
     }
     
     // WRITE
-    /* 
-    @PostMapping(EndPoints_Configurations.TOKENS_ENDPOINT_CREATE)
-    public UniversalResult_DTO<String> save(@RequestHeader("Request-Maker-Id") String requestMakerId,
+    @PostMapping(EndPoints_Configurations.TOKENS_PLACE_END_POINT)
+    public ProcessingResult<String> save(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestBody Token_Model newToken
     ) {
-        return tokensService.createToken(requestMakerId, Parse_Tools.toSha256(authClearKey), newToken); 
+        return tokensService.place(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), newToken); 
     }
 
-    @PutMapping(EndPoints_Configurations.TOKENS_ENDPOINT_UPDATE)
-    public UniversalResult_DTO<String> update(@RequestHeader("Request-Maker-Id") String requestMakerId,
+    @PutMapping(EndPoints_Configurations.TOKENS_REPLACE_BY_ID_END_POINT)
+    public ProcessingResult<String> update(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestBody Token_Model tokenToUpdate
     ) {
-        return tokensService.updateToken(requestMakerId, Parse_Tools.toSha256(authClearKey), tokenToUpdate);
+        return tokensService.replaceById(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), tokenToUpdate);
     }
-    */
-
+    
     // DELETE
-    @DeleteMapping(EndPoints_Configurations.TOKENS_ENDPOINT_DELETE_BY_ID)
+    @DeleteMapping(EndPoints_Configurations.TOKENS_REMOVE_BY_ID_END_POINT)
     public ProcessingResult<String> removeById(@RequestHeader("Request-Maker-Id") String requestMakerId, 
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestHeader("Token-Id") String tokenId
@@ -72,7 +73,7 @@ public class Tokens_Controller {
     }
 
     // OTHER
-    @GetMapping(EndPoints_Configurations.TOKENS_ENDPOINT_APPROVE_ACCESS_TO_END_POINT)
+    @GetMapping(EndPoints_Configurations.TOKENS_APPROVE_ACCESS_TO_END_POINT_END_POINT)
     public ProcessingResult<Boolean> approveAccessToEndPoint(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestHeader("Token-Owner") String tokenOwner,

@@ -21,7 +21,7 @@ import bridge_db.additional_modules.configs.EndPoints_Configurations;
 import bridge_db.services.Universal_Service;
 
 @RestController
-@RequestMapping(EndPoints_Configurations.ROOT_ENDPOINT + EndPoints_Configurations.UNIVERSAL_ROOT_ENDPOINT)
+@RequestMapping(EndPoints_Configurations.ROOT_END_POINT + EndPoints_Configurations.UNIVERSAL_ROOT_ENDPOINT)
 public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
     // VARIABLES
     private final Universal_Service universalService;
@@ -31,7 +31,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
     }
 
     // READ
-    @GetMapping(EndPoints_Configurations.UNIVERSAL_ENDPOINT_EXIST)
+    @GetMapping(EndPoints_Configurations.UNIVERSAL_EXIST_BY_ID_END_POINT)
     public ProcessingResult<Boolean> chekExistanceById(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("dataBaseName") String dataBaseName,
@@ -41,7 +41,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         return universalService.chekExistanceById(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), dataBaseName, collectionName, id);
     }
 
-    @GetMapping(EndPoints_Configurations.UNIVERSAL_ENDPOINT_GET_BY_ID)
+    @GetMapping(EndPoints_Configurations.UNIVERSAL_FETCH_BY_ID_END_POINT)
     public ProcessingResult<Document> fetchById(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("dataBaseName") String dataBaseName,
@@ -51,7 +51,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         return universalService.fetchById(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), dataBaseName, collectionName, id);
     }
 
-    @GetMapping(EndPoints_Configurations.UNIVERSAL_ENDPOINT_GET_ALL)
+    @GetMapping(EndPoints_Configurations.UNIVERSAL_FETCH_ALL_END_POINT)
     public ProcessingResult<List<Document>> fetchAll(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("dataBaseName") String dataBaseName,
@@ -61,7 +61,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
     }
 
     // WRITE
-    @PostMapping(EndPoints_Configurations.UNIVERSAL_ENDPOINT_ADD_DATA)
+    @PostMapping(EndPoints_Configurations.UNIVERSAL_PLACE_END_POINT)
     public ProcessingResult<String> place(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("dataBaseName") String dataBaseName,
@@ -71,7 +71,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         return universalService.place(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), dataBaseName, collectionName, body);
     }
 
-    @PutMapping(EndPoints_Configurations.UNIVERSAL_ENDPOINT_UPDATE_DATA)
+    @PutMapping(EndPoints_Configurations.UNIVERSAL_REPLACE_BY_ID_END_POINT)
     public ProcessingResult<String> updateData(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("dataBaseName") String dataBaseName,
@@ -80,8 +80,9 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
     ) {
         return universalService.replaceById(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), dataBaseName, collectionName, body);
     }
+    
     // DELETE
-    @DeleteMapping(EndPoints_Configurations.UNIVERSAL_ENDPOINT_DELETE_BY_ID)
+    @DeleteMapping(EndPoints_Configurations.UNIVERSAL_REMOVE_BY_ID_END_POINT)
     public ProcessingResult<String> deleteDataById(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("dataBaseName") String dataBaseName,

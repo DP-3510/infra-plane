@@ -14,9 +14,9 @@ public interface Universal_RepositoryInt {
     public ProcessingResult<List<Document>> fetchAll(String dataBase, String collection);
 
     // WRITE
-    public ProcessingResult place(String dataBase, String collection, Document body);
-    public ProcessingResult replaceById(String dataBase, String collection, Document body);
+    public ProcessingResult<String> place(String dataBase, String collection, Document body);
+    public ProcessingResult<String> replaceById(String dataBase, String collection, Document body);
 
     // DELETE
-    public ProcessingResult removeById(String dataBase, String collection, String id);
+    public ProcessingResult<String> removeById(String dataBase, String collection, String id);
 }

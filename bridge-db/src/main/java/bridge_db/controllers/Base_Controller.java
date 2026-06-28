@@ -11,7 +11,7 @@ import bridge_db.services.Base_Service;
 
 
 @RestController
-@RequestMapping(EndPoints_Configurations.ROOT_ENDPOINT)
+@RequestMapping(EndPoints_Configurations.ROOT_END_POINT)
 public class Base_Controller {
     private Base_Service baseService;
 

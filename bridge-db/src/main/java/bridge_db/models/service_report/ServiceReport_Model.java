@@ -10,7 +10,7 @@ import core.tools.debugging.ProcessingResult.LogStatus;
 
 public class ServiceReport_Model {
     // VARIABLES
-    private String serviceReportId;
+    private String _id;
     private boolean isActive;
 
     private List<String> owners;
@@ -19,8 +19,8 @@ public class ServiceReport_Model {
     //CONSTRUCTORS
     public ServiceReport_Model() {}
 
-    public ServiceReport_Model(String serviceReportId, boolean isActive, List<String> owners, Map<String, Object> content) {
-        this.serviceReportId = serviceReportId;
+    public ServiceReport_Model(String _id, boolean isActive, List<String> owners, Map<String, Object> content) {
+        this._id = _id;
         this.isActive = isActive;
         
         this.owners = owners;
@@ -28,8 +28,8 @@ public class ServiceReport_Model {
     }
 
     // SERVICE REPORT ID
-    public String getServiceReportId() { return this.serviceReportId; }
-    public void setServiceReportId(String serviceReportId) { this.serviceReportId = serviceReportId; }
+    public String getId() { return this._id; }
+    public void setId(String _id) { this._id = _id; }
 
     // ACTIVE
     public boolean getIsActive() { return this.isActive; }
@@ -45,13 +45,13 @@ public class ServiceReport_Model {
 
     // OTHER
     public ProcessingResult<Boolean> validate() {
-        if (serviceReportId == null)
-            return ProcessingResult.error(LogStatus.WARNING, "Variable [serviceReportId] is null.", false); 
+        if (_id == null)
+            return ProcessingResult.error(LogStatus.WARNING, "Variable [_id] is null.", false); 
         if (owners == null)
             return ProcessingResult.error(LogStatus.WARNING, "Variable [owners] is null.", false); 
         if (content == null)
             return ProcessingResult.error(LogStatus.WARNING, "Variable [content] is null.", false); 
         else
-            return ProcessingResult.success(LogStatus.INFO, "Service report [" + serviceReportId + "] is valid.", true);
+            return ProcessingResult.success(LogStatus.INFO, "Service report [" + _id + "] is valid.", true);
     }
 }
