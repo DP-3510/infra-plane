@@ -49,7 +49,7 @@ public class AdditionalSecrets_Loader {
                 return;
             }
 
-            JsonNode root = Main_Tools.OBJECT_MAPPER.readTree(response.body());
+            JsonNode root = Main_Tool.OBJECT_MAPPER.readTree(response.body());
             dataNode = root.at("/data/data");
 
             if (dataNode.isMissingNode()) {
@@ -71,9 +71,9 @@ public class AdditionalSecrets_Loader {
     }
 
     private static void setSecrets() {
-        MongoDB_Secrets.setMONGO_DB_AUTH_DATA_BASE(Parse_Tools.toCharArray("MONGO_DB_AUTH_DATA_BASE", requireText(dataNode, "MONGO_DB_AUTH_DATA_BASE")).getData());
-        MongoDB_Secrets.setMONGO_DB_AUTH_USER(Parse_Tools.toCharArray("MONGO_DB_AUTH_USER", requireText(dataNode, "MONGO_DB_AUTH_USER")).getData());
-        MongoDB_Secrets.setMONGO_DB_AUTH_PWD(Parse_Tools.toCharArray("MONGO_DB_AUTH_PWD", requireText(dataNode, "MONGO_DB_AUTH_PWD")).getData());           
+        MongoDB_Secrets.setMONGO_DB_AUTH_DATA_BASE(Parse_Tool.toCharArray("MONGO_DB_AUTH_DATA_BASE", requireText(dataNode, "MONGO_DB_AUTH_DATA_BASE")).getData());
+        MongoDB_Secrets.setMONGO_DB_AUTH_USER(Parse_Tool.toCharArray("MONGO_DB_AUTH_USER", requireText(dataNode, "MONGO_DB_AUTH_USER")).getData());
+        MongoDB_Secrets.setMONGO_DB_AUTH_PWD(Parse_Tool.toCharArray("MONGO_DB_AUTH_PWD", requireText(dataNode, "MONGO_DB_AUTH_PWD")).getData());           
     }
 
     private static void validate() {

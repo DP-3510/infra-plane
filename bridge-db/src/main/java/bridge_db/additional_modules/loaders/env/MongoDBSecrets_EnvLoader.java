@@ -4,7 +4,7 @@ package bridge_db.additional_modules.loaders.env;
 // core
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
-import core.tools.Parse_Tools;
+import core.tools.Parse_Tool;
 import core.configs.Vault_Configurations;
 // own
 import bridge_db.additional_modules.configs.MongoDB_Confgurations;
@@ -12,10 +12,10 @@ import bridge_db.additional_modules.secrets.MongoDB_Secrets;
 
 public class MongoDBSecrets_EnvLoader {
     private static void tryToLoad() {
-        ProcessingResult<char[]> mongoDBAuthDataBaseResult = Parse_Tools.toCharArray("MONGO_DB_AUTH_DATA_BASE", System.getenv("MONGO_DB_AUTH_DATA_BASE"));
+        ProcessingResult<char[]> mongoDBAuthDataBaseResult = Parse_Tool.toCharArray("MONGO_DB_AUTH_DATA_BASE", System.getenv("MONGO_DB_AUTH_DATA_BASE"));
         
-        ProcessingResult<char[]> mongoDBAuthUserResult = Parse_Tools.toCharArray("MONGO_DB_AUTH_USER", System.getenv("MONGO_DB_AUTH_USER"));
-        ProcessingResult<char[]> mongoDBAuthPwdResult = Parse_Tools.toCharArray("MONGO_DB_AUTH_PWD", System.getenv("MONGO_DB_AUTH_PWD"));
+        ProcessingResult<char[]> mongoDBAuthUserResult = Parse_Tool.toCharArray("MONGO_DB_AUTH_USER", System.getenv("MONGO_DB_AUTH_USER"));
+        ProcessingResult<char[]> mongoDBAuthPwdResult = Parse_Tool.toCharArray("MONGO_DB_AUTH_PWD", System.getenv("MONGO_DB_AUTH_PWD"));
 
         if (mongoDBAuthDataBaseResult.getSuccess())
             MongoDB_Secrets.setMONGO_DB_AUTH_DATA_BASE(mongoDBAuthDataBaseResult.getData());

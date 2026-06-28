@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 // core
 import core.tools.debugging.ProcessingResult;
-import core.tools.Parse_Tools;
+import core.tools.Parse_Tool;
 // own
 import bridge_db.additional_modules.configs.EndPoints_Configurations;
 import bridge_db.models.service_report.ServiceReport_Model;
@@ -36,7 +36,7 @@ public class ServiceReports_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
     ) {
-        return serviceReportsService.checkExistanceById(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), id);
+        return serviceReportsService.checkExistanceById(requestMakerId, Parse_Tool.toSha256(authClearKey).getData(), id);
     }
     
     @GetMapping(EndPoints_Configurations.SERVICE_REPORTS_FETCH_BY_ID_END_POINT)
@@ -44,7 +44,7 @@ public class ServiceReports_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
     ) {
-        return serviceReportsService.fetchById(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), id);
+        return serviceReportsService.fetchById(requestMakerId, Parse_Tool.toSha256(authClearKey).getData(), id);
     }
 
     // WRITE
@@ -53,7 +53,7 @@ public class ServiceReports_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestBody ServiceReport_Model serviceReportToPlace
     ) {
-        return serviceReportsService.place(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), serviceReportToPlace);
+        return serviceReportsService.place(requestMakerId, Parse_Tool.toSha256(authClearKey).getData(), serviceReportToPlace);
     }
     
     @PutMapping(EndPoints_Configurations.SERVICE_REPORTS_REPLACE_BY_ID_END_POINT)
@@ -61,7 +61,7 @@ public class ServiceReports_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestBody ServiceReport_Model serviceReportToReplace
     ) {
-        return serviceReportsService.replaceById(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), serviceReportToReplace);
+        return serviceReportsService.replaceById(requestMakerId, Parse_Tool.toSha256(authClearKey).getData(), serviceReportToReplace);
     }
     
     // DELETE
@@ -70,7 +70,7 @@ public class ServiceReports_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
     ) {
-        return serviceReportsService.removeById(requestMakerId, Parse_Tools.toSha256(authClearKey).getData(), id);
+        return serviceReportsService.removeById(requestMakerId, Parse_Tool.toSha256(authClearKey).getData(), id);
     }
     
     // OTHER
@@ -85,8 +85,9 @@ public class ServiceReports_Controller {
     @PutMapping(EndPoints_Configurations.SERVICE_REPORTS_REPLACE_CONTENT_BY_ID_END_POINT)
     public ProcessingResult replaceOwnedContentById(@RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
+        @RequestParam("id") String id,
         @RequestBody Map<String, Object> content
     ) {
-        return serviceReportsService.replaceContentOfOwnedById(requestMakerId, authClearKey, requestMakerId, content);
+        return serviceReportsService.replaceContentOfOwnedById(requestMakerId, authClearKey, id, content);
     }
 }
