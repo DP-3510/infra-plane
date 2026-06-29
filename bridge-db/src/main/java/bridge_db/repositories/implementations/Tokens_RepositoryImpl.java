@@ -92,8 +92,6 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
             if (tokenDocuments == null || tokenDocuments.isEmpty())
                 return ProcessingResult.error(LogStatus.WARNING, "There is no tokens yet.");
 
-            System.out.println("tokenDocuments to string: " + tokenDocuments.toString());
-            System.out.println("tokenDocuments size: " + tokenDocuments.size());
             List<Token_Model> tokens = new ArrayList<>();
 
             for (int i = 0; i < tokenDocuments.size(); i++) {
@@ -105,38 +103,25 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
                 token.setOwners(tokenDocument.getList("owners", String.class));
             
                 Map<String, AllowedEndPoints_Model> allowedServicesMap = new HashMap();
-                System.out.println("debugging point 1");
                 Document allowedServicesDocument = tokenDocument.get("allowedServices", Document.class);
 
                 if (allowedServicesDocument != null) {
-                    System.out.println("debugging point 2");
                     List<String> allowedServiceKeys = new ArrayList<>(allowedServicesDocument.keySet());
-                    System.out.println("debugging point 3");
-                    System.out.println(allowedServiceKeys.toString());
 
                     if (allowedServiceKeys != null && allowedServiceKeys.size() != 0) {
-                        System.out.println("debugging point 4");
                         for (int j = 0; j < allowedServiceKeys.size(); j++) {
-                            System.out.println("debugging point 5");
                             AllowedEndPoints_Model allowedEndPoints = new AllowedEndPoints_Model();
-                            System.out.println("debugging point 6");
                             Document allowedServiceInner = allowedServicesDocument.get(allowedServiceKeys.get(j), Document.class);
-                            System.out.println("debugging point 7");
+                            
                             allowedEndPoints.setAllowedEndPoints(allowedServiceInner.getList("allowedEndPoints", String.class));
-                            System.out.println("debugging point 8");
                             allowedServicesMap.put(allowedServiceKeys.get(j), allowedEndPoints);
-                            System.out.println("debugging point 8");
                         }
                     }
                 }
-                System.out.println("debugging point 9");
                 token.setAllowedServices(allowedServicesMap);
-                System.out.println("debugging point 10");
                 tokens.add(token);
-                System.out.println("debugging point 11");
             }
 
-            System.out.println("debugging point 12");
             return ProcessingResult.success(LogStatus.INFO, "All tokens fetched successfully.", tokens);
         }
         catch (Exception e) {
