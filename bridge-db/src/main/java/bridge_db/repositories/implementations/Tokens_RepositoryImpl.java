@@ -92,6 +92,8 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
             if (tokenDocuments == null || tokenDocuments.isEmpty())
                 return ProcessingResult.error(LogStatus.WARNING, "There is no tokens yet.");
 
+            System.out.println("tokenDocuments to string: " + tokenDocuments.toString());
+            System.out.println("tokenDocuments size: " + tokenDocuments.size());
             List<Token_Model> tokens = new ArrayList<>();
 
             for (int i = 0; i < tokenDocuments.size(); i++) {
@@ -131,8 +133,10 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
                 token.setAllowedServices(allowedServicesMap);
                 System.out.println("debugging point 10");
                 tokens.add(token);
+                System.out.println("debugging point 11");
             }
 
+            System.out.println("debugging point 12");
             return ProcessingResult.success(LogStatus.INFO, "All tokens fetched successfully.", tokens);
         }
         catch (Exception e) {
