@@ -103,12 +103,15 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
                 token.setOwners(tokenDocument.getList("owners", String.class));
             
                 Map<String, AllowedEndPoints_Model> allowedServicesMap = new HashMap();
+                System.out.println("debugging point 1");
                 Document allowedServicesDocument = tokenDocument.get("allowedServices", Document.class);
 
                 if (allowedServicesDocument != null) {
+                    System.out.println("debugging point 2");
                     List<String> allowedServiceKeys = new ArrayList<>(allowedServicesDocument.keySet());
-                    
+                    System.out.println("debugging point 3");
                     if (allowedServiceKeys != null && allowedServiceKeys.size() != 0) {
+                        System.out.println("debugging point 4");
                         for (int j = 0; j < allowedServiceKeys.size(); j++) {
                             AllowedEndPoints_Model allowedEndPoints = new AllowedEndPoints_Model();
                             Document allowedServiceInner = allowedServicesDocument.get(allowedServiceKeys.get(j), Document.class);
