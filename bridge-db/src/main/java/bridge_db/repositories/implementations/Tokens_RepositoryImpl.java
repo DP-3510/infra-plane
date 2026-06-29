@@ -110,18 +110,26 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
                     System.out.println("debugging point 2");
                     List<String> allowedServiceKeys = new ArrayList<>(allowedServicesDocument.keySet());
                     System.out.println("debugging point 3");
+                    System.out.println(allowedServiceKeys.toString());
+
                     if (allowedServiceKeys != null && allowedServiceKeys.size() != 0) {
                         System.out.println("debugging point 4");
                         for (int j = 0; j < allowedServiceKeys.size(); j++) {
+                            System.out.println("debugging point 5");
                             AllowedEndPoints_Model allowedEndPoints = new AllowedEndPoints_Model();
+                            System.out.println("debugging point 6");
                             Document allowedServiceInner = allowedServicesDocument.get(allowedServiceKeys.get(j), Document.class);
-    
+                            System.out.println("debugging point 7");
                             allowedEndPoints.setAllowedEndPoints(allowedServiceInner.getList("allowedEndPoints", String.class));
+                            System.out.println("debugging point 8");
                             allowedServicesMap.put(allowedServiceKeys.get(j), allowedEndPoints);
+                            System.out.println("debugging point 8");
                         }
                     }
-                }                                
+                }
+                System.out.println("debugging point 9");
                 token.setAllowedServices(allowedServicesMap);
+                System.out.println("debugging point 10");
                 tokens.add(token);
             }
 
