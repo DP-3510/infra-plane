@@ -29,7 +29,6 @@ public class Main {
             coreStarter.start();
             additionalAppStarter.tryToStart();
             
-            new Thread(Terminal::start).start();
             springBootStart(args);
             
             MongoDB_Secrets.clear();
@@ -37,6 +36,7 @@ public class Main {
             Vault_Secrets.clearNTW_VAULT_SECRETS();
             AdditionalVault_Secrets.clear();
 
+            new Thread(Terminal::start).start();
         } catch (Exception e) {
             ProcessingResult.error(LogStatus.EXCEPTION, "Failed to start up [" + Main_Configurations.APP_NAME + "]", e);
             System.exit(1);
