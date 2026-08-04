@@ -25,8 +25,10 @@ public class Main {
             coreStarter.processing();
             l2AppStarterImpl.processing();
             
-            springBootStart(args);            
+            springBootStart(args);        
             clearSecrets();
+
+            ModuleManager.initTerminal();
 
         } catch (Exception e) {
             ProcessingResult.error(LogStatus.EXCEPTION, "Failed to start up [" + ModuleManager.getMainConfigurations().APP_NAME + "]", e);
@@ -39,7 +41,11 @@ public class Main {
         System.setProperty("logging.level.root", "WARN");
         System.setProperty("logging.level.org.springframework", "WARN");
 
+        System.out.println("Starts spring boot");
+
         SpringApplication app = new SpringApplication(Main.class);
+        System.out.println("Spring boot started");
+
         app.setBannerMode(Banner.Mode.OFF);
         app.setLogStartupInfo(false);
         app.run(args);

@@ -32,6 +32,8 @@ public class MongoDBSetter {
 
     @Bean
     public MongoClient mongoClient() {
+        
+        
         if (!MongoDBConfgurations.WERE_LOADED) {
             ProcessingResult.error(LogStatus.ERROR, "Can`t start connection with mongo-db cause the mongo-db configurations weren`t loaded yet.");
             return null;
