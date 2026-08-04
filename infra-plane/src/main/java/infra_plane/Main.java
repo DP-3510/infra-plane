@@ -29,6 +29,7 @@ public class Main {
             clearSecrets();
 
             ModuleManager.initTerminal();
+            ModuleManager.getTerminal().start();
 
         } catch (Exception e) {
             ProcessingResult.error(LogStatus.EXCEPTION, "Failed to start up [" + ModuleManager.getMainConfigurations().APP_NAME + "]", e);
