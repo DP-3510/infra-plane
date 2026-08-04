@@ -14,7 +14,7 @@ import core.secrets.SecretManager;
 // own
 import infra_plane.additional_modules.L2AppStarterImpl;
 
-@ComponentScan(basePackages = {"bridge_db", "core"})
+@ComponentScan(basePackages = {"infra-plane", "core"})
 @SpringBootApplication
 public class Main {
     public static void main(String[] args) throws Exception {
