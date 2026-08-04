@@ -28,7 +28,7 @@ public class Main {
             springBootStart(args);        
             clearSecrets();
 
-            //ModuleManager.initTerminal();
+            ModuleManager.initTerminal();
 
         } catch (Exception e) {
             ProcessingResult.error(LogStatus.EXCEPTION, "Failed to start up [" + ModuleManager.getMainConfigurations().APP_NAME + "]", e);
@@ -38,18 +38,16 @@ public class Main {
 
     private static void springBootStart(String[] args) {
         // Disabled SpringBoot logs
-        //System.setProperty("logging.level.root", "WARN");
-        //System.setProperty("logging.level.org.springframework", "WARN");
+        System.setProperty("logging.level.root", "WARN");
+        System.setProperty("logging.level.org.springframework", "WARN");
 
-        System.out.println("Starts spring boot");
-
+        
         SpringApplication app = new SpringApplication(Main.class);
         
 
-        //app.setBannerMode(Banner.Mode.OFF);
-        //app.setLogStartupInfo(false);
+        app.setBannerMode(Banner.Mode.OFF);
+        app.setLogStartupInfo(false);
         app.run(args);
-        System.out.println("Spring boot started");
     }
 
     private static void clearSecrets() {

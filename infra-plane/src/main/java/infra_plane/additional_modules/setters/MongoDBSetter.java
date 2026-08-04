@@ -32,8 +32,7 @@ public class MongoDBSetter {
 
     @Bean
     public MongoClient mongoClient() {
-        System.out.println("Setting mongo client.");
-
+        
         if (!MongoDBConfgurations.WERE_LOADED) {
             ProcessingResult.error(LogStatus.ERROR, "Can`t start connection with mongo-db cause the mongo-db configurations weren`t loaded yet.");
             return null;
@@ -63,13 +62,11 @@ public class MongoDBSetter {
             ));
         }
 
-        System.out.println("Mongo client was set.");
         return MongoClients.create(builder.build());
     }
 
     private SSLContext buildMongoSSLContext() {
-        System.out.println("Builds mongo ssl context");
-
+        
         try {
             KeyStore trustStore = KeyStore.getInstance(ModuleManager.getNetworkConfigurations().TRUST_STORE_TYPE);
             try (FileInputStream fis = new FileInputStream(ModuleManager.getNetworkConfigurations().TRUST_STORE_PATH)) {
