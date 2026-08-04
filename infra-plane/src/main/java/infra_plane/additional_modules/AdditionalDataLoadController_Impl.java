@@ -13,8 +13,8 @@ public class AdditionalDataLoadController_Impl implements LxDataLoadControllerIn
     
     @Override
     public void loadEnvData() {
-        MongoDBConfigurations_EnvLoader.processing();
-
+        MongoDBConfigurations_EnvLoader mongoDBConfigurations_EnvLoader = new MongoDBConfigurations_EnvLoader();
+        mongoDBConfigurations_EnvLoader.processing();
     }
     @Override
     public void loadRemoteData() {
@@ -27,7 +27,10 @@ public class AdditionalDataLoadController_Impl implements LxDataLoadControllerIn
     }
     @Override
     public void loadRemoteSecrets() {
-        AdditionalVautlSecrets_EnvLoader.processing();
-        AdditionalSecrets_Loader.processing();
+        AdditionalVautlSecrets_EnvLoader additionalVautlSecrets_EnvLoader = new AdditionalVautlSecrets_EnvLoader(); 
+        additionalVautlSecrets_EnvLoader.processing();
+
+        AdditionalSecrets_Loader additionalSecrets_Loader = new AdditionalSecrets_Loader();
+        additionalSecrets_Loader.processing();
     }
 }

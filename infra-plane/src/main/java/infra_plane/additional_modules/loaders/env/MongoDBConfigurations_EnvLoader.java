@@ -9,7 +9,8 @@ import core.tools.Parse;
 import infra_plane.additional_modules.configs.MongoDBConfgurations;
 
 public class MongoDBConfigurations_EnvLoader {
-    private static void tryToLoad() {
+    
+    private void tryToLoad() {
         ProcessingResult<Boolean> mongoDBUseResult = Parse.toBoolean("MONGO_DB_USE", System.getenv("MONGO_DB_USE"));
         if (mongoDBUseResult.getSuccess()) {
             MongoDBConfgurations.MONGO_DB_USE = mongoDBUseResult.getData();
@@ -51,7 +52,7 @@ public class MongoDBConfigurations_EnvLoader {
         }
     }
 
-    private static void validate() {
+    private void validate() {
         boolean result = true;
 
         if (MongoDBConfgurations.MONGO_DB_USE == null) {
@@ -92,7 +93,7 @@ public class MongoDBConfigurations_EnvLoader {
         MongoDBConfgurations.WERE_LOADED = result;
     }
 
-    public static void processing() {
+    public void processing() {
         try {
             tryToLoad();
             validate();

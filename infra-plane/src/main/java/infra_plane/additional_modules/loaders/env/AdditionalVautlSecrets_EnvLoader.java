@@ -9,7 +9,7 @@ import core.secrets.SecretManager;
 // own
 
 public class AdditionalVautlSecrets_EnvLoader {
-    private static void tryToLoad() {
+    private void tryToLoad() {
         ProcessingResult<char[]> additionalVaultSecretPathResult = 
         Parse.toCharArray("ADDITIONAL_VAULT_SECRET_PATH", System.getenv("ADDITIONAL_VAULT_SECRET_PATH"));
         
@@ -24,7 +24,7 @@ public class AdditionalVautlSecrets_EnvLoader {
             secretManager.put("ADDITIONAL_VAULT_SECRET_TOKEN", additionalVaultSecretTokenResult.getData());
     }
 
-    public static void processing() {
+    public void processing() {
         if (ModuleManager.getVaultConfigurations().VAULT_USE)
             tryToLoad();
     }

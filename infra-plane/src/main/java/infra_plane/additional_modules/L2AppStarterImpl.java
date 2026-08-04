@@ -4,6 +4,8 @@ package infra_plane.additional_modules;
 // core
 import core.interfaces.LxAppStarterInt;
 // own
+import core.tools.debugging.ProcessingResult;
+import core.tools.debugging.ProcessingResult.LogStatus;
 
 public class L2AppStarterImpl implements LxAppStarterInt {
     
@@ -13,5 +15,8 @@ public class L2AppStarterImpl implements LxAppStarterInt {
         additionalLoader.loadEnvData();
         additionalLoader.loadEnvSecrets();
         additionalLoader.loadRemoteSecrets();
+
+        ProcessingResult.success(LogStatus.WARNING, "L2 LAYER LOGS ENDS HERE.");
+
     }
 }

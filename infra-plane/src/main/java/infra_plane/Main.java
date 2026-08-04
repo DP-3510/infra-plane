@@ -25,8 +25,7 @@ public class Main {
             coreStarter.processing();
             l2AppStarterImpl.processing();
             
-            springBootStart(args);
-            
+            springBootStart(args);            
             clearSecrets();
 
         } catch (Exception e) {
