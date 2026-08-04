@@ -28,7 +28,7 @@ public class Main {
             springBootStart(args);        
             clearSecrets();
 
-            ModuleManager.initTerminal();
+            //ModuleManager.initTerminal();
 
         } catch (Exception e) {
             ProcessingResult.error(LogStatus.EXCEPTION, "Failed to start up [" + ModuleManager.getMainConfigurations().APP_NAME + "]", e);
