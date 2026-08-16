@@ -6,7 +6,7 @@ package infra_plane.additional_modules.configs;
 
 public class EndPointConfigurations {
     // END POINTS
-    public static final String ROOT_END_POINT = "/bridge-db";
+    public static final String ROOT_END_POINT = "/infra-plane";
 
         // SERVICES
     public static final String SERVICES_ROOT_END_POINT = "/services";
