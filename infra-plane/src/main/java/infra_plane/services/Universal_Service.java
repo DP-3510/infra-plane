@@ -8,90 +8,105 @@ import org.bson.Document;
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
 // own
-import infra_plane.additional_modules.configs.MongoDBConfgurations;
-import infra_plane.repositories.implementations.Services_RepositoryImpl;
 import infra_plane.repositories.implementations.Universal_RepositoryImpl;
-import infra_plane.security.VerifyAccess;
+import infra_plane.security.SecurityController;
 import infra_plane.models.service.*;
 
 @Service
 public class Universal_Service {
     // VARIABLES
-    private final Services_RepositoryImpl servicesRepository;
     private final Universal_RepositoryImpl universalRepository;
     
     // CONSTRUCTORS
-    public Universal_Service(Universal_RepositoryImpl universalRepository, Services_RepositoryImpl servicesRepository) {
+    public Universal_Service(
+        Universal_RepositoryImpl universalRepository
+    ) {
         this.universalRepository = universalRepository;
-        this.servicesRepository = servicesRepository;    
-    }
-
-    // OTHER
-    private ProcessingResult<Boolean> validateInfrastructureDbAccess(String dataBaseName) {
-        if (dataBaseName != null && dataBaseName.equals(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME))
-            return ProcessingResult.error(LogStatus.WARNING, "Permission denied to data base [" + MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME + "].", false);
-        
-        return ProcessingResult.error(LogStatus.INFO, "Pemission granted.", true);
     }
 
     // READ
-    public ProcessingResult<Boolean> chekExistanceById(String requestMakerId, String authHashKey, 
-        String dataBaseName, String collectionName, String id
+    public ProcessingResult<Boolean> chekExistanceById(
+        String requestMakerId,
+        String authHashKey,
+        String dataBaseName,
+        String collectionName,
+        String id
     ) {
         try {
-            ProcessingResult<Service_Model> serviceResult = servicesRepository.fetchById(requestMakerId);
-            ProcessingResult<String> securityResult = 
-            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
-            if (!securityResult.getSuccess()) 
-                return ProcessingResult.error(securityResult.getLog()); 
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
+                return universalRepository.checkExistanceById(dataBaseName, collectionName, id);
             
-            ProcessingResult<Boolean> permissionResult = validateInfrastructureDbAccess(dataBaseName);
-            if (!permissionResult.getData())
-                return ProcessingResult.error(permissionResult.getLogStatus(), permissionResult.getLog());
-
-            return universalRepository.checkExistanceById(dataBaseName, collectionName, id);
+            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
         } 
         catch(Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while checking data existance by id", e);
         } 
     }   
-    
-    public ProcessingResult<Document> fetchById(String requestMakerId, String authHashKey,
-        String dataBaseName, String collectionName, String id
+    public ProcessingResult<List<Boolean>> checkExistanceManyById(
+        String requestMakerId, 
+        String authHashKey,
+        String dataBaseName,
+        String collectionName,
+        List<String> ids
+    ) {
+        try {            
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
+                return null; //TODO
+
+            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while checking many data existance by id", e);
+        }
+    }
+
+    public ProcessingResult<Document> fetchById(
+        String requestMakerId, 
+        String authHashKey,
+        String dataBaseName, 
+        String collectionName, 
+        String id
     ) {
         try {
-            ProcessingResult<Service_Model> serviceResult = servicesRepository.fetchById(requestMakerId);
-            ProcessingResult<String> securityResult = 
-            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
-            if (!securityResult.getSuccess()) 
-                return ProcessingResult.error(securityResult.getLog()); 
-
-            ProcessingResult<Boolean> permissionResult = validateInfrastructureDbAccess(dataBaseName);
-            if (!permissionResult.getData())
-                return ProcessingResult.error(permissionResult.getLogStatus(), permissionResult.getLog());
-
-            return universalRepository.fetchById(dataBaseName, collectionName, id);
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))                
+                return universalRepository.fetchById(dataBaseName, collectionName, id);
+            
+            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
         }
         catch(Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching data by id", e);
         }
     }
 
-    public ProcessingResult<List<Document>> fetchAll(String requestMakerId, String authHashKey,
-        String dataBaseName, String collectionName
+    public ProcessingResult<List<Document>> fetchManyById(
+        String requestMakerId, 
+        String authHashKey,
+        String dataBaseName, 
+        String collectionName,
+        List<String> ids
     ) {
         try {
-            ProcessingResult<Service_Model> serviceResult = servicesRepository.fetchById(requestMakerId);
-            ProcessingResult<String> securityResult = 
-            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
-            if (!securityResult.getSuccess()) 
-                return ProcessingResult.error(securityResult.getLog());
-
-            ProcessingResult<Boolean> permissionResult = validateInfrastructureDbAccess(dataBaseName);
-            if (!permissionResult.getData())
-                return ProcessingResult.error(permissionResult.getLogStatus(), permissionResult.getLog());
-
-            return universalRepository.fetchAll(dataBaseName, collectionName);
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
+                return null; //TODO
+        
+            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching many data by id", e);
+        }
+    }
+    
+    public ProcessingResult<List<Document>> fetchAll(
+        String requestMakerId, 
+        String authHashKey,
+        String dataBaseName, 
+        String collectionName
+    ) {
+        try {
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
+                return universalRepository.fetchAll(dataBaseName, collectionName);
+        
+            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching all data", e);
@@ -99,67 +114,115 @@ public class Universal_Service {
     }
     
     // WRITE
-    public ProcessingResult<String> place(String requestMakerId, String authHashKey,
-        String dataBaseName, String collectionName, Document body
+    public ProcessingResult<String> place(
+        String requestMakerId, 
+        String authHashKey,
+        String dataBaseName, 
+        String collectionName, 
+        Document body
     ) {
         try {
-            ProcessingResult<Service_Model> serviceResult = servicesRepository.fetchById(requestMakerId);
-            ProcessingResult<String> securityResult = 
-            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.WRITE, dataBaseName, collectionName);
-            if (!securityResult.getSuccess()) 
-                return ProcessingResult.error(securityResult.getLog());
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
+                return universalRepository.place(dataBaseName, collectionName, body);
 
-            ProcessingResult<Boolean> permissionResult = validateInfrastructureDbAccess(dataBaseName);
-            if (!permissionResult.getData())
-                return ProcessingResult.error(permissionResult.getLogStatus(), permissionResult.getLog());
-
-            return universalRepository.place(dataBaseName, collectionName, body);
+            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
         }
         catch(Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while placing data", e);
         }
     }
 
-    public ProcessingResult<String> replaceById(String requestMakerId, String authHashKey,
-        String dataBaseName, String collectionName, Document body
+    public ProcessingResult<String> placeMany(
+        String requestMakerId, 
+        String authHashKey,
+        String dataBaseName, 
+        String collectionName, 
+        List<Document> bodies
     ) {
         try {
-            ProcessingResult<Service_Model> serviceResult = servicesRepository.fetchById(requestMakerId);
-            ProcessingResult<String> securityResult = 
-            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.WRITE, dataBaseName, collectionName);
-            if (!securityResult.getSuccess()) 
-                return ProcessingResult.error(securityResult.getLog());
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
+                return null; // TODO
 
-            ProcessingResult<Boolean> permissionResult = validateInfrastructureDbAccess(dataBaseName);
-            if (!permissionResult.getData())
-                return ProcessingResult.error(permissionResult.getLogStatus(), permissionResult.getLog());
+            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+        }
+        catch(Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while placing many data", e);
+        }
+    }
+    
 
-            return universalRepository.replaceById(dataBaseName, collectionName, body);
+    public ProcessingResult<String> replaceById(
+        String requestMakerId, 
+        String authHashKey,
+        String dataBaseName, 
+        String collectionName, 
+        Document body
+    ) {
+        try {
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
+                
+                return universalRepository.replaceById(dataBaseName, collectionName, body);
+            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
         }
         catch(Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while replacing data by id", e);
         }
     }
 
-    // DELETE
-    public ProcessingResult<String> removeById(String requestMakerId, String authHashKey,
-        String dataBaseName, String collectionName, String id
+    public ProcessingResult<String> replaceManyById(
+        String requestMakerId, 
+        String authHashKey,
+        String dataBaseName, 
+        String collectionName, 
+        List<Document> bodies
     ) {
         try {
-            ProcessingResult<Service_Model> serviceResult = servicesRepository.fetchById(requestMakerId);
-            ProcessingResult<String> securityResult = 
-            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.DELETE, dataBaseName, collectionName);
-            if (!securityResult.getSuccess()) 
-                return ProcessingResult.error(securityResult.getLog());
-            
-            ProcessingResult<Boolean> permissionResult = validateInfrastructureDbAccess(dataBaseName);
-            if (!permissionResult.getData())
-                return ProcessingResult.error(permissionResult.getLogStatus(), permissionResult.getLog());
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
+                return null; //TODO
+                
+            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+        }
+        catch(Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while replacing many data by id", e);
+        }
+    }
+    
 
-            return universalRepository.removeById(dataBaseName, collectionName, id);
+    // DELETE
+    public ProcessingResult<String> removeById(
+        String requestMakerId,
+        String authHashKey,
+        String dataBaseName,
+        String collectionName, 
+        String id
+    ) {
+        try {
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.DELETE))
+                return universalRepository.removeById(dataBaseName, collectionName, id);
+            
+            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
         }
         catch(Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while removing data by id", e);
         }
     }
+
+    public ProcessingResult<String> removeManyById(
+        String requestMakerId,
+        String authHashKey,
+        String dataBaseName,
+        String collectionName, 
+        List<String> id
+    ) {
+        try {
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.DELETE))
+                return null; //TODO
+
+            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+        }
+        catch(Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while removing data by id", e);
+        }
+    }
+
 }

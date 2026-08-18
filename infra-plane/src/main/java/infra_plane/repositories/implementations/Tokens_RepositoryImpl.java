@@ -10,6 +10,8 @@ import org.springframework.stereotype.Repository;
 import infra_plane.repositories.interfaces.Tokens_RepositoryInt;
 import com.mongodb.client.MongoCollection;
 import static com.mongodb.client.model.Filters.eq;
+
+import core.main.ModuleManager;
 // core
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
@@ -26,7 +28,9 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
 
     // CONSTRUCTORS
     public Tokens_RepositoryImpl(MongoDBSetter.MongoCollectionFactory factory) {
-        this.COLLECTION = factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.TOKENS_COLLECTION_NAME).getData();
+        ModuleManager.addAdditionalModules("tokens-repository", 
+        factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.TOKENS_COLLECTION_NAME).getData());
+        this.COLLECTION = (MongoCollection<Document>) ModuleManager.getAdditionalModules("tokens-repository");
     }
     
     // READ

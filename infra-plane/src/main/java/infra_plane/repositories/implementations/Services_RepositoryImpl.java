@@ -7,6 +7,8 @@ import com.mongodb.client.MongoCollection;
 import org.bson.Document;
 import org.springframework.stereotype.Repository;
 import static com.mongodb.client.model.Filters.eq;
+
+import core.main.ModuleManager;
 // core
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
@@ -26,7 +28,9 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
 
     // CONSTRUCTORS
     public Services_RepositoryImpl(MongoDBSetter.MongoCollectionFactory factory) {
-        this.COLLECTION = factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.SERVICES_COLLECTION_NAME).getData();
+        ModuleManager.addAdditionalModules("services-repository",
+        factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.SERVICES_COLLECTION_NAME).getData());
+        this.COLLECTION = (MongoCollection<Document>) ModuleManager.getAdditionalModules("services-repository");
     }
 
     // READ

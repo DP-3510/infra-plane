@@ -32,7 +32,8 @@ public class Tokens_Controller {
     
     // READ
     @GetMapping(EndPointConfigurations.TOKENS_EXIST_BY_ID_END_POINT)
-    public ProcessingResult<Boolean> checkExistanceById(@RequestHeader("Request-Maker-Id") String requestMakerId,
+    public ProcessingResult<Boolean> checkExistanceById(
+        @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestHeader("id") String id
     ) {
@@ -40,14 +41,16 @@ public class Tokens_Controller {
     }
 
     @GetMapping(EndPointConfigurations.TOKENS_FETCH_BY_ID_END_POINT)
-    public ProcessingResult<Token_Model> fetchById(@RequestHeader("Request-Maker-Id") String requestMakerId,
+    public ProcessingResult<Token_Model> fetchById(
+        @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestHeader("id") String id
     ) {
         return tokensService.fetchById(requestMakerId, Parse.toSha256(authClearKey).getData(), id);
     }
     @GetMapping(EndPointConfigurations.TOKENS_FETCH_ALL_END_POINT)
-    public ProcessingResult<List<Token_Model>> fetchById(@RequestHeader("Request-Maker-Id") String requestMakerId,
+    public ProcessingResult<List<Token_Model>> fetchAll(
+        @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey
     ) {
         return tokensService.fetchAll(requestMakerId, Parse.toSha256(authClearKey).getData());
@@ -55,7 +58,8 @@ public class Tokens_Controller {
     
     // WRITE
     @PostMapping(EndPointConfigurations.TOKENS_PLACE_END_POINT)
-    public ProcessingResult<String> save(@RequestHeader("Request-Maker-Id") String requestMakerId,
+    public ProcessingResult<String> place(
+        @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestBody Token_Model newToken
     ) {
@@ -63,7 +67,8 @@ public class Tokens_Controller {
     }
 
     @PutMapping(EndPointConfigurations.TOKENS_REPLACE_BY_ID_END_POINT)
-    public ProcessingResult<String> update(@RequestHeader("Request-Maker-Id") String requestMakerId,
+    public ProcessingResult<String> replaceById(
+        @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestBody Token_Model tokenToUpdate
     ) {
@@ -72,7 +77,8 @@ public class Tokens_Controller {
     
     // DELETE
     @DeleteMapping(EndPointConfigurations.TOKENS_REMOVE_BY_ID_END_POINT)
-    public ProcessingResult<String> removeById(@RequestHeader("Request-Maker-Id") String requestMakerId,
+    public ProcessingResult<String> removeById(
+        @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestHeader("id") String id
     ) {
@@ -81,7 +87,8 @@ public class Tokens_Controller {
 
     // OTHER
     @GetMapping(EndPointConfigurations.TOKENS_APPROVE_ACCESS_TO_END_POINT_END_POINT)
-    public ProcessingResult<Boolean> approveAccessToEndPoint(@RequestHeader("Request-Maker-Id") String requestMakerId,
+    public ProcessingResult<Boolean> approveAccessToEndPoint(
+        @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestHeader("Token-Owner") String tokenOwner,
         @RequestHeader("id") String id,

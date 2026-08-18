@@ -33,7 +33,8 @@ public class ServiceReports_Controller {
 
     // READ
     @GetMapping(EndPointConfigurations.SERVICE_REPORTS_EXIST_BY_ID_END_POINT)
-    public ProcessingResult<Boolean> checkExistanceById(@RequestHeader("Request-Maker-Id") String requestMakerId,
+    public ProcessingResult<Boolean> checkExistanceById(
+        @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
     ) {
@@ -41,14 +42,16 @@ public class ServiceReports_Controller {
     }
     
     @GetMapping(EndPointConfigurations.SERVICE_REPORTS_FETCH_BY_ID_END_POINT)
-    public ProcessingResult<ServiceReport_Model> fetchById(@RequestHeader("Request-Maker-Id") String requestMakerId,
+    public ProcessingResult<ServiceReport_Model> fetchById(
+        @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
     ) {
         return serviceReportsService.fetchById(requestMakerId, Parse.toSha256(authClearKey).getData(), id);
     }
     @GetMapping(EndPointConfigurations.SERVICE_REPORTS_FETCH_ALL_END_POINT)
-    public ProcessingResult<List<ServiceReport_Model>> fetchAll(@RequestHeader("Request-Maker-Id") String requestMakerId,
+    public ProcessingResult<List<ServiceReport_Model>> fetchAll(
+        @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey
     ) {
         return serviceReportsService.fetchAll(requestMakerId, Parse.toSha256(authClearKey).getData());
@@ -56,7 +59,8 @@ public class ServiceReports_Controller {
 
     // WRITE
     @PostMapping(EndPointConfigurations.SERVICE_REPORTS_PLACE_END_POINT)
-    public ProcessingResult place(@RequestHeader("Request-Maker-Id") String requestMakerId,
+    public ProcessingResult place(
+        @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestBody ServiceReport_Model serviceReportToPlace
     ) {
@@ -64,7 +68,8 @@ public class ServiceReports_Controller {
     }
     
     @PutMapping(EndPointConfigurations.SERVICE_REPORTS_REPLACE_BY_ID_END_POINT)
-    public ProcessingResult<ServiceReport_Model> replaceById(@RequestHeader("Request-Maker-Id") String requestMakerId,
+    public ProcessingResult<ServiceReport_Model> replaceById(
+        @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestBody ServiceReport_Model serviceReportToReplace
     ) {
@@ -73,7 +78,8 @@ public class ServiceReports_Controller {
     
     // DELETE
     @DeleteMapping(EndPointConfigurations.SERVICE_REPORTS_REMOVE_BY_ID_END_POINT)
-    public ProcessingResult<String> removeById(@RequestHeader("Request-Maker-Id") String requestMakerId,
+    public ProcessingResult<String> removeById(
+        @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
     ) {
@@ -82,19 +88,29 @@ public class ServiceReports_Controller {
     
     // OTHER
     @GetMapping(EndPointConfigurations.SERVICE_REPORTS_FETCH_OWNED_BY_ID_END_POINT)
-    public ProcessingResult<ServiceReport_Model> fetchOwnedById(@RequestHeader("Request-Maker-Id") String requestMakerId,
+    public ProcessingResult<ServiceReport_Model> fetchOwnedById(
+        @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
     ) {
-        return serviceReportsService.fetchOwnedById(requestMakerId, authClearKey, id);
+        return serviceReportsService.fetchOwnedById(requestMakerId, Parse.toSha256(authClearKey).getData(), id);
+    }
+
+    @GetMapping(EndPointConfigurations.SERVICE_REPORTS_FETCH_OWNED_LIST_END_POINT)
+    public ProcessingResult<List<ServiceReport_Model>> fetchOwnedList(
+        @RequestHeader("Request-Maker-Id") String requestMakerId,
+        @RequestHeader("Auth-Clear-Key") String authClearKey
+    ) {
+        return serviceReportsService.fetchOwnedList(requestMakerId, Parse.toSha256(authClearKey).getData());
     }
 
     @PutMapping(EndPointConfigurations.SERVICE_REPORTS_REPLACE_CONTENT_BY_ID_END_POINT)
-    public ProcessingResult replaceOwnedContentById(@RequestHeader("Request-Maker-Id") String requestMakerId,
+    public ProcessingResult replaceOwnedContentById(
+        @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id,
         @RequestBody Map<String, Object> content
     ) {
-        return serviceReportsService.replaceContentOfOwnedById(requestMakerId, authClearKey, id, content);
+        return serviceReportsService.replaceContentOfOwnedById(requestMakerId, Parse.toSha256(authClearKey).getData(), id, content);
     }
 }

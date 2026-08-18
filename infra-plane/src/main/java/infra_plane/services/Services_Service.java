@@ -9,9 +9,9 @@ import core.tools.debugging.ProcessingResult.LogStatus;
 // own
 import infra_plane.additional_modules.configs.MongoDBConfgurations;
 import infra_plane.repositories.implementations.Services_RepositoryImpl;
-import infra_plane.security.VerifyAccess;
 import infra_plane.models.service.Permissions_Model;
 import infra_plane.models.service.Service_Model;
+import infra_plane.security.SecurityController;
 
 @Service
 public class Services_Service {
@@ -22,50 +22,54 @@ public class Services_Service {
     public final String collectionName = MongoDBConfgurations.SERVICES_COLLECTION_NAME;
 
     // CONSTRUCTORS
-    public Services_Service(Services_RepositoryImpl servicesRepository) {
+    public Services_Service(
+        Services_RepositoryImpl servicesRepository
+    ) {
         this.servicesRepository = servicesRepository;
     }
 
     // READ
-    public ProcessingResult<Boolean> checkExistanceById(String requestMakerId, String authHashKey, String id) {
+    public ProcessingResult<Boolean> checkExistanceById(
+        String requestMakerId, 
+        String authHashKey, 
+        String id
+    ) {
         try {
-            ProcessingResult<Service_Model> serviceResult = servicesRepository.fetchById(requestMakerId);
-            ProcessingResult<String> securityResult = 
-            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
-            if (!securityResult.getSuccess())
-                return ProcessingResult.error(securityResult.getLog());
-
-            return servicesRepository.checkExistanceById(id);
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
+                return servicesRepository.checkExistanceById(id);
+            
+            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while checking service existance by id", e);
         }
     }
 
-    public ProcessingResult<Service_Model> fetchById(String requestMakerId, String authHashKey, String id) {
+    public ProcessingResult<Service_Model> fetchById(
+        String requestMakerId, 
+        String authHashKey, 
+        String id
+    ) {
         try {
-            ProcessingResult<Service_Model> serviceResult = servicesRepository.fetchById(requestMakerId);
-            ProcessingResult<String> securityResult = 
-            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
-            if (!securityResult.getSuccess())
-                return ProcessingResult.error(securityResult.getLog());
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
+                return servicesRepository.fetchById(id);
             
-            return servicesRepository.fetchById(id);
+            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fethcing service by id", e);
         }
     }
 
-    public ProcessingResult<List<Service_Model>> fetchAll(String requestMakerId, String authHashKey) {
+    public ProcessingResult<List<Service_Model>> fetchAll(
+        String requestMakerId, 
+        String authHashKey
+    ) {
         try {
-            ProcessingResult<Service_Model> serviceResult = servicesRepository.fetchById(requestMakerId);
-            ProcessingResult<String> securityResult = 
-            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.READ, dataBaseName, collectionName);
-            if (!securityResult.getSuccess())
-                return ProcessingResult.error(securityResult.getLog());
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
+                return servicesRepository.fetchAll();
             
-            return servicesRepository.fetchAll();
+            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fethcing all services", e);
@@ -73,30 +77,32 @@ public class Services_Service {
     }    
 
     // WRITE
-    public ProcessingResult<String> place(String requestMakerId, String authHashKey, Service_Model serviceToPlace) {
+    public ProcessingResult<String> place(
+        String requestMakerId, 
+        String authHashKey, 
+        Service_Model serviceToPlace
+    ) {
         try {
-            ProcessingResult<Service_Model> serviceResult = servicesRepository.fetchById(requestMakerId);
-            ProcessingResult<String> securityResult = 
-            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.WRITE, dataBaseName, collectionName);
-            if (!securityResult.getSuccess())
-                return ProcessingResult.error(securityResult.getLog());
-
-            if (!securityResult.getSuccess()) return ProcessingResult.error(securityResult.getLog());
-            return servicesRepository.place(serviceToPlace);
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
+                return servicesRepository.place(serviceToPlace);
+            
+            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
         }
         catch(Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while placing service", e);
         }
     }
 
-    public ProcessingResult<String> replaceById(String requestMakerId, String authHashKey, Service_Model serviceToReplace) {
+    public ProcessingResult<String> replaceById(
+        String requestMakerId, 
+        String authHashKey, 
+        Service_Model serviceToReplace
+    ) {
         try {
-            ProcessingResult<Service_Model> serviceResult = servicesRepository.fetchById(requestMakerId);
-            ProcessingResult<String> securityResult = 
-            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.WRITE, dataBaseName, collectionName);
-            if (!securityResult.getSuccess())
-                return ProcessingResult.error(securityResult.getLog());
-            return servicesRepository.replaceById(serviceToReplace);
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
+                return servicesRepository.replaceById(serviceToReplace);
+            
+            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while replacing service by id", e);
@@ -104,15 +110,16 @@ public class Services_Service {
     }
 
     // DELETE
-    public ProcessingResult<String> removeById(String requestMakerId, String authHashKey, String id) {
+    public ProcessingResult<String> removeById(
+        String requestMakerId, 
+        String authHashKey, 
+        String id
+    ) {
         try {
-            ProcessingResult<Service_Model> serviceResult = servicesRepository.fetchById(requestMakerId);
-            ProcessingResult<String> securityResult = 
-            VerifyAccess.withPermission(serviceResult.getData(), authHashKey, Permissions_Model.DELETE, dataBaseName, collectionName);
-            if (!securityResult.getSuccess())
-                return ProcessingResult.error(securityResult.getLog());
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.DELETE))
+                return servicesRepository.removeById(id);
             
-            return servicesRepository.removeById(id);
+            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while removing service by id", e);

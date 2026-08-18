@@ -8,6 +8,8 @@ import com.mongodb.client.MongoCollection;
 import org.bson.Document;
 import org.springframework.stereotype.Repository;
 import static com.mongodb.client.model.Filters.eq;
+
+import core.main.ModuleManager;
 // core
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
@@ -24,7 +26,9 @@ public class ServiceReports_RepositoryImpl implements ServiceReports_RepositoryI
     private final MongoCollection<Document> COLLECTION;
     // CONSTRUCTORS
     public ServiceReports_RepositoryImpl(MongoDBSetter.MongoCollectionFactory factory) {
-        this.COLLECTION = factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.SERVICES_REPORTS_COLLECTION_NAME).getData();
+        ModuleManager.addAdditionalModules("service-reports-repository",
+        factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.SERVICES_REPORTS_COLLECTION_NAME).getData());
+        this.COLLECTION = (MongoCollection<Document>) ModuleManager.getAdditionalModules("service-reports-repository");
     }
 
     // READ

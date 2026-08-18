@@ -8,6 +8,8 @@ import com.mongodb.client.MongoCollection;
 import org.bson.Document;
 import org.springframework.stereotype.Repository;
 import static com.mongodb.client.model.Filters.eq;
+
+import core.main.ModuleManager;
 // core
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
@@ -24,7 +26,9 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
 
     // CONSTRUCTORS
     public Configs_RepositoryImpl(MongoDBSetter.MongoCollectionFactory factory) {
-        this.COLLECTION = factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.CONFIGS_COLLECTION_NAME).getData();
+        ModuleManager.addAdditionalModules("configs-repository", 
+        factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.CONFIGS_COLLECTION_NAME).getData());
+        this.COLLECTION = (MongoCollection<Document>) ModuleManager.getAdditionalModules("configs-repository");
     }
 
     // READ
