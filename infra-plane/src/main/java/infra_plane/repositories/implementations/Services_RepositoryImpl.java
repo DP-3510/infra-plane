@@ -30,11 +30,8 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
     public Services_RepositoryImpl(
         MongoDBSetter.MongoCollectionFactory factory
     ) {
-        ModuleManager.addAdditionalModules("services-repository",
-        factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.SERVICES_COLLECTION_NAME).getData());
-        
-        this.COLLECTION = (MongoCollection<Document>) ModuleManager.getAdditionalModules("services-repository");
-        if (COLLECTION == null) System.out.println("");
+        this.COLLECTION = factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.SERVICES_COLLECTION_NAME).getData();
+        ModuleManager.addAdditionalModules("services-repository", this);
     }
 
     // READ

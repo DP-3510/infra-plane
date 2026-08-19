@@ -32,11 +32,8 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
     public Tokens_RepositoryImpl(
         MongoDBSetter.MongoCollectionFactory factory
     ) {
-        ModuleManager.addAdditionalModules("tokens-repository", 
-        factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.TOKENS_COLLECTION_NAME).getData());
-        
-        this.COLLECTION = (MongoCollection<Document>) ModuleManager.getAdditionalModules("tokens-repository");
-        if (COLLECTION == null) System.out.println("Tokens repository is null.");
+        this.COLLECTION = factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.TOKENS_COLLECTION_NAME).getData();
+        ModuleManager.addAdditionalModules("tokens-repository", this);
     }
     
     // READ
