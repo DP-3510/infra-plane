@@ -33,6 +33,7 @@ public class ServiceReports_RepositoryImpl implements ServiceReports_RepositoryI
         factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.SERVICES_REPORTS_COLLECTION_NAME).getData());
         
         this.COLLECTION = (MongoCollection<Document>) ModuleManager.getAdditionalModules("service-reports-repository");
+        if (COLLECTION == null) System.out.println("Services reports repository is null.");
     }
 
     // READ

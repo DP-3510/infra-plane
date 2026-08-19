@@ -34,6 +34,7 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
         factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.SERVICES_COLLECTION_NAME).getData());
         
         this.COLLECTION = (MongoCollection<Document>) ModuleManager.getAdditionalModules("services-repository");
+        if (COLLECTION == null) System.out.println("");
     }
 
     // READ

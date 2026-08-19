@@ -33,6 +33,7 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
         factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.CONFIGS_COLLECTION_NAME).getData());
         
         this.COLLECTION = (MongoCollection<Document>) ModuleManager.getAdditionalModules("configs-repository");
+        if (COLLECTION == null) System.out.println("Configs repository is null.");
     }
 
     // READ
