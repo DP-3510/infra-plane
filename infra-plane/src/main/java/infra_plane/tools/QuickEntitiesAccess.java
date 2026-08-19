@@ -4,7 +4,6 @@ package infra_plane.tools;
 // core
 import core.main.ModuleManager;
 import core.tools.debugging.ProcessingResult;
-import core.tools.debugging.ProcessingResult.LogStatus;
 // own
 import infra_plane.models.service.Service_Model;
 import infra_plane.models.config.Config_Model;

@@ -1,6 +1,7 @@
 package infra_plane.controllers;
 // java
 import java.util.List;
+import java.util.HashMap;
 // mvn
 import org.bson.Document;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -41,7 +42,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         return universalService.chekExistanceById(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, id);
     }
     @PostMapping(EndPointConfigurations.UNIVERSAL_EXIST_MANY_BY_ID_END_POINT)
-    public ProcessingResult<List<Boolean>> checkExistanceManyById(
+    public ProcessingResult<HashMap<String, Boolean>> checkExistanceManyById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("dataBaseName") String dataBaseName,

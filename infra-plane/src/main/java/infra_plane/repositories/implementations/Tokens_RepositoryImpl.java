@@ -7,7 +7,6 @@ import java.util.HashMap;
 // mvn
 import org.bson.Document;
 import org.springframework.stereotype.Repository;
-import infra_plane.repositories.interfaces.Tokens_RepositoryInt;
 import com.mongodb.client.MongoCollection;
 import static com.mongodb.client.model.Filters.eq;
 
@@ -20,6 +19,9 @@ import infra_plane.additional_modules.configs.MongoDBConfgurations;
 import infra_plane.additional_modules.setters.MongoDBSetter;
 import infra_plane.models.token.AllowedEndPoints_Model;
 import infra_plane.models.token.Token_Model;
+import infra_plane.repositories.interfaces.Tokens_RepositoryInt;
+import infra_plane.tools.saved_entities.SavedTokens;
+
 
 @Repository
 public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
@@ -27,15 +29,20 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
     private static MongoCollection<Document> COLLECTION;
 
     // CONSTRUCTORS
-    public Tokens_RepositoryImpl(MongoDBSetter.MongoCollectionFactory factory) {
+    public Tokens_RepositoryImpl(
+        MongoDBSetter.MongoCollectionFactory factory
+    ) {
         ModuleManager.addAdditionalModules("tokens-repository", 
         factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.TOKENS_COLLECTION_NAME).getData());
+        
         this.COLLECTION = (MongoCollection<Document>) ModuleManager.getAdditionalModules("tokens-repository");
     }
     
     // READ
     @Override
-    public ProcessingResult<Boolean> checkExistanceById(String id) {
+    public ProcessingResult<Boolean> checkExistanceById(
+        String id
+    ) {
         try {
             if (id == null || id.isEmpty())
                 return ProcessingResult.error(LogStatus.ERROR, "Varaible [id] is null or empty.");
@@ -51,7 +58,9 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
     }
 
     @Override
-    public ProcessingResult<Token_Model> fetchById(String id) {
+    public ProcessingResult<Token_Model> fetchById(
+        String id
+    ) {
         try {
             if (id == null)
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null.");
@@ -135,7 +144,9 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
 
     // WRITE    
     @Override 
-    public ProcessingResult<String> place(Token_Model tokenToPlace) {
+    public ProcessingResult<String> place(
+        Token_Model tokenToPlace
+    ) {
         try {
             if (tokenToPlace == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [tokenToPlace] is null.");
             else {
@@ -165,6 +176,7 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
             tokenDocument.append("allowedServices", allowedServicesDocument);
 
             COLLECTION.insertOne(tokenDocument);
+            SavedTokens.update(tokenToPlace.getId(), tokenToPlace);
             return ProcessingResult.success(LogStatus.INFO, "New token placed successfully");
         }
         catch (Exception e) {
@@ -173,7 +185,9 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
     }
 
     @Override
-    public ProcessingResult<String> replaceById(Token_Model tokenToReplace) {
+    public ProcessingResult<String> replaceById(
+        Token_Model tokenToReplace
+    ) {
         try {
             if (tokenToReplace == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [tokenToReplace] is null.");
             else {
@@ -203,6 +217,7 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
             tokenDocument.append("allowedServices", allowedServicesDocument);
 
             COLLECTION.replaceOne(eq("_id", tokenToReplace.getId()), tokenDocument);
+            SavedTokens.update(tokenToReplace.getId(), tokenToReplace);
             return ProcessingResult.error(LogStatus.INFO, "Token replaced by id successfully.");
         }
         catch (Exception e) {
@@ -212,7 +227,9 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
     
     // DELETE
     @Override
-    public ProcessingResult<String> removeById(String id) {
+    public ProcessingResult<String> removeById(
+        String id
+    ) {
         try {
             if (id == null || id.isEmpty())
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.");

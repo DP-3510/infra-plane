@@ -18,6 +18,7 @@ import infra_plane.additional_modules.configs.MongoDBConfgurations;
 import infra_plane.additional_modules.setters.MongoDBSetter;
 import infra_plane.models.config.Config_Model;
 import infra_plane.repositories.interfaces.Configs_RepositoryInt;
+import infra_plane.tools.saved_entities.SavedConfigs;
 
 @Repository
 public class Configs_RepositoryImpl implements Configs_RepositoryInt {
@@ -25,15 +26,20 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
     private final MongoCollection<Document> COLLECTION;
 
     // CONSTRUCTORS
-    public Configs_RepositoryImpl(MongoDBSetter.MongoCollectionFactory factory) {
+    public Configs_RepositoryImpl(
+        MongoDBSetter.MongoCollectionFactory factory
+    ) {
         ModuleManager.addAdditionalModules("configs-repository", 
         factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.CONFIGS_COLLECTION_NAME).getData());
+        
         this.COLLECTION = (MongoCollection<Document>) ModuleManager.getAdditionalModules("configs-repository");
     }
 
     // READ
     @Override
-    public ProcessingResult<Boolean> checkExistanceById(String id) {
+    public ProcessingResult<Boolean> checkExistanceById(
+        String id
+    ) {
         try {
             if (id == null || id.isEmpty())
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.");
@@ -49,7 +55,9 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
     }
 
     @Override
-    public ProcessingResult<Config_Model> fetchById(String id) {
+    public ProcessingResult<Config_Model> fetchById(
+        String id
+    ) {
         try {
             if (id == null || id.isEmpty())
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.");
@@ -100,7 +108,9 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
 
     // WRITE
     @Override
-    public ProcessingResult<String> place(Config_Model configToPlace) {
+    public ProcessingResult<String> place(
+        Config_Model configToPlace
+    ) {
         try {
             if (configToPlace == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [configToPlace] is null.");
             else {
@@ -120,6 +130,7 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
             configDocument.append("content", configToPlace.getContent());
             
             COLLECTION.insertOne(configDocument);
+            SavedConfigs.update(configToPlace.getId(), configToPlace);
             return ProcessingResult.success(LogStatus.INFO, "New config placed successfully.");
         }
         catch (Exception e) {
@@ -128,7 +139,9 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
     }
 
     @Override
-    public ProcessingResult<String> replaceById(Config_Model configToReplace) {
+    public ProcessingResult<String> replaceById(
+        Config_Model configToReplace
+    ) {
         try {
             if (configToReplace == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [configToReplace] is null.");
             else {
@@ -148,6 +161,7 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
             configDocument.append("content", configToReplace.getContent());
     
             COLLECTION.replaceOne(eq("_id", configToReplace.getId()), configDocument);
+            SavedConfigs.update(configToReplace.getId(), configToReplace);
             return ProcessingResult.success(LogStatus.INFO, "Config replaced by id successfully.");
         }
         catch (Exception e) {
@@ -157,7 +171,9 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
 
     // DELETE
     @Override
-    public ProcessingResult<String> removeById(String id) {
+    public ProcessingResult<String> removeById(
+        String id
+    ) {
         try {
             if (id == null || id.isEmpty())
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.");

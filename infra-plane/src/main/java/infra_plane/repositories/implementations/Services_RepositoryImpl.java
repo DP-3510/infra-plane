@@ -7,7 +7,6 @@ import com.mongodb.client.MongoCollection;
 import org.bson.Document;
 import org.springframework.stereotype.Repository;
 import static com.mongodb.client.model.Filters.eq;
-
 import core.main.ModuleManager;
 // core
 import core.tools.debugging.ProcessingResult;
@@ -20,6 +19,7 @@ import infra_plane.models.service.DataBase_Model;
 import infra_plane.models.service.Permissions_Model;
 import infra_plane.models.service.Service_Model;
 import infra_plane.repositories.interfaces.Services_RepositoryInt;
+import infra_plane.tools.saved_entities.SavedServices;
 
 @Repository
 public class Services_RepositoryImpl implements Services_RepositoryInt {
@@ -27,15 +27,20 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
     private final MongoCollection<Document> COLLECTION;
 
     // CONSTRUCTORS
-    public Services_RepositoryImpl(MongoDBSetter.MongoCollectionFactory factory) {
+    public Services_RepositoryImpl(
+        MongoDBSetter.MongoCollectionFactory factory
+    ) {
         ModuleManager.addAdditionalModules("services-repository",
         factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.SERVICES_COLLECTION_NAME).getData());
+        
         this.COLLECTION = (MongoCollection<Document>) ModuleManager.getAdditionalModules("services-repository");
     }
 
     // READ
     @Override
-    public ProcessingResult<Boolean> checkExistanceById(String id) {
+    public ProcessingResult<Boolean> checkExistanceById(
+        String id
+    ) {
         try {
             if (id == null || id.isEmpty())
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.") ;
@@ -51,7 +56,9 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
     }
 
     @Override
-    public ProcessingResult<Service_Model> fetchById(String id) {
+    public ProcessingResult<Service_Model> fetchById(
+        String id
+    ) {
         try {
             if (id == null)
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [requestedServiceId] is null.");
@@ -196,7 +203,9 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
 
     // WRITE
     @Override
-    public ProcessingResult<String> place(Service_Model serviceToPlace) {
+    public ProcessingResult<String> place(
+        Service_Model serviceToPlace
+    ) {
         try {
             if (serviceToPlace == null) return ProcessingResult.error(LogStatus.WARNING, "Variable [serviceToPlace] is null.");
             else {
@@ -253,6 +262,7 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
             newServiceDocument.append("dataBaseList", dataBasesDocument);
             
             COLLECTION.insertOne(newServiceDocument);
+            SavedServices.update(serviceToPlace.getId(), serviceToPlace);
             return ProcessingResult.success(LogStatus.INFO, "Service placed successfully.");
         }
         catch (Exception e) {
@@ -261,7 +271,9 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
     }
 
     @Override
-    public ProcessingResult<String> replaceById(Service_Model serviceToReplace) {
+    public ProcessingResult<String> replaceById(
+        Service_Model serviceToReplace
+    ) {
         try {
             if (serviceToReplace == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [serviceToReplace] is null.");
             else {
@@ -313,6 +325,7 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
             serviceDocument.append("dataBaseList", dataBasesDocument);            
     
             COLLECTION.replaceOne(eq("_id", serviceToReplace.getId()), serviceDocument);
+            SavedServices.update(serviceToReplace.getId(), serviceToReplace);
             return ProcessingResult.success(LogStatus.INFO, "Service replaced by id successfully.");
         }
         catch (Exception e) {
@@ -322,7 +335,9 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
 
     // DELETE
     @Override
-    public ProcessingResult<String> removeById(String id) {
+    public ProcessingResult<String> removeById(
+        String id
+    ) {
         try {
             if (id == null) 
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null.");

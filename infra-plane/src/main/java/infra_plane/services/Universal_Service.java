@@ -1,6 +1,7 @@
 package infra_plane.services;
 // java
 import java.util.List;
+import java.util.HashMap;
 // mvn
 import org.springframework.stereotype.Service;
 import org.bson.Document;
@@ -42,7 +43,7 @@ public class Universal_Service {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while checking data existance by id", e);
         } 
     }   
-    public ProcessingResult<List<Boolean>> checkExistanceManyById(
+    public ProcessingResult<HashMap<String, Boolean>> checkExistanceManyById(
         String requestMakerId, 
         String authHashKey,
         String dataBaseName,
@@ -51,7 +52,7 @@ public class Universal_Service {
     ) {
         try {            
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
-                return null; //TODO
+                return universalRepository.checkExistanceManyById(dataBaseName, collectionName, ids);
 
             return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
         }
@@ -87,7 +88,7 @@ public class Universal_Service {
     ) {
         try {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
-                return null; //TODO
+                return universalRepository.fetchManyById(dataBaseName, collectionName, ids);
         
             return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
         }
@@ -141,7 +142,7 @@ public class Universal_Service {
     ) {
         try {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
-                return null; // TODO
+                return universalRepository.placeMany(dataBaseName, collectionName, bodies);
 
             return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
         }
@@ -178,7 +179,7 @@ public class Universal_Service {
     ) {
         try {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
-                return null; //TODO
+                return universalRepository.replaceManyById(dataBaseName, collectionName, bodies);
                 
             return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
         }
@@ -212,11 +213,11 @@ public class Universal_Service {
         String authHashKey,
         String dataBaseName,
         String collectionName, 
-        List<String> id
+        List<String> ids
     ) {
         try {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.DELETE))
-                return null; //TODO
+                return universalRepository.removeManyById(dataBaseName, collectionName, ids);
 
             return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
         }

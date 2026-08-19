@@ -16,6 +16,7 @@ import core.tools.debugging.ProcessingResult.LogStatus;
 // own
 import infra_plane.additional_modules.configs.MongoDBConfgurations;
 import infra_plane.repositories.interfaces.ServiceReports_RepositoryInt;
+import infra_plane.tools.saved_entities.SavedServiceReports;
 import infra_plane.additional_modules.setters.MongoDBSetter;
 import infra_plane.models.service_report.ServiceReport_Model;
 
@@ -25,15 +26,20 @@ public class ServiceReports_RepositoryImpl implements ServiceReports_RepositoryI
     // VARIABLES
     private final MongoCollection<Document> COLLECTION;
     // CONSTRUCTORS
-    public ServiceReports_RepositoryImpl(MongoDBSetter.MongoCollectionFactory factory) {
+    public ServiceReports_RepositoryImpl(
+        MongoDBSetter.MongoCollectionFactory factory
+    ) {
         ModuleManager.addAdditionalModules("service-reports-repository",
         factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.SERVICES_REPORTS_COLLECTION_NAME).getData());
+        
         this.COLLECTION = (MongoCollection<Document>) ModuleManager.getAdditionalModules("service-reports-repository");
     }
 
     // READ
     @Override
-    public ProcessingResult<Boolean> checkExistanceById(String id) {
+    public ProcessingResult<Boolean> checkExistanceById(
+        String id
+    ) {
         try {
             if (id == null || id.isEmpty())
                 return ProcessingResult.error(LogStatus.ERROR, "Varaible [id] is null or empty.");
@@ -49,7 +55,9 @@ public class ServiceReports_RepositoryImpl implements ServiceReports_RepositoryI
     }
     
     @Override
-    public ProcessingResult<ServiceReport_Model> fetchById(String id) {
+    public ProcessingResult<ServiceReport_Model> fetchById(
+        String id
+    ) {
         try {
             if (id == null || id.isEmpty())
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.");
@@ -105,7 +113,9 @@ public class ServiceReports_RepositoryImpl implements ServiceReports_RepositoryI
 
     // WRITE
     @Override
-    public ProcessingResult<String> place(ServiceReport_Model serviceReportToPlace) {
+    public ProcessingResult<String> place(
+        ServiceReport_Model serviceReportToPlace
+    ) {
         try {
             if (serviceReportToPlace == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [serviceReportToPlace] is null.");
             else {
@@ -125,6 +135,7 @@ public class ServiceReports_RepositoryImpl implements ServiceReports_RepositoryI
             serviceReportDocument.append("content", serviceReportToPlace.getContent());
 
             COLLECTION.insertOne(serviceReportDocument);
+            SavedServiceReports.update(serviceReportToPlace.getId(), serviceReportToPlace);
             return ProcessingResult.success(LogStatus.INFO, "New service report placed successfully.");
         }
         catch (Exception e) {
@@ -133,7 +144,9 @@ public class ServiceReports_RepositoryImpl implements ServiceReports_RepositoryI
     }
     
     @Override
-    public ProcessingResult<String> replaceById(ServiceReport_Model serviceReportToReplace) {
+    public ProcessingResult<String> replaceById(
+        ServiceReport_Model serviceReportToReplace
+    ) {
         try {
             if (serviceReportToReplace == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [serviceReportToReplace] is null.");
             else {
@@ -153,7 +166,8 @@ public class ServiceReports_RepositoryImpl implements ServiceReports_RepositoryI
             serviceReportDocument.append("content", serviceReportToReplace.getContent());
 
             COLLECTION.replaceOne(eq("_id", serviceReportToReplace.getId()), serviceReportDocument);
-            return ProcessingResult.success(LogStatus.INFO, "Service report was replaced by id successfully.");
+            SavedServiceReports.update(serviceReportToReplace.getId(), serviceReportToReplace);
+            return ProcessingResult.success(LogStatus.INFO, "Service report was replaced by id successfully.");            
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while replacing by id service report", e);
@@ -161,7 +175,9 @@ public class ServiceReports_RepositoryImpl implements ServiceReports_RepositoryI
     }
     // DELETE
     @Override
-    public ProcessingResult<String> removeById(String id) {
+    public ProcessingResult<String> removeById(
+        String id
+    ) {
         try {
             if (id == null || id.isEmpty())
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.");
