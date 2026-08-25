@@ -61,7 +61,7 @@ public class AdditionalSecrets_Loader {
     }
 
     private void putSecrets() {
-        SecretManager secretManager = ModuleManager.getSecreManager();
+        SecretManager secretManager = ModuleManager.getSecretManager();
 
         secretManager.put("MONGO_DB_AUTH_DATA_BASE", Parse.toCharArray("MONGO_DB_AUTH_DATA_BASE", requireText(dataNode, "MONGO_DB_AUTH_DATA_BASE")).getData());
         secretManager.put("MONGO_DB_AUTH_USER", Parse.toCharArray("MONGO_DB_AUTH_USER", requireText(dataNode, "MONGO_DB_AUTH_USER")).getData());
@@ -80,7 +80,7 @@ public class AdditionalSecrets_Loader {
                     return;
                 }
 
-                SecretManager secretManager = ModuleManager.getSecreManager();
+                SecretManager secretManager = ModuleManager.getSecretManager();
 
                 if (secretManager.exist("ADDITIONAL_VAULT_SECRET_PATH") && secretManager.exist("ADDITIONAL_VAULT_SECRET_TOKEN")) {
                     VaultServerAddapter vaultServerAdapter = new VaultServerAddapter();

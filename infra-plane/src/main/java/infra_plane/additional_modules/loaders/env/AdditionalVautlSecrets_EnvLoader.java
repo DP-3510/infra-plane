@@ -16,7 +16,7 @@ public class AdditionalVautlSecrets_EnvLoader {
         ProcessingResult<char[]> additionalVaultSecretTokenResult = 
         Parse.toCharArray("ADDITIONAL_VAULT_SECRET_TOKEN", System.getenv("ADDITIONAL_VAULT_SECRET_TOKEN"));
         
-        SecretManager secretManager = ModuleManager.getSecreManager();
+        SecretManager secretManager = ModuleManager.getSecretManager();
         
         if (additionalVaultSecretPathResult.getSuccess())
             secretManager.put("ADDITIONAL_VAULT_SECRET_PATH", additionalVaultSecretPathResult.getData());

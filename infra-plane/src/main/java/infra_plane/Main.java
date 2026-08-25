@@ -52,7 +52,7 @@ public class Main {
     }
 
     private static void clearSecrets() {
-        SecretManager secretManager = ModuleManager.getSecreManager();
+        SecretManager secretManager = ModuleManager.getSecretManager();
 
         secretManager.remove("MONGO_DB_AUTH_DATA_BASE");
         secretManager.remove("MONGO_DB_AUTH_USER");

@@ -51,7 +51,7 @@ public class MongoDBSetter {
                 }
             });
 
-            SecretManager secretManager = ModuleManager.getSecreManager();
+            SecretManager secretManager = ModuleManager.getSecretManager();
 
         if (MongoDBConfgurations.MONGO_DB_AUTH && secretManager.exist("MONGO_DB_AUTH_DATA_BASE") &&
         secretManager.exist("MONGO_DB_AUTH_USER") && secretManager.exist("MONGO_DB_AUTH_PWD")) {
@@ -70,7 +70,7 @@ public class MongoDBSetter {
         try {
             KeyStore trustStore = KeyStore.getInstance(ModuleManager.getNetworkConfigurations().TRUST_STORE_TYPE);
             try (FileInputStream fis = new FileInputStream(ModuleManager.getNetworkConfigurations().TRUST_STORE_PATH)) {
-                trustStore.load(fis, ModuleManager.getSecreManager().get("TRUST_STORE_PWD"));
+                trustStore.load(fis, ModuleManager.getSecretManager().get("TRUST_STORE_PWD"));
             }
             TrustManagerFactory tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
             tmf.init(trustStore);
@@ -79,10 +79,10 @@ public class MongoDBSetter {
             if (ModuleManager.getNetworkConfigurations().mTLS_ENABLED) {
                 KeyStore keyStore = KeyStore.getInstance(ModuleManager.getNetworkConfigurations().KEY_STORE_TYPE);
                 try (FileInputStream fis = new FileInputStream(ModuleManager.getNetworkConfigurations().KEY_STORE_PATH)) {
-                    keyStore.load(fis, ModuleManager.getSecreManager().get("KEY_STORE_PWD"));
+                    keyStore.load(fis, ModuleManager.getSecretManager().get("KEY_STORE_PWD"));
                 }
                 KeyManagerFactory kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
-                kmf.init(keyStore, ModuleManager.getSecreManager().get("KEY_STORE_PWD"));
+                kmf.init(keyStore, ModuleManager.getSecretManager().get("KEY_STORE_PWD"));
                 keyManagers = kmf.getKeyManagers();
             }
 

@@ -17,7 +17,7 @@ public class MongoDBSecrets_EnvLoader {
         ProcessingResult<char[]> mongoDBAuthUserResult = Parse.toCharArray("MONGO_DB_AUTH_USER", System.getenv("MONGO_DB_AUTH_USER"));
         ProcessingResult<char[]> mongoDBAuthPwdResult = Parse.toCharArray("MONGO_DB_AUTH_PWD", System.getenv("MONGO_DB_AUTH_PWD"));
 
-        SecretManager secretManager = ModuleManager.getSecreManager();
+        SecretManager secretManager = ModuleManager.getSecretManager();
         
         if (mongoDBAuthDataBaseResult.getSuccess())
             secretManager.put("MONGO_DB_AUTH_DATA_BASE", mongoDBAuthDataBaseResult.getData());
@@ -28,7 +28,7 @@ public class MongoDBSecrets_EnvLoader {
     }
 
     private static void validate() {
-        SecretManager secretManager = ModuleManager.getSecreManager();
+        SecretManager secretManager = ModuleManager.getSecretManager();
         
         if (secretManager.exist("MONGO_DB_AUTH_DATA_BASE") && secretManager.exist("MONGO_DB_AUTH_USER") && secretManager.exist("MONGO_DB_AUTH_PWD")) {
             ProcessingResult.success(LogStatus.INFO, "Mongo-db secrets were set successfully.");
