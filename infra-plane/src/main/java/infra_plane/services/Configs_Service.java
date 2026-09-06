@@ -37,7 +37,7 @@ public class Configs_Service {
         String id
     ) {
         try {
-            if (SecurityController.hasPermittionForActionInCollection(id, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
                 return configsRepository.checkExistanceById(id);
             
             return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
@@ -53,7 +53,7 @@ public class Configs_Service {
         String id
     ) {
         try {
-            if (SecurityController.hasPermittionForActionInCollection(id, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
                 return configsRepository.fetchById(id);
             
             return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
