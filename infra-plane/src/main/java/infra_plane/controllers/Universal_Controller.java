@@ -103,7 +103,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         @RequestParam("collectionName") String collectionName,
         @RequestBody List<Document> bodies
     ) {
-        return universalService.replaceManyById(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, bodies);
+        return universalService.placeMany(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, bodies);
     }
 
     @PutMapping(EndPointConfigurations.UNIVERSAL_REPLACE_BY_ID_END_POINT)
