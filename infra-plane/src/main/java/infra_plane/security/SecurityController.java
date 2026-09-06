@@ -8,6 +8,8 @@ import infra_plane.models.service.Service_Model;
 import infra_plane.models.service_report.ServiceReport_Model;
 import infra_plane.models.token.Token_Model;
 import infra_plane.tools.saved_entities.*;
+import core.tools.debugging.ProcessingResult;
+import core.tools.debugging.ProcessingResult.LogStatus;
 import infra_plane.models.config.Config_Model;
 import infra_plane.tools.QuickEntitiesAccess;
 
@@ -56,19 +58,31 @@ public class SecurityController {
         String id, 
         String authHashKey
     ) {
-        if (authHashKey == null) return false;
+        if (authHashKey == null) {
+            ProcessingResult.error(LogStatus.WARNING, "Auth hash key of service [" + id + "] is null.");
+            return false;
+        }
 
         Service_Model service = QuickEntitiesAccess.fetchService(id);
-        if (service == null) return false;
+        if (service == null) {
+            ProcessingResult.error(LogStatus.WARNING, "Service [" + id + "] doesn`t exist.");
+            return false;
+        }
 
-        if (!service.getIsActive()) return false;
-        if (!service.getAuthHashKey().equals(authHashKey)) return false;
+        if (!service.getIsActive()) {
+            ProcessingResult.error(LogStatus.WARNING, "Service [" + id + "] is currently signed as innactive.");
+            return false;
+        }
+        if (!service.getAuthHashKey().equals(authHashKey)) {
+            ProcessingResult.error(LogStatus.WARNING, "Failed matching auth hash keys, service [" + id + "].");
+            return false;
+        }
 
         return true;
     } 
 
     public static boolean hasPermittionForActionInCollection(
-        String id, 
+        String id,
         String authHashKey, 
         String dataBase, 
         String collection, 
