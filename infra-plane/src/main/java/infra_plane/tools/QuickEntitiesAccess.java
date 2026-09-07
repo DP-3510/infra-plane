@@ -4,6 +4,7 @@ package infra_plane.tools;
 // core
 import core.main.ModuleManager;
 import core.tools.debugging.ProcessingResult;
+import core.tools.debugging.ProcessingResult.LogStatus;
 // own
 import infra_plane.models.service.Service_Model;
 import infra_plane.models.config.Config_Model;
@@ -23,7 +24,10 @@ public class QuickEntitiesAccess {
         if (servicesRepository == null) return null;
 
         ProcessingResult<Service_Model> serviceResult = servicesRepository.fetchById(id);
-        if (!serviceResult.getSuccess()) return null;
+        if (!serviceResult.getSuccess()) {
+            ProcessingResult.error(LogStatus.WARNING, "Service [" + id + "] doesnt exist.");
+            return null;
+        }
 
         SavedServices.add(id, serviceResult.getData());
         return serviceResult.getData();
@@ -38,7 +42,10 @@ public class QuickEntitiesAccess {
         if (configsRepository == null) return null;
 
         ProcessingResult<Config_Model> configResult = configsRepository.fetchById(id);
-        if (!configResult.getSuccess()) return null;
+        if (!configResult.getSuccess()) {
+            ProcessingResult.error(LogStatus.WARNING, "Config [" + id + "] doesnt exist.");
+            return null;
+        }
 
         SavedConfigs.add(id, configResult.getData());
         return configResult.getData();
@@ -53,7 +60,10 @@ public class QuickEntitiesAccess {
         if (serviceReportRepository == null) return null;
 
         ProcessingResult<ServiceReport_Model> serviceReportResult = serviceReportRepository.fetchById(id);
-        if (!serviceReportResult.getSuccess()) return null;
+        if (!serviceReportResult.getSuccess()) {
+            ProcessingResult.error(LogStatus.WARNING, "Report [" + id + "] doesnt exist.");
+            return null;
+        }
 
         SavedServiceReports.add(id, serviceReportResult.getData());
         return serviceReportResult.getData();
@@ -68,7 +78,10 @@ public class QuickEntitiesAccess {
         if (tokensRepository == null) return null;
 
         ProcessingResult<Token_Model> tokensResult = tokensRepository.fetchById(id);
-        if (!tokensResult.getSuccess()) return null;
+        if (!tokensResult.getSuccess()) {
+            ProcessingResult.error(LogStatus.WARNING, "Token [" + id + "] doesnt exist.");
+            return null;
+        }
 
         SavedTokens.add(id, tokensResult.getData());
         return tokensResult.getData();

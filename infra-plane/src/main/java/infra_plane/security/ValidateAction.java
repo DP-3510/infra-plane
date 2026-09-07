@@ -60,7 +60,11 @@ public class ValidateAction {
                 }
             }
         }
-        ProcessingResult.error(LogStatus.ERROR,  "Failed validate permission.");
+        ProcessingResult.error(LogStatus.WARNING,  "Failed validate permission,\n" + 
+        "\t\t\t\t\t\tservice             [" + requestMakerService.getId() + "], \n" +
+        "\t\t\t\t\t\trequired database   [" + requiredDataBase + "],\n" +
+        "\t\t\t\t\t\trequired collection [" + requiredCollection + "],\n" + 
+        "\t\t\t\t\t\trequired permission [" + requiredPermission + "] \n");        
         return false;
     }
 }

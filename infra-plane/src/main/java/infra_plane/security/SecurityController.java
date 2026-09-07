@@ -8,6 +8,9 @@ import infra_plane.models.service.Service_Model;
 import infra_plane.models.service_report.ServiceReport_Model;
 import infra_plane.models.token.Token_Model;
 import infra_plane.tools.saved_entities.*;
+
+import com.mongodb.client.model.search.LogSearchScoreExpression;
+
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
 import infra_plane.models.config.Config_Model;
@@ -23,7 +26,10 @@ public class SecurityController {
         Config_Model config = QuickEntitiesAccess.fetchConfig(configId);
         
         if (service == null || config == null) return false;
-        if (!service.getOwnedConfigs().contains(configId) || !config.getOwners().contains(serviceId)) return false;
+        if (!service.getOwnedConfigs().contains(configId) || !config.getOwners().contains(serviceId)) {
+            ProcessingResult.error(LogStatus.WARNING, "Failed approve config ownership, service [" + serviceId + "], config [" + configId + "].");
+            return false;
+        }
         
         return true;
     }
@@ -36,7 +42,10 @@ public class SecurityController {
         ServiceReport_Model serviceReport = QuickEntitiesAccess.fetchServiceReport(serviceReportId);
         
         if (service == null || serviceReport == null) return false;
-        if (!service.getOwnedServiceReports().contains(serviceReportId) || !serviceReport.getOwners().contains(serviceId)) return false;
+        if (!service.getOwnedServiceReports().contains(serviceReportId) || !serviceReport.getOwners().contains(serviceId)) {
+            ProcessingResult.error(LogStatus.WARNING, "Failed approve service report ownership, service [" + serviceId + "], report [" + serviceReportId + "]");
+            return false;
+        }
         
         return true;
     }
@@ -49,7 +58,10 @@ public class SecurityController {
         Token_Model token = QuickEntitiesAccess.fetchToken(tokenId);
 
         if (service == null || token == null) return false;
-        if (!service.getOwnedTokens().contains(tokenId) || !token.getOwners().contains(serviceId)) return false;
+        if (!service.getOwnedTokens().contains(tokenId) || !token.getOwners().contains(serviceId)) {
+            ProcessingResult.error(LogStatus.WARNING, "Failed approve tooken ownership, service [" + serviceId + "], token [" + tokenId + "'.");
+            return false;
+        }
 
         return true;
     }
@@ -64,10 +76,7 @@ public class SecurityController {
         }
 
         Service_Model service = QuickEntitiesAccess.fetchService(id);
-        if (service == null) {
-            ProcessingResult.error(LogStatus.WARNING, "Service [" + id + "] doesn`t exist.");
-            return false;
-        }
+        if (service == null) return false;
 
         if (!service.getIsActive()) {
             ProcessingResult.error(LogStatus.WARNING, "Service [" + id + "] is currently signed as innactive.");
@@ -101,7 +110,10 @@ public class SecurityController {
         if (!approveConfigOwnerShip(serviceId, configId)) return false;
 
         Config_Model config = QuickEntitiesAccess.fetchConfig(configId);
-        if (!config.getIsActive()) return false;
+        if (!config.getIsActive()) {
+            ProcessingResult.error(LogStatus.WARNING, "Config [" + configId + "], is signed as innactive, service [" + serviceId + "].");
+            return false;
+        }
         
         return true;
     }
@@ -115,7 +127,10 @@ public class SecurityController {
         if (!approveServiceReportOwnerShip(serviceId, serviceReportId)) return false;
 
         ServiceReport_Model serviceReport = QuickEntitiesAccess.fetchServiceReport(serviceReportId);
-        if (!serviceReport.getIsActive()) return false;
+        if (!serviceReport.getIsActive()) {
+            ProcessingResult.error(LogStatus.WARNING, "Report [" + serviceReportId + "], is signed as innactive, service [" + serviceId + "].");
+            return false;
+        }
         
         return true;
     }
@@ -131,9 +146,30 @@ public class SecurityController {
         if (!approveTokenOwnerShip(tokenOwnerId, tokenId)) return false; 
 
         Token_Model token = QuickEntitiesAccess.fetchToken(tokenId);
-        if (!token.getIsActive()) return false;
-        if (!token.getAllowedServices().containsKey(requestMakerId)) return false;
-        if (!token.getAllowedServices().get(requestMakerId).getAllowedEndPoints().contains(requestedEndPoint)) return false;
+        if (!token.getIsActive()) {
+            ProcessingResult.error(LogStatus.WARNING, "Token [" + tokenId + "], is signed as innactive\n" +
+                "\t\t\t\t\t\ttoken owner [" + tokenOwnerId + "],\n" +
+                "\t\t\t\t\t\trequest maker [" + requestMakerId + "],\n" +
+                "\t\t\t\t\t\trequested end point [" + requestedEndPoint + "]."
+            );
+            return false;
+        }
+        if (!token.getAllowedServices().containsKey(requestMakerId)) {
+            ProcessingResult.error(LogStatus.WARNING, "Requested service [" + requestMakerId + "],\n" +
+                "\t\t\t\t\t\tdoesnt present in token [" + tokenId + "],\n" +
+                "\t\t\t\t\t\ttoken owner [" + tokenOwnerId + "],\n" +
+                "\t\t\t\t\t\trequested end point [" + requestedEndPoint + "]."
+            );
+            return false;
+        }
+        if (!token.getAllowedServices().get(requestMakerId).getAllowedEndPoints().contains(requestedEndPoint)) {
+            ProcessingResult.error(LogStatus.WARNING, "End point [" + requestedEndPoint + "],\n" + 
+                "\t\t\t\t\t\tis not present in token [" + tokenId + "],\n" +
+                "\t\t\t\t\t\ttoken owner [" + tokenOwnerId + "],\n"+
+                "\t\t\t\t\t\trequest maker [" + requestMakerId + "]."
+            );
+            return false;
+        }
 
         return true;
     }
