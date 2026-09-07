@@ -2,6 +2,7 @@ package infra_plane.tools.saved_entities;
 // java
 import java.util.List;
 import java.util.Set;
+import java.io.ObjectInputFilter.Config;
 import java.util.ArrayList;
 import java.util.HashMap;
 // mvn
@@ -101,7 +102,10 @@ public class SavedConfigs {
         
         deleteAll();        
         for (int i = 0; i < ids.size(); i++) {
-            add(ids.get(i), QuickEntitiesAccess.fetchConfig(ids.get(i)));
+            Config_Model config = QuickEntitiesAccess.fetchConfig(ids.get(i));
+            if (config == null) continue;
+            
+            add(ids.get(i), config);            
         }
     }
 }

@@ -101,7 +101,10 @@ public class SavedTokens {
         
         deleteAll();
         for (int i = 0; i < ids.size(); i++) {
-            add(ids.get(i), QuickEntitiesAccess.fetchToken(ids.get(i)));
+            Token_Model token = QuickEntitiesAccess.fetchToken(ids.get(i));
+            if (token == null) continue;
+
+            add(ids.get(i), token);
         }
     }
 }

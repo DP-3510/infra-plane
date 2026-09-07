@@ -101,7 +101,10 @@ public class SavedServiceReports {
         
         deleteAll();
         for (int i = 0; i < ids.size(); i++) {
-            add(ids.get(i), QuickEntitiesAccess.fetchServiceReport(ids.get(i)));
+            ServiceReport_Model report = QuickEntitiesAccess.fetchServiceReport(ids.get(i));
+            if (report == null) continue;
+            
+            add(ids.get(i), report);
         }
     }
 
