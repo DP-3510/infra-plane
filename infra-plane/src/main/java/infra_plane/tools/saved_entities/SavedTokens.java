@@ -1,12 +1,14 @@
 package infra_plane.tools.saved_entities;
 // java
 import java.util.List;
+import java.util.Set;
 import java.util.ArrayList;
 import java.util.HashMap;
 // mvn
 // core
 // own
 import infra_plane.models.token.Token_Model;
+import infra_plane.tools.QuickEntitiesAccess;
 
 public class SavedTokens {
      
@@ -46,6 +48,14 @@ public class SavedTokens {
         return tokens.get(id);
     }
 
+    public static Set keySet() {
+        return tokens.keySet();
+    }
+
+    public static HashMap<String, Long> lastActivityList() {
+        return lastActivity;
+    }
+
     public static void add(String id, Token_Model service) {
         if (id == null) return;
         if (service == null) return;
@@ -74,5 +84,24 @@ public class SavedTokens {
         
         tokens.remove(id);
         lastActivity.remove(id);
+    }
+
+    public static void deleteAll() {
+        List<String> ids = new ArrayList<>(tokens.keySet());
+
+        for (int i = 0; i < ids.size(); i++) {
+            tokens.remove(ids.get(i));
+            lastActivity.remove(ids.get(i));
+        }
+    }
+
+    // additional
+    public static void reloadAll() {
+        List<String> ids = new ArrayList<>(tokens.keySet());
+        
+        deleteAll();
+        for (int i = 0; i < ids.size(); i++) {
+            add(ids.get(i), QuickEntitiesAccess.fetchToken(ids.get(i)));
+        }
     }
 }

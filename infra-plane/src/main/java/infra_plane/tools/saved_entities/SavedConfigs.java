@@ -1,12 +1,14 @@
 package infra_plane.tools.saved_entities;
 // java
 import java.util.List;
+import java.util.Set;
 import java.util.ArrayList;
 import java.util.HashMap;
 // mvn
 // core
 // own
 import infra_plane.models.config.Config_Model;
+import infra_plane.tools.QuickEntitiesAccess;
 
 public class SavedConfigs {
     
@@ -46,6 +48,14 @@ public class SavedConfigs {
         return configs.get(id);
     }
 
+    public static Set keySet() {
+        return configs.keySet();
+    }
+
+    public static HashMap<String, Long> lastActivityList() {
+        return lastActivity;
+    }
+
     public static void add(String id, Config_Model service) {
         if (id == null) return;
         if (service == null) return;
@@ -76,4 +86,22 @@ public class SavedConfigs {
         lastActivity.remove(id);
     }
 
+    public static void deleteAll() {
+        List<String> ids = new ArrayList<>(configs.keySet());
+
+        for (int i = 0; i < ids.size(); i++) {
+            configs.remove(ids.get(i));
+            lastActivity.remove(ids.get(i));
+        }
+    }
+
+    // additional
+    public static void reloadAll() {
+        List<String> ids = new ArrayList<>(configs.keySet());
+        
+        deleteAll();        
+        for (int i = 0; i < ids.size(); i++) {
+            add(ids.get(i), QuickEntitiesAccess.fetchConfig(ids.get(i)));
+        }
+    }
 }

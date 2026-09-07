@@ -7,6 +7,7 @@ import core.main.ModuleManager;
 // own
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
+import infra_plane.additional_modules.setters.L1CommandSetter;
 
 public class L2AppStarterImpl implements LxAppStarterInt {
     
@@ -21,6 +22,8 @@ public class L2AppStarterImpl implements LxAppStarterInt {
             additionalLoader.loadEnvData();
             additionalLoader.loadEnvSecrets();
             additionalLoader.loadRemoteSecrets();
+
+            new L1CommandSetter().processing();
 
             ProcessingResult.success(LogStatus.WARNING, "<==================== L2 ADIITIONAL-INFRA-PLANE LAYER LOGS ENDS HERE ====================>");
         }

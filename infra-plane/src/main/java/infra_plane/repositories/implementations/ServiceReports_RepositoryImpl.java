@@ -134,6 +134,7 @@ public class ServiceReports_RepositoryImpl implements ServiceReports_RepositoryI
 
             COLLECTION.insertOne(serviceReportDocument);
             SavedServiceReports.update(serviceReportToPlace.getId(), serviceReportToPlace);
+            
             return ProcessingResult.success(LogStatus.INFO, "New service report placed successfully.");
         }
         catch (Exception e) {
@@ -165,7 +166,8 @@ public class ServiceReports_RepositoryImpl implements ServiceReports_RepositoryI
 
             COLLECTION.replaceOne(eq("_id", serviceReportToReplace.getId()), serviceReportDocument);
             SavedServiceReports.update(serviceReportToReplace.getId(), serviceReportToReplace);
-            return ProcessingResult.success(LogStatus.INFO, "Service report was replaced by id successfully.");            
+            
+            return ProcessingResult.success(LogStatus.INFO, "Service report was replaced by id successfully.");          
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while replacing by id service report", e);
@@ -181,9 +183,10 @@ public class ServiceReports_RepositoryImpl implements ServiceReports_RepositoryI
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.");
             if (COLLECTION.find(eq("_id", id)).first() == null)
                 return ProcessingResult.error(LogStatus.WARNING, "Service report by id [" + id + "] doesn`t exist.");
-            else
-                COLLECTION.deleteOne(eq("_id", id));
-
+            
+            COLLECTION.deleteOne(eq("_id", id));
+            SavedServiceReports.delete(id);
+            
             return ProcessingResult.success(LogStatus.INFO, "Service report removed by id successfully.");
         }
         catch (Exception e) {

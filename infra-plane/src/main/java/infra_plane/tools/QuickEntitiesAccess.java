@@ -72,5 +72,5 @@ public class QuickEntitiesAccess {
 
         SavedTokens.add(id, tokensResult.getData());
         return tokensResult.getData();
-    }       
+    }    
 }

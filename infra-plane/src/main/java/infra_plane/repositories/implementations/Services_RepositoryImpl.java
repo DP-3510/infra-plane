@@ -261,6 +261,7 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
             
             COLLECTION.insertOne(newServiceDocument);
             SavedServices.update(serviceToPlace.getId(), serviceToPlace);
+            
             return ProcessingResult.success(LogStatus.INFO, "Service placed successfully.");
         }
         catch (Exception e) {
@@ -324,6 +325,7 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
     
             COLLECTION.replaceOne(eq("_id", serviceToReplace.getId()), serviceDocument);
             SavedServices.update(serviceToReplace.getId(), serviceToReplace);
+
             return ProcessingResult.success(LogStatus.INFO, "Service replaced by id successfully.");
         }
         catch (Exception e) {
@@ -341,6 +343,8 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null.");
             
             COLLECTION.deleteOne(eq("_id", id));
+            SavedServices.delete(id);
+
             return ProcessingResult.success(LogStatus.INFO, "Service removed by id successfully."); 
         }
         catch (Exception e) {

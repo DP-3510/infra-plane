@@ -175,6 +175,7 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
 
             COLLECTION.insertOne(tokenDocument);
             SavedTokens.update(tokenToPlace.getId(), tokenToPlace);
+            
             return ProcessingResult.success(LogStatus.INFO, "New token placed successfully");
         }
         catch (Exception e) {
@@ -216,6 +217,7 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
 
             COLLECTION.replaceOne(eq("_id", tokenToReplace.getId()), tokenDocument);
             SavedTokens.update(tokenToReplace.getId(), tokenToReplace);
+
             return ProcessingResult.error(LogStatus.INFO, "Token replaced by id successfully.");
         }
         catch (Exception e) {
@@ -233,6 +235,8 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.");
             
             COLLECTION.deleteOne(eq("_id", id));
+            SavedTokens.delete(id);
+
             return ProcessingResult.success(LogStatus.INFO, "Token removed by id.");
         }
         catch (Exception e) {

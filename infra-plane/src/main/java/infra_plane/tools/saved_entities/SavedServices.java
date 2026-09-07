@@ -1,12 +1,14 @@
 package infra_plane.tools.saved_entities;
 // java
 import java.util.HashMap;
+import java.util.Set;
 import java.util.List;
 import java.util.ArrayList;
 // mvn
 // core
 // own
 import infra_plane.models.service.Service_Model;
+import infra_plane.tools.QuickEntitiesAccess;
 
 public class SavedServices {
     
@@ -46,6 +48,14 @@ public class SavedServices {
         return services.get(id);
     }
 
+    public static Set keySet() {
+        return services.keySet();
+    }
+
+    public static HashMap<String, Long> lastActivityList() {
+        return lastActivity;
+    }
+
     public static void add(String id, Service_Model service) {
         if (id == null) return;
         if (service == null) return;
@@ -74,5 +84,24 @@ public class SavedServices {
         
         services.remove(id);
         lastActivity.remove(id);
+    }
+
+    public static void deleteAll() {
+        List<String> ids = new ArrayList<>(services.keySet());
+
+        for (int i = 0; i < ids.size(); i++) {
+            services.remove(ids.get(i));
+            lastActivity.remove(ids.get(i));
+        }
+    }
+
+    // additional
+    public static void reloadAll() {
+        List<String> ids = new ArrayList<>(services.keySet());
+        
+        deleteAll();
+        for (int i = 0; i < ids.size(); i++) {
+            add(ids.get(i), QuickEntitiesAccess.fetchService(ids.get(i)));
+        }
     }
 }

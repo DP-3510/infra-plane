@@ -129,6 +129,7 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
             
             COLLECTION.insertOne(configDocument);
             SavedConfigs.update(configToPlace.getId(), configToPlace);
+            
             return ProcessingResult.success(LogStatus.INFO, "New config placed successfully.");
         }
         catch (Exception e) {
@@ -160,6 +161,7 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
     
             COLLECTION.replaceOne(eq("_id", configToReplace.getId()), configDocument);
             SavedConfigs.update(configToReplace.getId(), configToReplace);
+
             return ProcessingResult.success(LogStatus.INFO, "Config replaced by id successfully.");
         }
         catch (Exception e) {
@@ -180,6 +182,8 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
                 return ProcessingResult.error(LogStatus.WARNING, "Config by id [" + id + "] doesn`t exist.");
             
             COLLECTION.deleteOne(eq("_id", id));
+            SavedConfigs.delete(id);
+            
             return ProcessingResult.success(LogStatus.INFO, "Config removed by id successfully.");
         }
         catch (Exception e) {
