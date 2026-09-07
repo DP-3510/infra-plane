@@ -94,6 +94,6 @@ public class Tokens_Controller {
         @RequestHeader("id") String id,
         @RequestParam("endPoint") String endPoint
     ) {
-        return tokensService.approveAccessToEndPoint(requestMakerId, Parse.toSha256(authClearKey).getData(), tokenOwner, Parse.toSha256(id).getData(), endPoint);
+        return tokensService.approveAccessToEndPoint(requestMakerId, Parse.toSha256(authClearKey).getData(), endPoint, tokenOwner, Parse.toSha256(id).getData());
     }    
 }
