@@ -7,20 +7,21 @@ import java.util.List;
 // core
 import core.interfaces.LxCommandInt;
 // own
-import infra_plane.tools.saved_entities.SavedConfigs;
+import infra_plane.tools.saved_entities.SavedServices;
 
 public class SavedServicesListCommand implements LxCommandInt {
 
     @Override
     public void processing() {
-        System.out.println("\tSaved config\t:\tremaining seconds to purge from ram");
+        List<String> savedServices = new ArrayList<>(SavedServices.keySet());
+        if (savedServices.size() == 0) System.out.println("For now there is no saved services in ram.");
 
-        List<String> savedConfigs = new ArrayList<>(SavedConfigs.keySet());
-        HashMap<String, Long> lastActivity = SavedConfigs.lastActivityList();
+        System.out.println("\tSaved service\t:\tremaining seconds to purge from ram");
+        HashMap<String, Long> lastActivity = SavedServices.lastActivityList();
 
-        for (int i = 0; i < savedConfigs.size(); i++) {
-            System.out.println("\t[" + savedConfigs.get(i) + "]\t" + ":" +
-            "\t[" + (600_000L - (lastActivity.get(savedConfigs.get(i)) - System.currentTimeMillis())) / 1000L + "]");
+        for (int i = 0; i < savedServices.size(); i++) {
+            System.out.println("\t[" + savedServices.get(i) + "]\t" + ":" +
+            "\t[" + (600_000L - (lastActivity.get(savedServices.get(i)) - System.currentTimeMillis())) / 1000L + "]");
         }
     }
 

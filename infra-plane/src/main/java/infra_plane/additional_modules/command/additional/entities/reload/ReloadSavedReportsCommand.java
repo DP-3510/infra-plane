@@ -11,7 +11,7 @@ public class ReloadSavedReportsCommand implements LxCommandInt {
     @Override 
     public void processing() {
         SavedServiceReports.reloadAll();
-        System.out.println("\nSuccessfully reloaded all saved services reports.\n");
+        System.out.println("\nSuccessfully reloaded all saved reports.\n");
     }
 
 }

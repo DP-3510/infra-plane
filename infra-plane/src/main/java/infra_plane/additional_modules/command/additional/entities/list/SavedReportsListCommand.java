@@ -13,14 +13,15 @@ public class SavedReportsListCommand implements LxCommandInt {
     
     @Override
     public void processing() {
-        System.out.println("\tSaved service report\t:\tremaining seconds to purge from ram");
-
-        List<String> savedConfigs = new ArrayList<>(SavedServiceReports.keySet());
+        List<String> savedReports = new ArrayList<>(SavedServiceReports.keySet());
+        if (savedReports.size() == 0) System.out.println("For now there is no saved reports in ram.");
+        
+        System.out.println("\tSaved report\t:\tremaining seconds to purge from ram");
         HashMap<String, Long> lastActivity = SavedServiceReports.lastActivityList();
 
-        for (int i = 0; i < savedConfigs.size(); i++) {
-            System.out.println("\t[" + savedConfigs.get(i) + "]\t" + ":" + 
-            "\t[" + (600_000L - (lastActivity.get(savedConfigs.get(i)) - System.currentTimeMillis())) / 1000L + "]");
+        for (int i = 0; i < savedReports.size(); i++) {
+            System.out.println("\t[" + savedReports.get(i) + "]\t" + ":" + 
+            "\t[" + (600_000L - (lastActivity.get(savedReports.get(i)) - System.currentTimeMillis())) / 1000L + "]");
         }
     }
 

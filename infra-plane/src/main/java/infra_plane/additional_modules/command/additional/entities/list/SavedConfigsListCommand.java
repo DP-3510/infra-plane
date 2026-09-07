@@ -13,9 +13,10 @@ public class SavedConfigsListCommand implements LxCommandInt {
     
     @Override
     public void processing() {
-        System.out.println("\tSaved config\t:\tremaining seconds to purge from ram");
-
         List<String> savedConfigs = new ArrayList<>(SavedConfigs.keySet());
+        if (savedConfigs.size() == 0) System.out.println("For now there is no saved configs in ram.");
+
+        System.out.println("\tSaved config\t:\tremaining seconds to purge from ram");
         HashMap<String, Long> lastActivity = SavedConfigs.lastActivityList();
 
         for (int i = 0; i < savedConfigs.size(); i++) {
