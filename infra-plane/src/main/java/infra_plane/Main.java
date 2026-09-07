@@ -19,6 +19,8 @@ import infra_plane.additional_modules.L2AppStarterImpl;
 public class Main {
     public static void main(String[] args) throws Exception {
         try {
+            ModuleManager.initTerminal();
+
             CoreStarter coreStarter = new CoreStarter();
             L2AppStarterImpl l2AppStarterImpl = new L2AppStarterImpl();
             
@@ -28,7 +30,6 @@ public class Main {
             springBootStart(args);        
             clearSecrets();
 
-            ModuleManager.initTerminal();
             ModuleManager.getTerminal().start();
 
         } catch (Exception e) {
