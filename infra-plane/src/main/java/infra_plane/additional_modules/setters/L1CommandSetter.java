@@ -25,23 +25,23 @@ public class L1CommandSetter {
         // help command
         terminal.replaceCommand("$ help", new L1HelpCommand());
         // entities list commands
-        terminal.replaceCommand("$ saved-services", new SavedServicesListCommand());
-        terminal.replaceCommand("$ saved-cofngis", new SavedConfigsListCommand());
-        terminal.replaceCommand("$ saved-reports", new SavedReportsListCommand());
-        terminal.replaceCommand("$ saved-tokens", new SavedTokensListCommand());
-        terminal.replaceCommand("$ saved-entities", new SavedEntitiesListCommand());
+        terminal.placeCommand("$ saved-services", new SavedServicesListCommand());
+        terminal.placeCommand("$ saved-cofngis", new SavedConfigsListCommand());
+        terminal.placeCommand("$ saved-reports", new SavedReportsListCommand());
+        terminal.placeCommand("$ saved-tokens", new SavedTokensListCommand());
+        terminal.placeCommand("$ saved-entities", new SavedEntitiesListCommand());
         // entities reload commands
-        terminal.replaceCommand("$ reload-services", new ReloadSavedServicesCommand());
-        terminal.replaceCommand("$ reload-configs", new ReloadSavedConfigsCommand());
-        terminal.replaceCommand("$ reload-reports", new ReloadSavedReportsCommand());
-        terminal.replaceCommand("$ reload-tokens", new ReloadSavedTokensCommand());
-        terminal.replaceCommand("$ reload-entities", new ReloadSavedEntitiesCommand());
+        terminal.placeCommand("$ reload-services", new ReloadSavedServicesCommand());
+        terminal.placeCommand("$ reload-configs", new ReloadSavedConfigsCommand());
+        terminal.placeCommand("$ reload-reports", new ReloadSavedReportsCommand());
+        terminal.placeCommand("$ reload-tokens", new ReloadSavedTokensCommand());
+        terminal.placeCommand("$ reload-entities", new ReloadSavedEntitiesCommand());
         // entities purge commands
-        terminal.replaceCommand("$ purge-services", new PurgeSavedServicesCommand());
-        terminal.replaceCommand("$ purge-configs", new PurgeSavedConfigsCommand());
-        terminal.replaceCommand("$ purge-reports", new PurgeSavedReportsCommand());
-        terminal.replaceCommand("$ purge-tokens", new PurgeSavedTokensCommand());
-        terminal.replaceCommand("$ purge-entities", new PurgeSavedEntitiesCommand());
+        terminal.placeCommand("$ purge-services", new PurgeSavedServicesCommand());
+        terminal.placeCommand("$ purge-configs", new PurgeSavedConfigsCommand());
+        terminal.placeCommand("$ purge-reports", new PurgeSavedReportsCommand());
+        terminal.placeCommand("$ purge-tokens", new PurgeSavedTokensCommand());
+        terminal.placeCommand("$ purge-entities", new PurgeSavedEntitiesCommand());
     }
 
 }
