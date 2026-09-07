@@ -2,17 +2,14 @@ package infra_plane.security;
 // java
 // mvn
 // core
+import core.tools.debugging.ProcessingResult;
+import core.tools.debugging.ProcessingResult.LogStatus;
 // own
 import infra_plane.models.service.Permissions_Model;
 import infra_plane.models.service.Service_Model;
 import infra_plane.models.service_report.ServiceReport_Model;
 import infra_plane.models.token.Token_Model;
 import infra_plane.tools.saved_entities.*;
-
-import com.mongodb.client.model.search.LogSearchScoreExpression;
-
-import core.tools.debugging.ProcessingResult;
-import core.tools.debugging.ProcessingResult.LogStatus;
 import infra_plane.models.config.Config_Model;
 import infra_plane.tools.QuickEntitiesAccess;
 
@@ -27,7 +24,7 @@ public class SecurityController {
         
         if (service == null || config == null) return false;
         if (!service.getOwnedConfigs().contains(configId) || !config.getOwners().contains(serviceId)) {
-            ProcessingResult.error(LogStatus.WARNING, "Failed approve config ownership, service [" + serviceId + "], config [" + configId + "].");
+            ProcessingResult.error(LogStatus.WARNING, "Failed approve config ownership, service owner [" + serviceId + "], config [" + configId + "].");
             return false;
         }
         
@@ -43,7 +40,7 @@ public class SecurityController {
         
         if (service == null || serviceReport == null) return false;
         if (!service.getOwnedServiceReports().contains(serviceReportId) || !serviceReport.getOwners().contains(serviceId)) {
-            ProcessingResult.error(LogStatus.WARNING, "Failed approve service report ownership, service [" + serviceId + "], report [" + serviceReportId + "]");
+            ProcessingResult.error(LogStatus.WARNING, "Failed approve service report ownership, service owner [" + serviceId + "], report [" + serviceReportId + "]");
             return false;
         }
         
@@ -59,7 +56,7 @@ public class SecurityController {
 
         if (service == null || token == null) return false;
         if (!service.getOwnedTokens().contains(tokenId) || !token.getOwners().contains(serviceId)) {
-            ProcessingResult.error(LogStatus.WARNING, "Failed approve tooken ownership, service [" + serviceId + "], token [" + tokenId + "'.");
+            ProcessingResult.error(LogStatus.WARNING, "Failed approve token ownership, service owner [" + serviceId + "], token [" + tokenId + "].");
             return false;
         }
 
@@ -111,7 +108,7 @@ public class SecurityController {
 
         Config_Model config = QuickEntitiesAccess.fetchConfig(configId);
         if (!config.getIsActive()) {
-            ProcessingResult.error(LogStatus.WARNING, "Config [" + configId + "], is signed as innactive, service [" + serviceId + "].");
+            ProcessingResult.error(LogStatus.WARNING, "Config [" + configId + "], is signed as innactive, service owner [" + serviceId + "].");
             return false;
         }
         
@@ -128,7 +125,7 @@ public class SecurityController {
 
         ServiceReport_Model serviceReport = QuickEntitiesAccess.fetchServiceReport(serviceReportId);
         if (!serviceReport.getIsActive()) {
-            ProcessingResult.error(LogStatus.WARNING, "Report [" + serviceReportId + "], is signed as innactive, service [" + serviceId + "].");
+            ProcessingResult.error(LogStatus.WARNING, "Report [" + serviceReportId + "], is signed as innactive, service owner [" + serviceId + "].");
             return false;
         }
         
