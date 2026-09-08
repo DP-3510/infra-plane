@@ -24,7 +24,8 @@ public class SecurityController {
         
         if (service == null || config == null) return false;
         if (!service.getOwnedConfigs().contains(configId) || !config.getOwners().contains(serviceId)) {
-            ProcessingResult.error(LogStatus.WARNING, "Failed approve config ownership, service owner [" + serviceId + "], config [" + configId + "].");
+            ProcessingResult.error(LogStatus.WARNING, "Failed approve config ownership,\n" + 
+            "\t\t\t\t\t\tservice owner [" + serviceId + "], config [" + configId + "].");
             return false;
         }
         
@@ -40,7 +41,9 @@ public class SecurityController {
         
         if (service == null || serviceReport == null) return false;
         if (!service.getOwnedServiceReports().contains(serviceReportId) || !serviceReport.getOwners().contains(serviceId)) {
-            ProcessingResult.error(LogStatus.WARNING, "Failed approve service report ownership, service owner [" + serviceId + "], report [" + serviceReportId + "]");
+            ProcessingResult.error(LogStatus.WARNING, "Failed approve service report ownership,\n" + 
+            "\t\t\t\t\t\tservice owner [" + serviceId + "],\n" + 
+            "\t\t\t\t\t\treport [" + serviceReportId + "]");
             return false;
         }
         
@@ -56,7 +59,10 @@ public class SecurityController {
 
         if (service == null || token == null) return false;
         if (!service.getOwnedTokens().contains(tokenId) || !token.getOwners().contains(serviceId)) {
-            ProcessingResult.error(LogStatus.WARNING, "Failed approve token ownership, service owner [" + serviceId + "], token [" + tokenId + "].");
+            ProcessingResult.error(LogStatus.WARNING, "Failed approve token ownership,\n" + 
+                "\t\t\t\t\t\tservice owner [" + serviceId + "],\n" + 
+                "\t\t\t\t\t\ttoken [" + tokenId + "]."
+            );
             return false;
         }
 
@@ -108,10 +114,11 @@ public class SecurityController {
 
         Config_Model config = QuickEntitiesAccess.fetchConfig(configId);
         if (!config.getIsActive()) {
-            ProcessingResult.error(LogStatus.WARNING, "Config [" + configId + "], is signed as innactive, service owner [" + serviceId + "].");
+            ProcessingResult.error(LogStatus.WARNING, "Config [" + configId + "], is signed as innactive,\n" + 
+                "\t\t\t\t\t\tservice owner [" + serviceId + "]."
+            );
             return false;
-        }
-        
+        }        
         return true;
     }
 
@@ -125,10 +132,11 @@ public class SecurityController {
 
         ServiceReport_Model serviceReport = QuickEntitiesAccess.fetchServiceReport(serviceReportId);
         if (!serviceReport.getIsActive()) {
-            ProcessingResult.error(LogStatus.WARNING, "Report [" + serviceReportId + "], is signed as innactive, service owner [" + serviceId + "].");
+            ProcessingResult.error(LogStatus.WARNING, "Report [" + serviceReportId + "], is signed as innactive,\n" + 
+                "\t\t\t\t\t\tservice owner [" + serviceId + "]."
+            );
             return false;
-        }
-        
+        }        
         return true;
     }
 
