@@ -14,14 +14,17 @@ public class SavedServicesListCommand implements LxCommandInt {
     @Override
     public void processing() {
         List<String> savedServices = new ArrayList<>(SavedServices.keySet());
-        if (savedServices.size() == 0) System.out.println("For now there is no saved services in ram.");
+        if (savedServices.size() == 0) {
+            System.out.println("For now there is no saved services in ram.");
+            return;
+        }
 
         System.out.println("\tSaved service\t:\tremaining seconds to purge from ram");
         HashMap<String, Long> lastActivity = SavedServices.lastActivityList();
 
         for (int i = 0; i < savedServices.size(); i++) {
             System.out.println("\t[" + savedServices.get(i) + "]\t" + ":" +
-            "\t[" + (600_000L - (lastActivity.get(savedServices.get(i)) - System.currentTimeMillis())) / 1000L + "]");
+            "\t[" + (((60_000L * 10L) - (System.currentTimeMillis() - lastActivity.get(savedServices.get(i)) ))) / 1000L + "]");
         }
     }
 
