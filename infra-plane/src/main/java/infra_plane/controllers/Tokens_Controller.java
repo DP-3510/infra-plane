@@ -91,7 +91,7 @@ public class Tokens_Controller {
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestHeader("Token-Owner") String tokenOwner,
-        @RequestHeader("id") String id,
+        @RequestHeader("Id") String id,
         @RequestParam("endPoint") String endPoint
     ) {
         return tokensService.approveAccessToEndPoint(requestMakerId, Parse.toSha256(authClearKey).getData(), endPoint, tokenOwner, Parse.toSha256(id).getData());
