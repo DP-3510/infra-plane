@@ -14,7 +14,7 @@ public class L2AppStarterImpl implements LxAppStarterInt {
     public void processing() {
         ProcessingResult result;
         try {
-            result = ProcessingResult.success(LogStatus.INFO, "<==================== L2 ADIITIONAL-INFRA-PLANE STARTED ====================>");
+            result = ProcessingResult.success(LogStatus.INFO, "<=== L2 ADIITIONAL-INFRA-PLANE STARTED ===>");
             if (!ModuleManager.getDebuggingConfigurations().INFO_OUT_PUT) System.out.println(result.getLog());
 
             AdditionalDataLoadController_Impl additionalLoader = new AdditionalDataLoadController_Impl();
@@ -25,7 +25,7 @@ public class L2AppStarterImpl implements LxAppStarterInt {
 
             new L1CommandSetter().processing();
 
-            ProcessingResult.success(LogStatus.WARNING, "<==================== L2 ADIITIONAL-INFRA-PLANE LAYER LOGS ENDS HERE ====================>");
+            ProcessingResult.success(LogStatus.WARNING, "<=== L2 ADIITIONAL-INFRA-PLANE LAYER LOGS ENDS HERE ===>");
         }
         catch (Exception e) {
             ProcessingResult.error(LogStatus.EXCEPTION, "Exception while starting L2AppStarter.", e);
