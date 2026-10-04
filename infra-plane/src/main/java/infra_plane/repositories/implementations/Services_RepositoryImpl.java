@@ -89,7 +89,7 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
                     for (int j = 0; j < stringPermissions.size(); j++) {
                         permissions.add(Permissions_Model.valueOf(stringPermissions.get(j)));
                     }
-                    serviceReports.add(new Report_Model(id, permissions));                    
+                    serviceReports.add(new Report_Model(serviceReportsKeys.get(i), permissions));                    
                     System.out.println("service report [" + serviceReportsKeys.get(i) + "]");
                     System.out.println("permissions [" + permissions.toString() + "]");
                 }
