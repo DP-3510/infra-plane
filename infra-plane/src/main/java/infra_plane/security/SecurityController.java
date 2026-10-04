@@ -42,15 +42,15 @@ public class SecurityController {
         Service_Model service = QuickEntitiesAccess.fetchService(serviceId);
         ServiceReport_Model serviceReport = QuickEntitiesAccess.fetchServiceReport(serviceReportId);
         
-        List<Report_Model> serviceReports = service.getOwnedServiceReports();
-        List<String> serviceReportsId = new ArrayList<>();
+        List<Report_Model> ownedServiceReports = service.getOwnedServiceReports();
+        List<String> ownedServiceReportsId = new ArrayList<>();
         
-        for (int i = 0; i < serviceReports.size(); i++) {
-            serviceReportsId.add(serviceReports.get(i).getId());
+        for (int i = 0; i < ownedServiceReports.size(); i++) {
+            ownedServiceReportsId.add(ownedServiceReports.get(i).getId());
         }
 
         if (service == null || serviceReport == null) return false;
-        if (!serviceReportsId.contains(serviceReportId) || !serviceReport.getOwners().contains(serviceId)) {
+        if (!ownedServiceReportsId.contains(serviceReportId) || !serviceReport.getOwners().contains(serviceId)) {
             ProcessingResult.error(LogStatus.WARNING, "Failed approve service report ownership,\n" + 
             "\t\t\t\t\t\trequest maker [" + serviceId + "],\n" + 
             "\t\t\t\t\t\treport [" + serviceReportId + "],\n" +
