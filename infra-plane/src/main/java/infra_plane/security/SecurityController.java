@@ -154,14 +154,13 @@ public class SecurityController {
             );
             return false;
         }        
-        if (ValidateAction.serviceToServiceReport(QuickEntitiesAccess.fetchService(serviceId), serviceReportId, requiredPermission)) {
+        if (!ValidateAction.serviceToServiceReport(QuickEntitiesAccess.fetchService(serviceId), serviceReportId, requiredPermission)) {
             ProcessingResult.error(LogStatus.WARNING, "Service [" + serviceId + "],\n" +
                 "\t\t\t\t\t\tdoes not have permission [" + requiredPermission.toString() + "],\n" +
                 "\t\t\t\t\t\tfor service report [" + serviceReportId + "]."
             );
             return false;
         }
-
         return true;
     }
 
