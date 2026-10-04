@@ -77,7 +77,7 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
             // service reports
             Document serviceReportsDocument = serviceDocument.get("ownedServiceReports", Document.class);
             if (serviceReportsDocument != null) {
-                
+                System.out.println("\nservice [" + service.getId() + "]");
                 List<String> serviceReportsKeys = new ArrayList<>(serviceReportsDocument.keySet());
                 List<Report_Model> serviceReports = new ArrayList<>();
 
@@ -90,9 +90,11 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
                         permissions.add(Permissions_Model.valueOf(stringPermissions.get(j)));
                     }
                     serviceReports.add(new Report_Model(id, permissions));                    
+                    System.out.println("service report [" + serviceReportsKeys.get(i) + "]");
+                    System.out.println("permissions [" + permissions.toString() + "]");
                 }
                 if (serviceReports != null) service.setOwnedServiceReports(serviceReports);
-            }            
+            }
 
             // tokens
             List<String> tokens = serviceDocument.getList("ownedTokens", String.class);
