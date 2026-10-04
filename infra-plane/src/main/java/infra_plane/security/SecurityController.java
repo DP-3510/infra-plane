@@ -49,6 +49,11 @@ public class SecurityController {
             ownedServiceReportsId.add(ownedServiceReports.get(i).getId());
         }
 
+        System.out.println("\nowned service reports ids [" + ownedServiceReportsId.toString() + "]");
+        System.out.println("required service report id [" + serviceReportId + "]");
+        System.out.println("request maker id [" + serviceId + "].\n");
+        
+
         if (service == null || serviceReport == null) return false;
         if (!ownedServiceReportsId.contains(serviceReportId) || !serviceReport.getOwners().contains(serviceId)) {
             ProcessingResult.error(LogStatus.WARNING, "Failed approve service report ownership,\n" + 
