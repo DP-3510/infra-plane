@@ -1,5 +1,7 @@
 package infra_plane.security;
+import java.util.ArrayList;
 // java
+import java.util.List;
 // mvn
 // core
 import core.tools.debugging.ProcessingResult;
@@ -40,11 +42,19 @@ public class SecurityController {
         Service_Model service = QuickEntitiesAccess.fetchService(serviceId);
         ServiceReport_Model serviceReport = QuickEntitiesAccess.fetchServiceReport(serviceReportId);
         
+        List<Report_Model> serviceReports = service.getOwnedServiceReports();
+        List<String> serviceReportsId = new ArrayList<>();
+        
+        for (int i = 0; i < serviceReports.size(); i++) {
+            serviceReportsId.add(serviceReports.get(i).getId());
+        }
+
         if (service == null || serviceReport == null) return false;
-        if (!service.getOwnedServiceReports().contains(serviceReportId) || !serviceReport.getOwners().contains(serviceId)) {
+        if (!serviceReportsId.contains(serviceReportId) || !serviceReport.getOwners().contains(serviceId)) {
             ProcessingResult.error(LogStatus.WARNING, "Failed approve service report ownership,\n" + 
-            "\t\t\t\t\t\tservice owner [" + serviceId + "],\n" + 
-            "\t\t\t\t\t\treport [" + serviceReportId + "]");
+            "\t\t\t\t\t\trequest maker [" + serviceId + "],\n" + 
+            "\t\t\t\t\t\treport [" + serviceReportId + "],\n" +
+            "\t\t\t\t\t\treport owners [" + serviceReport.getOwners().toString() + "].");
             return false;
         }
         
