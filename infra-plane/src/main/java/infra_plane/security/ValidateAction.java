@@ -96,6 +96,10 @@ public class ValidateAction {
         
         for (int i = 0; i < serviceReports.size(); i++) {
             if (serviceReports.get(i).getId().equals(serviceReportId)) {
+                System.out.println("\nfound service report [" + serviceReports.get(i).getId() + "]");
+                System.out.println("required permission [" + requiredPermission.toString() + "]");
+                System.out.println("owning permissions [" + serviceReports.get(i).getPermissions().toString() + "]");
+
                 return serviceReports.get(i).getPermissions().contains(requiredPermission);
             }
         }
