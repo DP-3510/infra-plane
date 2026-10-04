@@ -2,6 +2,8 @@ package infra_plane.repositories.implementations;
 // java
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+
 // mvn
 import com.mongodb.client.MongoCollection;
 import org.bson.Document;
@@ -14,10 +16,7 @@ import core.tools.debugging.ProcessingResult.LogStatus;
 // own
 import infra_plane.additional_modules.configs.MongoDBConfgurations;
 import infra_plane.additional_modules.setters.MongoDBSetter;
-import infra_plane.models.service.Collection_Model;
-import infra_plane.models.service.DataBase_Model;
-import infra_plane.models.service.Permissions_Model;
-import infra_plane.models.service.Service_Model;
+import infra_plane.models.service.*;
 import infra_plane.repositories.interfaces.Services_RepositoryInt;
 import infra_plane.tools.saved_entities.SavedServices;
 
@@ -70,16 +69,36 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
             service.setId(serviceDocument.getString("_id"));
             service.setIsActive(serviceDocument.getBoolean("isActive", false));
             service.setAuthHashKey(serviceDocument.getString("authHashKey"));        
-    
+            
+            // configs
             List<String> configs = serviceDocument.getList("ownedConfigs", String.class);
             if (configs != null) service.setOwnedConfigs(configs);
 
-            List<String> serviceReports = serviceDocument.getList("ownedServiceReports", String.class);
-            if (configs != null) service.setOwnedServiceReports(serviceReports);
+            // service reports
+            Document serviceReportsDocument = serviceDocument.get("ownedServiceReports", Document.class);
+            if (serviceReportsDocument != null) {
+                
+                List<String> serviceReportsKeys = new ArrayList<>(serviceReportsDocument.keySet());
+                List<Report_Model> serviceReports = new ArrayList<>();
 
+                for (int i = 0; i < serviceReportsKeys.size(); i++) {
+                    
+                    List<String> stringPermissions = serviceReportsDocument.getList(serviceReportsKeys.get(i), String.class);
+                    List<Permissions_Model> permissions = new ArrayList<>();
+
+                    for (int j = 0; j < stringPermissions.size(); j++) {
+                        permissions.add(Permissions_Model.valueOf(stringPermissions.get(j)));
+                    }
+                    serviceReports.add(new Report_Model(id, permissions));                    
+                }
+                if (serviceReports != null) service.setOwnedServiceReports(serviceReports);
+            }            
+
+            // tokens
             List<String> tokens = serviceDocument.getList("ownedTokens", String.class);
             if (tokens != null) service.setOwnedTokens(tokens);
 
+            // databases
             List<DataBase_Model> dataBases = new ArrayList<>();
             Document dataBaseDocument = serviceDocument.get("dataBaseList", Document.class);
     
@@ -143,15 +162,35 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
                 service.setIsActive(serviceDocument.getBoolean("isActive", false));
                 service.setAuthHashKey(serviceDocument.getString("authHashKey"));        
                 
+                // configs
                 List<String> configs = serviceDocument.getList("ownedConfigs", String.class);
                 if (configs != null) service.setOwnedConfigs(configs);
-
-                List<String> serviceReports = serviceDocument.getList("ownedServiceReports", String.class);
-                if (configs != null) service.setOwnedServiceReports(serviceReports);
                 
+                // service reports
+                Document serviceReportsDocument = serviceDocument.get("ownedServiceReports", Document.class);
+                if (serviceReportsDocument != null) {
+                    
+                    List<String> serviceReportsKeys = new ArrayList<>(serviceReportsDocument.keySet());
+                    List<Report_Model> serviceReports = new ArrayList<>();
+                    
+                    for (int j = 0; j < serviceReportsKeys.size(); j++) {
+                        
+                        List<String> stringPermissions = serviceReportsDocument.getList(serviceReportsKeys.get(j), String.class);
+                        List<Permissions_Model> permisssions = new ArrayList<>();
+                        
+                        for (int k = 0; k < stringPermissions.size(); k++) {
+                            permisssions.add(Permissions_Model.valueOf(stringPermissions.get(k)));
+                        }
+                        serviceReports.add(new Report_Model(serviceReportsKeys.get(j), permisssions));
+                    }
+                    if (serviceReports != null) service.setOwnedServiceReports(serviceReports);
+                }                
+                
+                // tokens
                 List<String> tokens = serviceDocument.getList("ownedTokens", String.class);
                 if (tokens != null) service.setOwnedTokens(tokens);
                 
+                // databases
                 List<DataBase_Model> dataBases = new ArrayList<>();
                 Document dataBaseDocument = serviceDocument.get("dataBaseList", Document.class);
                 
@@ -217,14 +256,30 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
             newServiceDocument.append("isActive", serviceToPlace.getIsActive());
             newServiceDocument.append("authHashKey", serviceToPlace.getAuthHashKey());            
 
+            // configs
             List<String> configs = serviceToPlace.getOwnedConfigs();
             if (configs == null || configs.isEmpty()) newServiceDocument.append("ownedConfigs", new ArrayList());
             else newServiceDocument.append("ownedConfigs", configs);
             
-            List<String> serviceReports = serviceToPlace.getOwnedServiceReports();
-            if (serviceReports == null || serviceReports.isEmpty()) newServiceDocument.append("ownedServiceReports", new ArrayList());
-            else newServiceDocument.append("ownedServiceReports", serviceReports);
+            // services reports
+            List<Report_Model> serviceReports = serviceToPlace.getOwnedServiceReports();
+            Document serviceReportsDocument = new Document();
 
+            if (serviceReports != null) {
+                
+                for (int i = 0; i < serviceReports.size(); i++) {
+                    List<Permissions_Model> permissions = serviceReports.get(i).getPermissions();
+                    List<String> stringPermissions = new ArrayList<>();
+
+                    for (int j = 0; j < permissions.size(); j++) {
+                        stringPermissions.add(permissions.get(j).toString());
+                    }
+                    serviceReportsDocument.append(serviceReports.get(i).getId(), stringPermissions);
+                }
+            }
+            newServiceDocument.append("ownedServiceReports", serviceReportsDocument);
+            
+            // tokens
             List<String> tokens = serviceToPlace.getOwnedTokens();
             if (tokens == null || tokens.isEmpty()) newServiceDocument.append("ownedTokens", new ArrayList());
             else newServiceDocument.append("ownedTokens", tokens);
@@ -284,13 +339,31 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
             
             serviceDocument.append("_id", serviceToReplace.getId());
             serviceDocument.append("isActive", serviceToReplace.getIsActive());
-            serviceDocument.append("authHashKey", serviceToReplace.getAuthHashKey());            
-    
+            serviceDocument.append("authHashKey", serviceToReplace.getAuthHashKey());
+            // configs
             serviceDocument.append("ownedConfigs", serviceToReplace.getOwnedConfigs());
-            serviceDocument.append("ownedServiceReports", serviceToReplace.getOwnedServiceReports());
-            serviceDocument.append("ownedTokens", serviceToReplace.getOwnedTokens());
+            
+            // service reports
+            Document serviceReportsDocument = new Document();
+            List<Report_Model> serviceReports = serviceToReplace.getOwnedServiceReports();
 
-            serviceDocument.append("dataBaseList", new Document());            
+            for (int i = 0; i < serviceReports.size(); i++) {
+                
+                List<Permissions_Model> permisssions = serviceReports.get(i).getPermissions();
+                List<String> stringPermisssions = new ArrayList<>();
+                
+                for (int j = 0; j < permisssions.size(); j++) {
+                    stringPermisssions.add(permisssions.get(j).toString());
+                }
+                serviceReportsDocument.append(serviceReports.get(i).getId(), stringPermisssions);
+            }
+            serviceDocument.append("ownedServiceReports", serviceReportsDocument);
+
+            // tokens
+            serviceDocument.append("ownedTokens", serviceToReplace.getOwnedTokens());
+            
+            // databases
+            serviceDocument.append("dataBaseList", new Document());
 
             Document dataBasesDocument = new Document();
             List<DataBase_Model> dataBases = serviceToReplace.getDataBases();

@@ -14,7 +14,7 @@ public class Service_Model {
     private String authHashKey;
     
     private List<String> ownedConfigs;
-    private List<String> ownedServiceReports;
+    private List<Report_Model> ownedServiceReports;
     private List<String> ownedTokens;
 
     private List<DataBase_Model> dataBases;
@@ -24,8 +24,15 @@ public class Service_Model {
         this.isActive = false;
     }
 
-    public Service_Model(String id, String authHashKey, boolean isActive,
-                         List<String> ownedConfigs, List<String> ownedServiceReports, List<String> ownedTokens, List<DataBase_Model> dataBases) {
+    public Service_Model(
+        String id, 
+        String authHashKey, 
+        boolean isActive,
+        List<String> ownedConfigs, 
+        List<Report_Model> ownedServiceReports, 
+        List<String> ownedTokens, 
+        List<DataBase_Model> dataBases
+    ) {
         this.id = id;
         this.authHashKey = authHashKey;
         this.isActive = isActive;
@@ -54,8 +61,8 @@ public class Service_Model {
     public void setOwnedConfigs(List<String> ownedConfigs) { this.ownedConfigs = ownedConfigs; }
 
     // SERVICE REPORTS
-    public List<String> getOwnedServiceReports() { return this.ownedServiceReports; }
-    public void setOwnedServiceReports(List<String> ownedServiceReports) { this.ownedServiceReports = ownedServiceReports; }
+    public List<Report_Model> getOwnedServiceReports() { return this.ownedServiceReports; }
+    public void setOwnedServiceReports(List<Report_Model> ownedServiceReports) { this.ownedServiceReports = ownedServiceReports; }
     
     // TOKENS
     public List<String> getOwnedTokens() { return this.ownedTokens; }

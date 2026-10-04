@@ -12,6 +12,16 @@ public class DataBase_Model {
     private String dataBaseName;
     private List<Collection_Model> collections;
 
+    public DataBase_Model() {}
+
+    public DataBase_Model(
+        String dataBaseName,
+        List<Collection_Model> collections
+    ) {
+        this.dataBaseName = dataBaseName;
+        this.collections = collections;
+    }
+
     // DATABASES
     public String getDataBaseName() { return this.dataBaseName; }
     public void setDataBaseName(String dataBaseName) { this.dataBaseName = dataBaseName; }

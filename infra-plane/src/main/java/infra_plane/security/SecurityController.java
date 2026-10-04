@@ -6,6 +6,7 @@ import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
 // own
 import infra_plane.models.service.Permissions_Model;
+import infra_plane.models.service.Report_Model;
 import infra_plane.models.service.Service_Model;
 import infra_plane.models.service_report.ServiceReport_Model;
 import infra_plane.models.token.Token_Model;
@@ -101,7 +102,7 @@ public class SecurityController {
         Permissions_Model requiredPermission
     ) {
         if (!isServiceAuthorized(id, authHashKey)) return false;
-        return ValidateAction.service(SavedServices.get(id), requiredPermission, dataBase, collection);
+        return ValidateAction.serviceToCollection(QuickEntitiesAccess.fetchService(id), requiredPermission, dataBase, collection);
     }
 
     public static boolean hasAccessForConfig(
@@ -125,11 +126,12 @@ public class SecurityController {
     public static boolean hasAccessForServiceReport(
         String serviceId,
         String authHashKey,
-        String serviceReportId
+        String serviceReportId,
+        Permissions_Model requiredPermission
     ) {
         if (!isServiceAuthorized(serviceId, authHashKey)) return false;
         if (!approveServiceReportOwnerShip(serviceId, serviceReportId)) return false;
-
+        
         ServiceReport_Model serviceReport = QuickEntitiesAccess.fetchServiceReport(serviceReportId);
         if (!serviceReport.getIsActive()) {
             ProcessingResult.error(LogStatus.WARNING, "Report [" + serviceReportId + "], is signed as innactive,\n" + 
@@ -137,6 +139,14 @@ public class SecurityController {
             );
             return false;
         }        
+        if (ValidateAction.serviceToServiceReport(QuickEntitiesAccess.fetchService(serviceId), serviceReportId, requiredPermission)) {
+            ProcessingResult.error(LogStatus.WARNING, "Service [" + serviceId + "],\n" +
+                "\t\t\t\t\t\tdoes not have permission [" + requiredPermission.toString() + "],\n" +
+                "\t\t\t\t\t\tfor service report [" + serviceReportId + "]."
+            );
+            return false;
+        }
+
         return true;
     }
 

@@ -9,12 +9,16 @@ import core.tools.debugging.ProcessingResult.LogStatus;
 import infra_plane.models.service.Collection_Model;
 import infra_plane.models.service.DataBase_Model;
 import infra_plane.models.service.Permissions_Model;
+import infra_plane.models.service.Report_Model;
 import infra_plane.models.service.Service_Model;
 
 public class ValidateAction {
 
-    public static boolean service(Service_Model requestMakerService, 
-        Permissions_Model requiredPermission, String requiredDataBase, String requiredCollection
+    public static boolean serviceToCollection(
+        Service_Model requestMakerService, 
+        Permissions_Model requiredPermission, 
+        String requiredDataBase, 
+        String requiredCollection
     ) {
         if (requestMakerService == null) {
             ProcessingResult.error(LogStatus.ERROR, "Variable [requestMakerService] is null, can`t proceed.");
@@ -67,4 +71,35 @@ public class ValidateAction {
         "\t\t\t\t\t\trequired permission [" + requiredPermission + "] \n");        
         return false;
     }
+
+    public static boolean serviceToServiceReport(
+        Service_Model service,
+        String serviceReportId,
+        Permissions_Model requiredPermission
+    ) {
+        if (service == null) {
+            ProcessingResult.error(LogStatus.ERROR, "Variable [service] is null, can`t proceed.");
+            return false;
+        }            
+
+        if (serviceReportId == null) {
+            ProcessingResult.error(LogStatus.ERROR, "Variable [serviceReportId] is null, can`t proceed.");
+            return false;
+        }
+
+        if (requiredPermission == null) {
+            ProcessingResult.error(LogStatus.ERROR, "Variable [requiredPermission] is null, can`t proceed.");
+            return false;
+        }
+
+        List<Report_Model> serviceReports = service.getOwnedServiceReports();
+        
+        for (int i = 0; i < serviceReports.size(); i++) {
+            if (serviceReports.get(i).getId().equals(serviceReportId)) {
+                return serviceReports.get(i).getPermissions().contains(requiredPermission);
+            }
+        }
+        return false;
+    }
+
 }

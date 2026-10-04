@@ -11,6 +11,7 @@ import core.tools.debugging.ProcessingResult.LogStatus;
 // owns
 import infra_plane.repositories.implementations.ServiceReports_RepositoryImpl;
 import infra_plane.models.service.Permissions_Model;
+import infra_plane.models.service.Report_Model;
 import infra_plane.models.service_report.ServiceReport_Model;
 import infra_plane.additional_modules.configs.MongoDBConfgurations;
 import infra_plane.security.SecurityController;
@@ -137,7 +138,7 @@ public class ServiceReports_Service {
         String id
     ) {
         try {
-            if (SecurityController.hasAccessForServiceReport(requestMakerId, authHashKey, id))
+            if (SecurityController.hasAccessForServiceReport(requestMakerId, authHashKey, id, Permissions_Model.READ))
                 return serviceReportsRepository.fetchById(id);
             
             return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
@@ -153,14 +154,14 @@ public class ServiceReports_Service {
     ) {
         try {
             if (SecurityController.isServiceAuthorized(requestMarketId, authHashKey)) {
-                List<String> ownedServiceReports = QuickEntitiesAccess.fetchService(requestMarketId).getOwnedServiceReports();
+                List<Report_Model> ownedServiceReports = QuickEntitiesAccess.fetchService(requestMarketId).getOwnedServiceReports();
                 List<ServiceReport_Model> serviceReports = new ArrayList<>();
 
                 for (int i = 0; i < ownedServiceReports.size(); i++) {
-                    ServiceReport_Model serviceReport = QuickEntitiesAccess.fetchServiceReport(ownedServiceReports.get(i));
+                    ServiceReport_Model serviceReport = QuickEntitiesAccess.fetchServiceReport(ownedServiceReports.get(i).getId());
                     
                     if (serviceReport != null) {
-                        if (serviceReport.getIsActive() && SecurityController.approveServiceReportOwnerShip(requestMarketId, ownedServiceReports.get(i))) {
+                        if (serviceReport.getIsActive() && SecurityController.approveServiceReportOwnerShip(requestMarketId, ownedServiceReports.get(i).getId())) {
                             serviceReports.add(serviceReport);
                         }
                     }
@@ -180,7 +181,7 @@ public class ServiceReports_Service {
         Map<String, Object> content
     ) {
         try {
-            if (SecurityController.hasAccessForServiceReport(requestMakerId, authHashKey, id)) {
+            if (SecurityController.hasAccessForServiceReport(requestMakerId, authHashKey, id, Permissions_Model.WRITE)) {
                 ServiceReport_Model serviceReportToReplace = QuickEntitiesAccess.fetchServiceReport(id);
                 serviceReportToReplace.setContent(content);
                 return serviceReportsRepository.replaceById(serviceReportToReplace);

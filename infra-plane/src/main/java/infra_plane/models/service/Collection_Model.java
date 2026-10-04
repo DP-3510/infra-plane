@@ -12,6 +12,16 @@ public class Collection_Model {
     private String collectionName;
     private List<Permissions_Model> permissions;
 
+    public Collection_Model() {}
+    
+    public Collection_Model(
+        String collectionName,
+        List<Permissions_Model> permissions
+    ) {
+        this.collectionName = collectionName;
+        this.permissions = permissions;
+    }
+
     // COLLECTION NAME
     public String getCollectionName() { return this.collectionName; }
     public void setCollectionName(String collectionName) { this.collectionName = collectionName; }
