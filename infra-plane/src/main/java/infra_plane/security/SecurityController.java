@@ -1,7 +1,7 @@
 package infra_plane.security;
-import java.util.ArrayList;
 // java
 import java.util.List;
+import java.util.ArrayList;
 // mvn
 // core
 import core.tools.debugging.ProcessingResult;
@@ -12,7 +12,6 @@ import infra_plane.models.service.Report_Model;
 import infra_plane.models.service.Service_Model;
 import infra_plane.models.service_report.ServiceReport_Model;
 import infra_plane.models.token.Token_Model;
-import infra_plane.tools.saved_entities.*;
 import infra_plane.models.config.Config_Model;
 import infra_plane.tools.QuickEntitiesAccess;
 
@@ -48,11 +47,6 @@ public class SecurityController {
         for (int i = 0; i < ownedServiceReports.size(); i++) {
             ownedServiceReportsId.add(ownedServiceReports.get(i).getId());
         }
-
-        System.out.println("\nowned service reports ids [" + ownedServiceReportsId.toString() + "]");
-        System.out.println("required service report id [" + serviceReportId + "]");
-        System.out.println("request maker id [" + serviceId + "].\n");
-        
 
         if (service == null || serviceReport == null) return false;
         if (!ownedServiceReportsId.contains(serviceReportId) || !serviceReport.getOwners().contains(serviceId)) {
