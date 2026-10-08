@@ -40,7 +40,7 @@ public class Configs_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
                 return configsRepository.checkExistanceById(id);
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while checking config existance by id", e);
@@ -56,7 +56,7 @@ public class Configs_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
                 return configsRepository.fetchById(id);
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching config by id", e);
@@ -71,7 +71,7 @@ public class Configs_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
                 return configsRepository.fetchAll();
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching all configs", e);
@@ -88,7 +88,7 @@ public class Configs_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
                 return configsRepository.place(newConfig);
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while placing config", e);
@@ -104,7 +104,7 @@ public class Configs_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
                 return configsRepository.replaceById(configToUpdate);
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while replacing config by id", e);
@@ -121,7 +121,7 @@ public class Configs_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.DELETE))
                 return configsRepository.removeById(id);
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while removing config by id", e);
@@ -138,7 +138,7 @@ public class Configs_Service {
             if (SecurityController.hasAccessForConfig(requestMakerId, authHashKey, id))
                 return configsRepository.fetchById(id);
 
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching owned config by id", e);
@@ -166,7 +166,7 @@ public class Configs_Service {
                 return ProcessingResult.success(LogStatus.INFO, "Successfully fetched owned available config list", configs);
             }
 
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching owned configs list", e);

@@ -38,7 +38,7 @@ public class Tokens_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
                 return tokensRepository.checkExistanceById(id);
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while checking token existance by id", e);
@@ -54,7 +54,7 @@ public class Tokens_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
                 return tokensRepository.fetchById(id);
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching token by id", e);
@@ -69,7 +69,7 @@ public class Tokens_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
                 return tokensRepository.fetchAll();
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching all tokens", e);
@@ -86,7 +86,7 @@ public class Tokens_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
                 return tokensRepository.place(newToken);
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while placing token", e);
@@ -102,7 +102,7 @@ public class Tokens_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))            
                 return tokensRepository.replaceById(tokenToUpdate);
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while replacing token by id", e);
@@ -119,7 +119,7 @@ public class Tokens_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.DELETE))
                 return tokensRepository.removeById(id);
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while removing token by id", e);
@@ -138,7 +138,7 @@ public class Tokens_Service {
             if (SecurityController.isAuthorizedTokenUsage(requestMakerId, authHashKey, requestedEndPoint, tokenOwnerId, tokenId))
                 return ProcessingResult.success(LogStatus.INFO, "Access approved.", true);
 
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.", false);
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.", false);
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while approving access to end point", e);

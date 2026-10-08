@@ -38,7 +38,7 @@ public class Services_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
                 return servicesRepository.checkExistanceById(id);
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while checking service existance by id", e);
@@ -54,7 +54,7 @@ public class Services_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
                 return servicesRepository.fetchById(id);
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fethcing service by id", e);
@@ -69,7 +69,7 @@ public class Services_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
                 return servicesRepository.fetchAll();
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fethcing all services", e);
@@ -86,7 +86,7 @@ public class Services_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
                 return servicesRepository.place(serviceToPlace);
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch(Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while placing service", e);
@@ -102,7 +102,7 @@ public class Services_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
                 return servicesRepository.replaceById(serviceToReplace);
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while replacing service by id", e);
@@ -119,7 +119,7 @@ public class Services_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.DELETE))
                 return servicesRepository.removeById(id);
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while removing service by id", e);

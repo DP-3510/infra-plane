@@ -42,7 +42,7 @@ public class ServiceReports_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
                 return serviceReportsRepository.checkExistanceById(id);
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while checking service report existance by id", e);
@@ -58,7 +58,7 @@ public class ServiceReports_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
                 return serviceReportsRepository.fetchById(id);
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching service report by id", e);
@@ -74,7 +74,7 @@ public class ServiceReports_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
                 return serviceReportsRepository.fetchAll();
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching all service reports", e);
@@ -92,7 +92,7 @@ public class ServiceReports_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
                 return serviceReportsRepository.place(serviceReportToPlace);
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while placing service report", e);
@@ -107,7 +107,7 @@ public class ServiceReports_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
                 return serviceReportsRepository.replaceById(serviceReportToReplace);
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while replacing service report by id", e);    
@@ -124,7 +124,7 @@ public class ServiceReports_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.DELETE))
                 return serviceReportsRepository.removeById(id);
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while removing service report by id", e);
@@ -167,7 +167,7 @@ public class ServiceReports_Service {
                     }
                 }
             }
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching owned service reports", e);
@@ -187,7 +187,7 @@ public class ServiceReports_Service {
                 return serviceReportsRepository.replaceById(serviceReportToReplace);
             }
 
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while replacing content of service report by id", e);

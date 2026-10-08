@@ -37,7 +37,7 @@ public class Universal_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
                 return universalRepository.checkExistanceById(dataBaseName, collectionName, id);
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         } 
         catch(Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while checking data existance by id", e);
@@ -54,7 +54,7 @@ public class Universal_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
                 return universalRepository.checkExistanceManyById(dataBaseName, collectionName, ids);
 
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while checking many data existance by id", e);
@@ -72,7 +72,7 @@ public class Universal_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))                
                 return universalRepository.fetchById(dataBaseName, collectionName, id);
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch(Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching data by id", e);
@@ -90,7 +90,7 @@ public class Universal_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
                 return universalRepository.fetchManyById(dataBaseName, collectionName, ids);
         
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching many data by id", e);
@@ -107,7 +107,7 @@ public class Universal_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
                 return universalRepository.fetchAll(dataBaseName, collectionName);
         
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching all data", e);
@@ -126,7 +126,7 @@ public class Universal_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
                 return universalRepository.place(dataBaseName, collectionName, body);
 
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch(Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while placing data", e);
@@ -144,7 +144,7 @@ public class Universal_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
                 return universalRepository.placeMany(dataBaseName, collectionName, bodies);
 
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch(Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while placing many data", e);
@@ -163,7 +163,7 @@ public class Universal_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
                 
                 return universalRepository.replaceById(dataBaseName, collectionName, body);
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch(Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while replacing data by id", e);
@@ -181,7 +181,7 @@ public class Universal_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
                 return universalRepository.replaceManyById(dataBaseName, collectionName, bodies);
                 
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch(Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while replacing many data by id", e);
@@ -201,7 +201,7 @@ public class Universal_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.DELETE))
                 return universalRepository.removeById(dataBaseName, collectionName, id);
             
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch(Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while removing data by id", e);
@@ -219,7 +219,7 @@ public class Universal_Service {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.DELETE))
                 return universalRepository.removeManyById(dataBaseName, collectionName, ids);
 
-            return ProcessingResult.error(LogStatus.WARNING, "Access denied.");
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch(Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while removing data by id", e);
