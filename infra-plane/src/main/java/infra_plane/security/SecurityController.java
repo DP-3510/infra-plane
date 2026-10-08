@@ -26,7 +26,7 @@ public class SecurityController {
         
         if (service == null || config == null) return false;
         if (!service.getOwnedConfigs().contains(configId) || !config.getOwners().contains(serviceId)) {
-            ProcessingResult.error(LogStatus.WARNING, "Failed approve config ownership,\n" + 
+            ProcessingResult.error(LogStatus.SECURITY, "Failed approve config ownership,\n" + 
             "\t\t\t\t\t\tservice owner [" + serviceId + "], config [" + configId + "].");
             return false;
         }
@@ -50,7 +50,7 @@ public class SecurityController {
 
         if (service == null || serviceReport == null) return false;
         if (!ownedServiceReportsId.contains(serviceReportId) || !serviceReport.getOwners().contains(serviceId)) {
-            ProcessingResult.error(LogStatus.WARNING, "Failed approve service report ownership,\n" + 
+            ProcessingResult.error(LogStatus.SECURITY, "Failed approve service report ownership,\n" + 
             "\t\t\t\t\t\trequest maker [" + serviceId + "],\n" + 
             "\t\t\t\t\t\treport [" + serviceReportId + "],\n" +
             "\t\t\t\t\t\treport owners [" + serviceReport.getOwners().toString() + "].");
@@ -69,7 +69,7 @@ public class SecurityController {
 
         if (service == null || token == null) return false;
         if (!service.getOwnedTokens().contains(tokenId) || !token.getOwners().contains(serviceId)) {
-            ProcessingResult.error(LogStatus.WARNING, "Failed approve token ownership,\n" + 
+            ProcessingResult.error(LogStatus.SECURITY, "Failed approve token ownership,\n" + 
                 "\t\t\t\t\t\tservice owner [" + serviceId + "],\n" + 
                 "\t\t\t\t\t\ttoken [" + tokenId + "]."
             );
@@ -84,7 +84,7 @@ public class SecurityController {
         String authHashKey
     ) {
         if (authHashKey == null) {
-            ProcessingResult.error(LogStatus.WARNING, "Auth hash key of service [" + id + "] is null.");
+            ProcessingResult.error(LogStatus.SECURITY, "Auth hash key of service [" + id + "] is null.");
             return false;
         }
 
@@ -92,11 +92,11 @@ public class SecurityController {
         if (service == null) return false;
 
         if (!service.getIsActive()) {
-            ProcessingResult.error(LogStatus.WARNING, "Service [" + id + "] is currently signed as innactive.");
+            ProcessingResult.error(LogStatus.SECURITY, "Service [" + id + "] is currently signed as innactive.");
             return false;
         }
         if (!service.getAuthHashKey().equals(authHashKey)) {
-            ProcessingResult.error(LogStatus.WARNING, "Failed matching auth hash keys, service [" + id + "].");
+            ProcessingResult.error(LogStatus.SECURITY, "Failed matching auth hash keys, service [" + id + "].");
             return false;
         }
 
@@ -124,7 +124,7 @@ public class SecurityController {
 
         Config_Model config = QuickEntitiesAccess.fetchConfig(configId);
         if (!config.getIsActive()) {
-            ProcessingResult.error(LogStatus.WARNING, "Config [" + configId + "], is signed as innactive,\n" + 
+            ProcessingResult.error(LogStatus.SECURITY, "Config [" + configId + "], is signed as innactive,\n" + 
                 "\t\t\t\t\t\tservice owner [" + serviceId + "]."
             );
             return false;
@@ -143,13 +143,13 @@ public class SecurityController {
         
         ServiceReport_Model serviceReport = QuickEntitiesAccess.fetchServiceReport(serviceReportId);
         if (!serviceReport.getIsActive()) {
-            ProcessingResult.error(LogStatus.WARNING, "Report [" + serviceReportId + "], is signed as innactive,\n" + 
+            ProcessingResult.error(LogStatus.SECURITY, "Report [" + serviceReportId + "], is signed as innactive,\n" + 
                 "\t\t\t\t\t\tservice owner [" + serviceId + "]."
             );
             return false;
         }        
         if (!ValidateAction.serviceToServiceReport(QuickEntitiesAccess.fetchService(serviceId), serviceReportId, requiredPermission)) {
-            ProcessingResult.error(LogStatus.WARNING, "Service [" + serviceId + "],\n" +
+            ProcessingResult.error(LogStatus.SECURITY, "Service [" + serviceId + "],\n" +
                 "\t\t\t\t\t\tdoes not have permission [" + requiredPermission.toString() + "],\n" +
                 "\t\t\t\t\t\tfor service report [" + serviceReportId + "]."
             );
@@ -170,7 +170,7 @@ public class SecurityController {
 
         Token_Model token = QuickEntitiesAccess.fetchToken(tokenId);
         if (!token.getIsActive()) {
-            ProcessingResult.error(LogStatus.WARNING, "Token [" + tokenId + "], is signed as innactive\n" +
+            ProcessingResult.error(LogStatus.SECURITY, "Token [" + tokenId + "], is signed as innactive\n" +
                 "\t\t\t\t\t\ttoken owner [" + tokenOwnerId + "],\n" +
                 "\t\t\t\t\t\trequest maker [" + requestMakerId + "],\n" +
                 "\t\t\t\t\t\trequested end point [" + requestedEndPoint + "]."
@@ -178,7 +178,7 @@ public class SecurityController {
             return false;
         }
         if (!token.getAllowedServices().containsKey(requestMakerId)) {
-            ProcessingResult.error(LogStatus.WARNING, "Requested service [" + requestMakerId + "],\n" +
+            ProcessingResult.error(LogStatus.SECURITY, "Requested service [" + requestMakerId + "],\n" +
                 "\t\t\t\t\t\tdoesnt present in token [" + tokenId + "],\n" +
                 "\t\t\t\t\t\ttoken owner [" + tokenOwnerId + "],\n" +
                 "\t\t\t\t\t\trequested end point [" + requestedEndPoint + "]."
@@ -186,15 +186,13 @@ public class SecurityController {
             return false;
         }
         if (!token.getAllowedServices().get(requestMakerId).getAllowedEndPoints().contains(requestedEndPoint)) {
-            ProcessingResult.error(LogStatus.WARNING, "End point [" + requestedEndPoint + "],\n" + 
+            ProcessingResult.error(LogStatus.SECURITY, "End point [" + requestedEndPoint + "],\n" + 
                 "\t\t\t\t\t\tis not present in token [" + tokenId + "],\n" +
                 "\t\t\t\t\t\ttoken owner [" + tokenOwnerId + "],\n"+
                 "\t\t\t\t\t\trequest maker [" + requestMakerId + "]."
             );
             return false;
         }
-
         return true;
     }
-
 }

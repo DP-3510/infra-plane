@@ -64,7 +64,7 @@ public class ValidateAction {
                 }
             }
         }
-        ProcessingResult.error(LogStatus.WARNING,  "Failed validate permission,\n" + 
+        ProcessingResult.error(LogStatus.SECURITY,  "Failed validate permission,\n" + 
         "\t\t\t\t\t\tservice             [" + requestMakerService.getId() + "], \n" +
         "\t\t\t\t\t\trequired database   [" + requiredDataBase + "],\n" +
         "\t\t\t\t\t\trequired collection [" + requiredCollection + "],\n" + 
