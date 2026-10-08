@@ -3,7 +3,6 @@ package infra_plane.repositories.implementations;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-
 // mvn
 import com.mongodb.client.MongoCollection;
 import org.bson.Document;
@@ -77,7 +76,6 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
             // service reports
             Document serviceReportsDocument = serviceDocument.get("ownedServiceReports", Document.class);
             if (serviceReportsDocument != null) {
-                System.out.println("\nservice [" + service.getId() + "]");
                 List<String> serviceReportsKeys = new ArrayList<>(serviceReportsDocument.keySet());
                 List<Report_Model> serviceReports = new ArrayList<>();
 
