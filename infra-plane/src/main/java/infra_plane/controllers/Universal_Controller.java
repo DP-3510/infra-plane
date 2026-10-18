@@ -31,13 +31,13 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
     }
 
     // READ
-    @GetMapping(EndPointConfigurations.UNIVERSAL_EXIST_BY_ID_END_POINT)
+    @PostMapping(EndPointConfigurations.UNIVERSAL_EXIST_BY_ID_END_POINT)
     public ProcessingResult<Boolean> chekExistanceById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("dataBaseName") String dataBaseName,
         @RequestParam("collectionName") String collectionName,
-        @RequestParam("id") String id
+        @RequestBody String id
     ) {
         return universalService.chekExistanceById(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, id);
     }
@@ -53,13 +53,13 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
     }
 
 
-    @GetMapping(EndPointConfigurations.UNIVERSAL_FETCH_BY_ID_END_POINT)
+    @PostMapping(EndPointConfigurations.UNIVERSAL_FETCH_BY_ID_END_POINT)
     public ProcessingResult<Document> fetchById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("dataBaseName") String dataBaseName,
         @RequestParam("collectionName") String collectionName,
-        @RequestParam("id") String id
+        @RequestBody String id
     ) {
         return universalService.fetchById(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, id);
     }
@@ -91,9 +91,9 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("dataBaseName") String dataBaseName,
         @RequestParam("collectionName") String collectionName,
-        @RequestBody Document body
+        @RequestBody Document document
     ) {
-        return universalService.place(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, body);
+        return universalService.place(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, document);
     }
     @PostMapping(EndPointConfigurations.UNIVERSAL_PLACE_MANY_END_POINT)
     public ProcessingResult<String> placeMany(
@@ -101,9 +101,9 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("dataBaseName") String dataBaseName,
         @RequestParam("collectionName") String collectionName,
-        @RequestBody List<Document> bodies
+        @RequestBody List<Document> documents
     ) {
-        return universalService.placeMany(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, bodies);
+        return universalService.placeMany(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, documents);
     }
 
     @PutMapping(EndPointConfigurations.UNIVERSAL_REPLACE_BY_ID_END_POINT)
@@ -112,9 +112,9 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("dataBaseName") String dataBaseName,
         @RequestParam("collectionName") String collectionName,
-        @RequestBody Document body
+        @RequestBody Document document
     ) {
-        return universalService.replaceById(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, body);
+        return universalService.replaceById(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, document);
     }
     @PutMapping(EndPointConfigurations.UNIVERSAL_REPLACE_MANY_BY_ID_END_POINT)
     public ProcessingResult<String> replaceManyById(
@@ -122,9 +122,9 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("dataBaseName") String dataBaseName,
         @RequestParam("collectionName") String collectionName,
-        @RequestBody List<Document> bodies
+        @RequestBody List<Document> documents
     ) {
-        return universalService.replaceManyById(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, bodies);
+        return universalService.replaceManyById(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, documents);
     }
 
     // DELETE

@@ -38,7 +38,7 @@ public class Universal_Service {
                 return universalRepository.checkExistanceById(dataBaseName, collectionName, id);
             
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
-        } 
+        }
         catch(Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while checking data existance by id", e);
         } 
@@ -116,15 +116,15 @@ public class Universal_Service {
     
     // WRITE
     public ProcessingResult<String> place(
-        String requestMakerId, 
+        String requestMakerId,
         String authHashKey,
-        String dataBaseName, 
-        String collectionName, 
-        Document body
+        String dataBaseName,
+        String collectionName,
+        Document document
     ) {
         try {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
-                return universalRepository.place(dataBaseName, collectionName, body);
+                return universalRepository.place(dataBaseName, collectionName, document);
 
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
@@ -138,11 +138,11 @@ public class Universal_Service {
         String authHashKey,
         String dataBaseName, 
         String collectionName, 
-        List<Document> bodies
+        List<Document> documents
     ) {
         try {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
-                return universalRepository.placeMany(dataBaseName, collectionName, bodies);
+                return universalRepository.placeMany(dataBaseName, collectionName, documents);
 
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
@@ -157,12 +157,12 @@ public class Universal_Service {
         String authHashKey,
         String dataBaseName, 
         String collectionName, 
-        Document body
+        Document document
     ) {
         try {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
                 
-                return universalRepository.replaceById(dataBaseName, collectionName, body);
+                return universalRepository.replaceById(dataBaseName, collectionName, document);
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch(Exception e) {
@@ -175,11 +175,11 @@ public class Universal_Service {
         String authHashKey,
         String dataBaseName, 
         String collectionName, 
-        List<Document> bodies
+        List<Document> documents
     ) {
         try {
             if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
-                return universalRepository.replaceManyById(dataBaseName, collectionName, bodies);
+                return universalRepository.replaceManyById(dataBaseName, collectionName, documents);
                 
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
@@ -225,5 +225,4 @@ public class Universal_Service {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while removing data by id", e);
         }
     }
-
 }
