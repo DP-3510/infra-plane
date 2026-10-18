@@ -128,13 +128,13 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
     }
 
     // DELETE
-    @DeleteMapping(EndPointConfigurations.UNIVERSAL_REMOVE_BY_ID_END_POINT)
+    @PostMapping(EndPointConfigurations.UNIVERSAL_REMOVE_BY_ID_END_POINT)
     public ProcessingResult<String> removeById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("dataBaseName") String dataBaseName,
         @RequestParam("collectionName") String collectionName,
-        @RequestParam("id") String id
+        @RequestBody String id
     ) {
         return universalService.removeById(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, id);
     }
