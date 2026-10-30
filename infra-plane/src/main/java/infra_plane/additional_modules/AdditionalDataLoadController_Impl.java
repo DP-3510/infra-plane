@@ -18,7 +18,7 @@ public class AdditionalDataLoadController_Impl implements LxDataLoadControllerIn
     }
     @Override
     public void loadRemoteData() {
-
+        
     }
     
     @Override
