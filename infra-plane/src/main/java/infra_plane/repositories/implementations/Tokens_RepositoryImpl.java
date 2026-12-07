@@ -33,7 +33,7 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
         MongoDBSetter.MongoCollectionFactory factory
     ) {
         this.COLLECTION = factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.TOKENS_COLLECTION_NAME).getData();
-        ModuleManager.addAdditionalModules("tokens-repository", this);
+        ModuleManager.addAdditionalModule("tokens-repository", this);
     }
     
     // READ

@@ -29,7 +29,7 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
         MongoDBSetter.MongoCollectionFactory factory
     ) {
         this.COLLECTION = factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.SERVICES_COLLECTION_NAME).getData();
-        ModuleManager.addAdditionalModules("services-repository", this);
+        ModuleManager.addAdditionalModule("services-repository", this);
     }
 
     // READ

@@ -12,7 +12,7 @@ import core.secrets.SecretManager;
 import core.configs.ClientsConfigurations;
 import core.configs.NetworkConfigurations;
 import core.configs.VaultConfigurations;
-import core.tools.adapters.VaultServerAddapter;
+import core.tools.adapters.VaultServerAdapter;
 // own
 import infra_plane.additional_modules.configs.MongoDBConfgurations;
 
@@ -83,7 +83,7 @@ public class AdditionalSecrets_Loader {
                 SecretManager secretManager = ModuleManager.getSecretManager();
 
                 if (secretManager.exist("ADDITIONAL_VAULT_SECRET_PATH") && secretManager.exist("ADDITIONAL_VAULT_SECRET_TOKEN")) {
-                    VaultServerAddapter vaultServerAdapter = new VaultServerAddapter();
+                    VaultServerAdapter vaultServerAdapter = new VaultServerAdapter();
 
                     ProcessingResult<JsonNode> fetchSecretResult = 
                     vaultServerAdapter.fetchSecrets(setClient(), secretManager, "ADDITIONAL_VAULT_SECRET_PATH", "ADDITIONAL_VAULT_SECRET_TOKEN");

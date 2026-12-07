@@ -30,7 +30,7 @@ public class ServiceReports_RepositoryImpl implements ServiceReports_RepositoryI
         MongoDBSetter.MongoCollectionFactory factory
     ) {
         this.COLLECTION = factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.SERVICES_REPORTS_COLLECTION_NAME).getData();
-        ModuleManager.addAdditionalModules("service-reports-repository", this);        
+        ModuleManager.addAdditionalModule("service-reports-repository", this);
     }
 
     // READ
