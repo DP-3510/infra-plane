@@ -30,7 +30,7 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
         MongoDBSetter.MongoCollectionFactory factory
     ) {
         this.COLLECTION = factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.CONFIGS_COLLECTION_NAME).getData();
-        ModuleManager.addAdditionalModules("configs-repository", this);        
+        ModuleManager.addAdditionalModule("configs-repository", this);
     }
 
     // READ

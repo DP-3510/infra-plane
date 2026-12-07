@@ -24,7 +24,14 @@ public class Main {
             CoreStarter coreStarter = new CoreStarter();
             L2AppStarterImpl l2AppStarterImpl = new L2AppStarterImpl();
             
-            coreStarter.processing();
+            ProcessingResult<Boolean> coreStartResult = coreStarter.processingWithResult();
+
+            if (!coreStartResult.getSuccess()) {
+                ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to start core layer.");
+                System.exit(1);
+                return;
+            }
+
             l2AppStarterImpl.processing();
             
             springBootStart(args);        
