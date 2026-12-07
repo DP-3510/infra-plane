@@ -3,6 +3,7 @@ package infra_plane.models.service;
 import java.util.List;
 // mvn
 // core
+import core.tools.security.Sensitive;
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
 // own
@@ -11,8 +12,9 @@ public class Service_Model {
     // VARIABLES
     private String id;
     private boolean isActive;
+    @Sensitive
     private String authHashKey;
-    
+
     private List<String> ownedConfigs;
     private List<Report_Model> ownedServiceReports;
     private List<String> ownedTokens;
@@ -25,12 +27,12 @@ public class Service_Model {
     }
 
     public Service_Model(
-        String id, 
-        String authHashKey, 
+        String id,
+        String authHashKey,
         boolean isActive,
-        List<String> ownedConfigs, 
-        List<Report_Model> ownedServiceReports, 
-        List<String> ownedTokens, 
+        List<String> ownedConfigs,
+        List<Report_Model> ownedServiceReports,
+        List<String> ownedTokens,
         List<DataBase_Model> dataBases
     ) {
         this.id = id;
@@ -63,11 +65,11 @@ public class Service_Model {
     // SERVICE REPORTS
     public List<Report_Model> getOwnedServiceReports() { return this.ownedServiceReports; }
     public void setOwnedServiceReports(List<Report_Model> ownedServiceReports) { this.ownedServiceReports = ownedServiceReports; }
-    
+
     // TOKENS
     public List<String> getOwnedTokens() { return this.ownedTokens; }
     public void setOwnedTokens(List<String> ownedTokens) { this.ownedTokens = ownedTokens; }
-    
+
     // DATABASES
     public List<DataBase_Model> getDataBases() { return this.dataBases; }
     public void setDataBases(List<DataBase_Model> dataBases) { this.dataBases = dataBases; }

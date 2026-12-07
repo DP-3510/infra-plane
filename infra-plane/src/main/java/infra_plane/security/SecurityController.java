@@ -18,50 +18,53 @@ import infra_plane.tools.QuickEntitiesAccess;
 public class SecurityController {
 
     public static boolean approveConfigOwnerShip(
-        String serviceId, 
+        String serviceId,
         String configId
     ) {
         Service_Model service = QuickEntitiesAccess.fetchService(serviceId);
         Config_Model config = QuickEntitiesAccess.fetchConfig(configId);
-        
+
         if (service == null || config == null) return false;
         if (!service.getOwnedConfigs().contains(configId) || !config.getOwners().contains(serviceId)) {
-            ProcessingResult.error(LogStatus.SECURITY, "Failed approve config ownership,\n" + 
+            ProcessingResult.error(LogStatus.SECURITY, "Failed approve config ownership,\n" +
             "\t\t\t\t\t\tservice owner [" + serviceId + "], config [" + configId + "].");
             return false;
         }
-        
+
         return true;
     }
 
     public static boolean approveServiceReportOwnerShip(
-        String serviceId, 
+        String serviceId,
         String serviceReportId
     ) {
         Service_Model service = QuickEntitiesAccess.fetchService(serviceId);
         ServiceReport_Model serviceReport = QuickEntitiesAccess.fetchServiceReport(serviceReportId);
-        
+
+        if (service == null || serviceReport == null) return false;
+
         List<Report_Model> ownedServiceReports = service.getOwnedServiceReports();
+        if (ownedServiceReports == null) return false;
+
         List<String> ownedServiceReportsId = new ArrayList<>();
-        
+
         for (int i = 0; i < ownedServiceReports.size(); i++) {
             ownedServiceReportsId.add(ownedServiceReports.get(i).getId());
         }
 
-        if (service == null || serviceReport == null) return false;
         if (!ownedServiceReportsId.contains(serviceReportId) || !serviceReport.getOwners().contains(serviceId)) {
-            ProcessingResult.error(LogStatus.SECURITY, "Failed approve service report ownership,\n" + 
-            "\t\t\t\t\t\trequest maker [" + serviceId + "],\n" + 
+            ProcessingResult.error(LogStatus.SECURITY, "Failed approve service report ownership,\n" +
+            "\t\t\t\t\t\trequest maker [" + serviceId + "],\n" +
             "\t\t\t\t\t\treport [" + serviceReportId + "],\n" +
             "\t\t\t\t\t\treport owners [" + serviceReport.getOwners().toString() + "].");
             return false;
         }
-        
+
         return true;
     }
 
     public static boolean approveTokenOwnerShip(
-        String serviceId, 
+        String serviceId,
         String tokenId
     ) {
         Service_Model service = QuickEntitiesAccess.fetchService(serviceId);
@@ -69,8 +72,8 @@ public class SecurityController {
 
         if (service == null || token == null) return false;
         if (!service.getOwnedTokens().contains(tokenId) || !token.getOwners().contains(serviceId)) {
-            ProcessingResult.error(LogStatus.SECURITY, "Failed approve token ownership,\n" + 
-                "\t\t\t\t\t\tservice owner [" + serviceId + "],\n" + 
+            ProcessingResult.error(LogStatus.SECURITY, "Failed approve token ownership,\n" +
+                "\t\t\t\t\t\tservice owner [" + serviceId + "],\n" +
                 "\t\t\t\t\t\ttoken [" + tokenId + "]."
             );
             return false;
@@ -80,7 +83,7 @@ public class SecurityController {
     }
 
     public static boolean isServiceAuthorized(
-        String id, 
+        String id,
         String authHashKey
     ) {
         if (authHashKey == null) {
@@ -101,13 +104,13 @@ public class SecurityController {
         }
 
         return true;
-    } 
+    }
 
     public static boolean hasPermittionForActionInCollection(
         String id,
-        String authHashKey, 
-        String dataBase, 
-        String collection, 
+        String authHashKey,
+        String dataBase,
+        String collection,
         Permissions_Model requiredPermission
     ) {
         if (!isServiceAuthorized(id, authHashKey)) return false;
@@ -124,11 +127,11 @@ public class SecurityController {
 
         Config_Model config = QuickEntitiesAccess.fetchConfig(configId);
         if (!config.getIsActive()) {
-            ProcessingResult.error(LogStatus.SECURITY, "Config [" + configId + "], is signed as innactive,\n" + 
+            ProcessingResult.error(LogStatus.SECURITY, "Config [" + configId + "], is signed as innactive,\n" +
                 "\t\t\t\t\t\tservice owner [" + serviceId + "]."
             );
             return false;
-        }        
+        }
         return true;
     }
 
@@ -140,14 +143,14 @@ public class SecurityController {
     ) {
         if (!isServiceAuthorized(serviceId, authHashKey)) return false;
         if (!approveServiceReportOwnerShip(serviceId, serviceReportId)) return false;
-        
+
         ServiceReport_Model serviceReport = QuickEntitiesAccess.fetchServiceReport(serviceReportId);
         if (!serviceReport.getIsActive()) {
-            ProcessingResult.error(LogStatus.SECURITY, "Report [" + serviceReportId + "], is signed as innactive,\n" + 
+            ProcessingResult.error(LogStatus.SECURITY, "Report [" + serviceReportId + "], is signed as innactive,\n" +
                 "\t\t\t\t\t\tservice owner [" + serviceId + "]."
             );
             return false;
-        }        
+        }
         if (!ValidateAction.serviceToServiceReport(QuickEntitiesAccess.fetchService(serviceId), serviceReportId, requiredPermission)) {
             ProcessingResult.error(LogStatus.SECURITY, "Service [" + serviceId + "],\n" +
                 "\t\t\t\t\t\tdoes not have permission [" + requiredPermission.toString() + "],\n" +
@@ -166,7 +169,7 @@ public class SecurityController {
         String tokenId
     ) {
         if (!isServiceAuthorized(requestMakerId, authHashKey)) return false;
-        if (!approveTokenOwnerShip(tokenOwnerId, tokenId)) return false; 
+        if (!approveTokenOwnerShip(tokenOwnerId, tokenId)) return false;
 
         Token_Model token = QuickEntitiesAccess.fetchToken(tokenId);
         if (!token.getIsActive()) {
@@ -186,7 +189,7 @@ public class SecurityController {
             return false;
         }
         if (!token.getAllowedServices().get(requestMakerId).getAllowedEndPoints().contains(requestedEndPoint)) {
-            ProcessingResult.error(LogStatus.SECURITY, "End point [" + requestedEndPoint + "],\n" + 
+            ProcessingResult.error(LogStatus.SECURITY, "End point [" + requestedEndPoint + "],\n" +
                 "\t\t\t\t\t\tis not present in token [" + tokenId + "],\n" +
                 "\t\t\t\t\t\ttoken owner [" + tokenOwnerId + "],\n"+
                 "\t\t\t\t\t\trequest maker [" + requestMakerId + "]."

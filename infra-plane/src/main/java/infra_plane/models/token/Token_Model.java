@@ -5,12 +5,14 @@ import java.util.Map;
 import java.util.List;
 // mvn
 // core
+import core.tools.security.Sensitive;
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
 // own
 
 public class Token_Model {
     // VARIABLES
+    @Sensitive
     private String id; // HASH
     private boolean isActive;
 
@@ -24,7 +26,7 @@ public class Token_Model {
 
     public Token_Model(String id, List<String> owners) {
         this.id = id;
-        
+
         this.owners = owners;
         this.allowedServicesMap = new HashMap<>();
     }
@@ -44,7 +46,7 @@ public class Token_Model {
     // ACTIVE
     public boolean getIsActive() { return this.isActive; }
     public void setIsActive(boolean isActive) { this.isActive = isActive; }
-    
+
     // OWN SERVICE
     public List<String> getOwners() { return this.owners; }
     public void setOwners(List<String> owners) { this.owners = owners; }

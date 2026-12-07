@@ -7,6 +7,7 @@ import javax.net.ssl.TrustManagerFactory;
 import java.io.FileInputStream;
 import java.security.KeyStore;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 // mvn
@@ -22,6 +23,7 @@ import com.mongodb.client.MongoCollection;
 // core
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
+import core.configs.NetworkConfigurations;
 import core.main.ModuleManager;
 import core.secrets.SecretManager;
 // own
@@ -32,18 +34,21 @@ public class MongoDBSetter {
 
     @Bean
     public MongoClient mongoClient() {
-        
+
         if (!MongoDBConfgurations.WERE_LOADED) {
             ProcessingResult.error(LogStatus.ERROR, "Can`t start connection with mongo-db cause the mongo-db configurations weren`t loaded yet.");
             return null;
         }
-        
+
+        NetworkConfigurations networkConfigurations = ModuleManager.getNetworkConfigurations();
+        boolean sslEnabled = networkConfigurations != null && networkConfigurations.SSL_ENABLED;
+
         MongoClientSettings.Builder builder = MongoClientSettings.builder()
             .applyToClusterSettings(b -> b.hosts(Collections.singletonList(
                 new ServerAddress(MongoDBConfgurations.MONGO_DB_HOST, MongoDBConfgurations.MONGO_DB_PORT))))
             .applyToSslSettings(b -> {
-                b.enabled(ModuleManager.getNetworkConfigurations().SSL_ENABLED);
-                if (ModuleManager.getNetworkConfigurations().SSL_ENABLED) {
+                b.enabled(sslEnabled);
+                if (sslEnabled) {
                     SSLContext mongoSslContext = buildMongoSSLContext();
                     if (mongoSslContext != null) {
                         b.context(mongoSslContext);
@@ -53,24 +58,57 @@ public class MongoDBSetter {
 
             SecretManager secretManager = ModuleManager.getSecretManager();
 
-        if (MongoDBConfgurations.MONGO_DB_AUTH && secretManager.exist("MONGO_DB_AUTH_DATA_BASE") &&
+        if (Boolean.TRUE.equals(MongoDBConfgurations.MONGO_DB_AUTH) && secretManager.exist("MONGO_DB_AUTH_DATA_BASE") &&
         secretManager.exist("MONGO_DB_AUTH_USER") && secretManager.exist("MONGO_DB_AUTH_PWD")) {
-            builder.credential(MongoCredential.createCredential(
-                new String(secretManager.get("MONGO_DB_AUTH_USER")),
-                new String(secretManager.get("MONGO_DB_AUTH_DATA_BASE")),
-                secretManager.get("MONGO_DB_AUTH_PWD")
-            ));
+            MongoCredential mongoCredential = buildMongoCredential(secretManager);
+            if (mongoCredential != null)
+                builder.credential(mongoCredential);
         }
 
         return MongoClients.create(builder.build());
     }
 
+    private MongoCredential buildMongoCredential(
+        SecretManager secretManager
+    ) {
+        final MongoCredential[] credentialHolder = new MongoCredential[1];
+
+        secretManager.use("MONGO_DB_AUTH_USER", new SecretManager.SecretAction() {
+            @Override
+            public void execute(char[] mongoDBAuthUser) {
+                secretManager.use("MONGO_DB_AUTH_DATA_BASE", new SecretManager.SecretAction() {
+                    @Override
+                    public void execute(char[] mongoDBAuthDataBase) {
+                        secretManager.use("MONGO_DB_AUTH_PWD", new SecretManager.SecretAction() {
+                            @Override
+                            public void execute(char[] mongoDBAuthPwd) {
+                                credentialHolder[0] = MongoCredential.createCredential(
+                                    new String(mongoDBAuthUser),
+                                    new String(mongoDBAuthDataBase),
+                                    mongoDBAuthPwd
+                                );
+                            }
+                        });
+                    }
+                });
+            }
+        });
+
+        return credentialHolder[0];
+    }
+
     private SSLContext buildMongoSSLContext() {
-        
+
         try {
             KeyStore trustStore = KeyStore.getInstance(ModuleManager.getNetworkConfigurations().TRUST_STORE_TYPE);
+            char[] trustStorePwd = null;
             try (FileInputStream fis = new FileInputStream(ModuleManager.getNetworkConfigurations().TRUST_STORE_PATH)) {
-                trustStore.load(fis, ModuleManager.getSecretManager().get("TRUST_STORE_PWD"));
+                trustStorePwd = ModuleManager.getSecretManager().get("TRUST_STORE_PWD");
+                trustStore.load(fis, trustStorePwd);
+            }
+            finally {
+                if (trustStorePwd != null)
+                    Arrays.fill(trustStorePwd, '\0');
             }
             TrustManagerFactory tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
             tmf.init(trustStore);
@@ -78,12 +116,19 @@ public class MongoDBSetter {
             KeyManager[] keyManagers = null;
             if (ModuleManager.getNetworkConfigurations().mTLS_ENABLED) {
                 KeyStore keyStore = KeyStore.getInstance(ModuleManager.getNetworkConfigurations().KEY_STORE_TYPE);
+                char[] keyStorePwd = null;
                 try (FileInputStream fis = new FileInputStream(ModuleManager.getNetworkConfigurations().KEY_STORE_PATH)) {
-                    keyStore.load(fis, ModuleManager.getSecretManager().get("KEY_STORE_PWD"));
+                    keyStorePwd = ModuleManager.getSecretManager().get("KEY_STORE_PWD");
+                    keyStore.load(fis, keyStorePwd);
+
+                    KeyManagerFactory kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
+                    kmf.init(keyStore, keyStorePwd);
+                    keyManagers = kmf.getKeyManagers();
                 }
-                KeyManagerFactory kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
-                kmf.init(keyStore, ModuleManager.getSecretManager().get("KEY_STORE_PWD"));
-                keyManagers = kmf.getKeyManagers();
+                finally {
+                    if (keyStorePwd != null)
+                        Arrays.fill(keyStorePwd, '\0');
+                }
             }
 
             SSLContext sslContext = SSLContext.getInstance(ModuleManager.getNetworkConfigurations().SSL_CONTEXT_NAME);
