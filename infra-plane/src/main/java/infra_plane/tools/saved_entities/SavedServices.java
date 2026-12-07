@@ -1,6 +1,7 @@
 package infra_plane.tools.saved_entities;
 // java
 import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.List;
 import java.util.ArrayList;
@@ -11,7 +12,7 @@ import infra_plane.models.service.Service_Model;
 import infra_plane.tools.QuickEntitiesAccess;
 
 public class SavedServices {
-    
+
     private static HashMap<String, Service_Model> services = new HashMap<>();
     private static HashMap<String, Long> lastActivity = new HashMap<>();
 
@@ -34,8 +35,8 @@ public class SavedServices {
 
         lastActivity.replace(id, System.currentTimeMillis());
         tryToClear();
-        
-        return true;       
+
+        return true;
     }
 
     public static Service_Model get(String id) {
@@ -43,16 +44,16 @@ public class SavedServices {
         if (!services.containsKey(id)) return null;
 
         lastActivity.replace(id, System.currentTimeMillis());
-        
+
         tryToClear();
         return services.get(id);
     }
 
-    public static Set keySet() {
+    public static Set<String> keySet() {
         return services.keySet();
     }
 
-    public static HashMap<String, Long> lastActivityList() {
+    public static Map<String, Long> lastActivityList() {
         return lastActivity;
     }
 
@@ -63,7 +64,7 @@ public class SavedServices {
 
         services.put(id, service);
         lastActivity.put(id, System.currentTimeMillis());
-        
+
         tryToClear();
     }
 
@@ -74,14 +75,14 @@ public class SavedServices {
 
         services.replace(id, service);
         lastActivity.replace(id, System.currentTimeMillis());
-        
+
         tryToClear();
     }
 
     public static void delete(String id) {
         if (id == null) return;
         if (!services.containsKey(id)) return;
-        
+
         services.remove(id);
         lastActivity.remove(id);
     }
@@ -98,12 +99,12 @@ public class SavedServices {
     // additional
     public static void reloadAll() {
         List<String> ids = new ArrayList<>(services.keySet());
-        
+
         deleteAll();
         for (int i = 0; i < ids.size(); i++) {
             Service_Model service = QuickEntitiesAccess.fetchService(ids.get(i));
             if (service == null) continue;
-            
+
             add(ids.get(i), service);
         }
     }

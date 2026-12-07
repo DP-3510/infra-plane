@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Map;
 // mvn
 // core
 // own
@@ -11,7 +12,7 @@ import infra_plane.models.token.Token_Model;
 import infra_plane.tools.QuickEntitiesAccess;
 
 public class SavedTokens {
-     
+
     private static HashMap<String, Token_Model> tokens = new HashMap<>();
     private static HashMap<String, Long> lastActivity = new HashMap<>();
 
@@ -34,8 +35,8 @@ public class SavedTokens {
 
         lastActivity.replace(id, System.currentTimeMillis());
         tryToClear();
-        
-        return true;       
+
+        return true;
     }
 
     public static Token_Model get(String id) {
@@ -43,16 +44,16 @@ public class SavedTokens {
         if (!tokens.containsKey(id)) return null;
 
         lastActivity.replace(id, System.currentTimeMillis());
-        
+
         tryToClear();
         return tokens.get(id);
     }
 
-    public static Set keySet() {
+    public static Set<String> keySet() {
         return tokens.keySet();
     }
 
-    public static HashMap<String, Long> lastActivityList() {
+    public static Map<String, Long> lastActivityList() {
         return lastActivity;
     }
 
@@ -63,7 +64,7 @@ public class SavedTokens {
 
         tokens.put(id, service);
         lastActivity.put(id, System.currentTimeMillis());
-        
+
         tryToClear();
     }
 
@@ -74,14 +75,14 @@ public class SavedTokens {
 
         tokens.replace(id, service);
         lastActivity.replace(id, System.currentTimeMillis());
-        
+
         tryToClear();
     }
 
     public static void delete(String id) {
         if (id == null) return;
         if (!tokens.containsKey(id)) return;
-        
+
         tokens.remove(id);
         lastActivity.remove(id);
     }
@@ -98,7 +99,7 @@ public class SavedTokens {
     // additional
     public static void reloadAll() {
         List<String> ids = new ArrayList<>(tokens.keySet());
-        
+
         deleteAll();
         for (int i = 0; i < ids.size(); i++) {
             Token_Model token = QuickEntitiesAccess.fetchToken(ids.get(i));

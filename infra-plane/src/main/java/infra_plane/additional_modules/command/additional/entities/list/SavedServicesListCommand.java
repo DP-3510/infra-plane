@@ -1,31 +1,25 @@
 package infra_plane.additional_modules.command.additional.entities.list;
 // java
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
+import java.util.Map;
+import java.util.Set;
 // mvn
 // core
-import core.interfaces.LxCommandInt;
 // own
 import infra_plane.tools.saved_entities.SavedServices;
 
-public class SavedServicesListCommand implements LxCommandInt {
+public class SavedServicesListCommand extends SavedEntitiesListCommandBase {
 
-    @Override
-    public void processing() {
-        List<String> savedServices = new ArrayList<>(SavedServices.keySet());
-        if (savedServices.size() == 0) {
-            System.out.println("For now there is no saved services in ram.");
-            return;
-        }
-
-        System.out.println("\tSaved service\t:\tremaining seconds to purge from ram");
-        HashMap<String, Long> lastActivity = SavedServices.lastActivityList();
-
-        for (int i = 0; i < savedServices.size(); i++) {
-            System.out.println("\t[" + savedServices.get(i) + "]\t" + ":" +
-            "\t[" + (((60_000L * 10L) - (System.currentTimeMillis() - lastActivity.get(savedServices.get(i)) ))) / 1000L + "]");
-        }
+    public SavedServicesListCommand() {
+        super("Saved services", "SAVED_SERVICES", "There are no saved services in RAM.");
     }
 
+    @Override
+    protected Set<String> fetchSavedEntityIds() {
+        return SavedServices.keySet();
+    }
+
+    @Override
+    protected Map<String, Long> fetchLastActivity() {
+        return SavedServices.lastActivityList();
+    }
 }

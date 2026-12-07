@@ -1,60 +1,67 @@
 package infra_plane.additional_modules.command.main;
 // java
+import java.util.LinkedHashMap;
 // mvn
 // core
 import core.interfaces.LxCommandInt;
 import core.terminal.available_commands.main.HelpCommand;
+import core.tools.Output;
+import core.tools.debugging.ProcessingResult;
+import core.tools.debugging.ProcessingResult.LogStatus;
 // own
 
 public class L1HelpCommand implements LxCommandInt {
-    
-    private String commandText;
+
+    private String commandText = "";
 
     public L1HelpCommand() {
-        HelpCommand helpCommand = new HelpCommand();
+        try {
+            HelpCommand helpCommand = new HelpCommand();
 
-        String rowTemplate = "Command: %-30s %s\n";
-        StringBuilder sb = new StringBuilder();
-        
-        sb.append("INFRA_PLANE commands:\n");
-        
-        sb.append("Entities commands:\n");
-        sb.append("\tSaved commands:\n");
-        sb.append(String.format(rowTemplate, "[$ saved-services]", "output saved services in ram."));
-        sb.append(String.format(rowTemplate, "[$ saved-configs]", "output saved configs in ram."));
-        sb.append(String.format(rowTemplate, "[$ saved-reports]", "output saved reports in ram."));
-        sb.append(String.format(rowTemplate, "[$ saved-tokens]", "output saved tokens in ram."));
-        sb.append(String.format(rowTemplate, "[$ saved-entities]", "output all saved entities in ram."));
-        sb.append("\n");
-        
-        sb.append("\tReload commands:\n");
-        sb.append(String.format(rowTemplate, "[$ reload-services]", "reloads already loaded services in ram from db."));
-        sb.append(String.format(rowTemplate, "[$ reload-configs]", "reload already loaded configs in ram from db."));
-        sb.append(String.format(rowTemplate, "[$ reload-reports]", "reload already loaded reports in ram from db."));
-        sb.append(String.format(rowTemplate, "[$ reload-tokens]", "reload already loaded tokens in ram from db."));
-        sb.append(String.format(rowTemplate, "[$ reload-entities]", "reload all saved entities in ram from db."));
-        sb.append("\n");
-        
-        sb.append("\tPurge commands:\n");
-        sb.append(String.format(rowTemplate, "[$ purge-services]", "purge saved services from ram."));
-        sb.append(String.format(rowTemplate, "[$ purge-configs]", "purge saved configs from ram."));
-        sb.append(String.format(rowTemplate, "[$ purge-reports]", "purge saved reports from ram."));
-        sb.append(String.format(rowTemplate, "[$ purge-tokens]", "purge saved tokens from ram."));
-        sb.append(String.format(rowTemplate, "[$ purge-entities]", "purge all saved entities from ram."));
-        sb.append("\n");
-            
-        sb.append("\n");
+            LinkedHashMap<String, Object> savedCommands = new LinkedHashMap<>();
+            savedCommands.put("[$ saved-services]", "outputs saved services stored in RAM.");
+            savedCommands.put("[$ saved-configs]", "outputs saved configs stored in RAM.");
+            savedCommands.put("[$ saved-reports]", "outputs saved reports stored in RAM.");
+            savedCommands.put("[$ saved-tokens]", "outputs saved tokens stored in RAM.");
+            savedCommands.put("[$ saved-entities]", "outputs all saved entities stored in RAM.");
 
-        commandText = helpCommand.fetchCommandText() + "\n" + sb.toString();
+            LinkedHashMap<String, Object> reloadCommands = new LinkedHashMap<>();
+            reloadCommands.put("[$ reload-services]", "reloads saved services from the database into RAM.");
+            reloadCommands.put("[$ reload-configs]", "reloads saved configs from the database into RAM.");
+            reloadCommands.put("[$ reload-reports]", "reloads saved reports from the database into RAM.");
+            reloadCommands.put("[$ reload-tokens]", "reloads saved tokens from the database into RAM.");
+            reloadCommands.put("[$ reload-entities]", "reloads all saved entities from the database into RAM.");
+
+            LinkedHashMap<String, Object> purgeCommands = new LinkedHashMap<>();
+            purgeCommands.put("[$ purge-services]", "purges saved services from RAM.");
+            purgeCommands.put("[$ purge-configs]", "purges saved configs from RAM.");
+            purgeCommands.put("[$ purge-reports]", "purges saved reports from RAM.");
+            purgeCommands.put("[$ purge-tokens]", "purges saved tokens from RAM.");
+            purgeCommands.put("[$ purge-entities]", "purges all saved entities from RAM.");
+
+            LinkedHashMap<String, Object> commandGroups = new LinkedHashMap<>();
+            commandGroups.put("Saved entities", savedCommands);
+            commandGroups.put("Reload entities", reloadCommands);
+            commandGroups.put("Purge entities", purgeCommands);
+
+            commandText = helpCommand.fetchCommandText() + Output.formatSection("INFRA-PLANE commands", commandGroups);
+        }
+        catch (Exception e) {
+            ProcessingResult.error(LogStatus.EXCEPTION, "Exception while building [L1HelpCommand].", e);
+        }
     }
 
     @Override
     public void processing() {
-        System.out.println(commandText);
+        try {
+            System.out.print(commandText);
+        }
+        catch (Exception e) {
+            ProcessingResult.error(LogStatus.EXCEPTION, "Exception while processing [L1HelpCommand].", e);
+        }
     }
 
     public String fetchCommandText() {
         return commandText;
     }
-
 }
