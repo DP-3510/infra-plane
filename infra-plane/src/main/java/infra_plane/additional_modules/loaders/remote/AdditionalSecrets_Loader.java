@@ -6,11 +6,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 // core
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
-import core.tools.*;
 import core.main.ModuleManager;
 import core.secrets.SecretManager;
 import core.configs.ClientsConfigurations;
-import core.configs.NetworkConfigurations;
 import core.configs.VaultConfigurations;
 import core.tools.adapters.VaultServerAdapter;
 // own
@@ -22,14 +20,13 @@ public class AdditionalSecrets_Loader {
 
     private HttpClient setClient() {
         ClientsConfigurations clientsConfigurations = ModuleManager.getClientsConfigurations();
-        
         if (clientsConfigurations == null)
             return null;
 
-        if (ModuleManager.getCustomHttpClient() == null && ModuleManager.getTrustEveryOneHttpClient() == null)
-            return null;
-
         HttpClient httpClient = ModuleManager.getCustomHttpClient();
+
+        if (httpClient == null)
+            httpClient = ModuleManager.getDefaultHttpClient();
 
         if (httpClient == null)
             httpClient = ModuleManager.getTrustEveryOneHttpClient();
@@ -37,71 +34,99 @@ public class AdditionalSecrets_Loader {
         return httpClient;
     }
 
-    private ProcessingResult readResponse(JsonNode dataNode) {
+    private ProcessingResult<Boolean> readResponse(
+        JsonNode responseDataNode
+    ) {
         try {
-            if (dataNode.isMissingNode()) {                
-                return ProcessingResult.error(LogStatus.ERROR,"Vault response doesn't contain the [/data/data] node.");
-            }
+            if (responseDataNode == null || responseDataNode.isMissingNode())
+                return ProcessingResult.error(LogStatus.ERROR, "Vault response does not contain the [/data/data] node.");
 
-            this.dataNode = dataNode;
-            return ProcessingResult.success(LogStatus.INFO, "Vault`s response contain data.");
-        } 
+            this.dataNode = responseDataNode;
+            return ProcessingResult.success(LogStatus.INFO, "Vault response contains data.", true);
+        }
         catch (Exception e) {
-            return ProcessingResult.error(LogStatus.EXCEPTION,"Failed read response from Vault", e);
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while reading Vault response.", e);
         }
     }
 
-    private String requireText(JsonNode node, String key) {
+    private String requireText(
+        JsonNode node,
+        String key
+    ) {
         JsonNode value = node.get(key);
-        if (value == null || value.isNull()) {
-            ProcessingResult.error(LogStatus.ERROR,"Missing secret [" + key + "] in Vault response.");
-            return "";
+        if (value == null || value.isNull() || value.asText().isEmpty()) {
+            ProcessingResult.error(LogStatus.ERROR, "Missing secret [" + key + "] in Vault response.");
+            return null;
         }
+
         return value.asText();
     }
 
-    private void putSecrets() {
-        SecretManager secretManager = ModuleManager.getSecretManager();
-
-        secretManager.put("MONGO_DB_AUTH_DATA_BASE", Parse.toCharArray("MONGO_DB_AUTH_DATA_BASE", requireText(dataNode, "MONGO_DB_AUTH_DATA_BASE")).getData());
-        secretManager.put("MONGO_DB_AUTH_USER", Parse.toCharArray("MONGO_DB_AUTH_USER", requireText(dataNode, "MONGO_DB_AUTH_USER")).getData());
-        secretManager.put("MONGO_DB_AUTH_PWD", Parse.toCharArray("MONGO_DB_AUTH_PWD", requireText(dataNode, "MONGO_DB_AUTH_PWD")).getData());
-    }
-
-    public void processing() {
+    private ProcessingResult<Boolean> putSecrets() {
         try {
-            NetworkConfigurations networkConfigurations = ModuleManager.getNetworkConfigurations();
-            VaultConfigurations vaultConfigurations = ModuleManager.getVaultConfigurations();
+            if (dataNode == null)
+                return ProcessingResult.error(LogStatus.ERROR, "Cannot store MongoDB secrets because Vault data node is null.");
 
-            if (networkConfigurations != null && networkConfigurations.SSL_ENABLED) {
+            String mongoDBAuthDataBase = requireText(dataNode, "MONGO_DB_AUTH_DATA_BASE");
+            String mongoDBAuthUser = requireText(dataNode, "MONGO_DB_AUTH_USER");
+            String mongoDBAuthPwd = requireText(dataNode, "MONGO_DB_AUTH_PWD");
 
-                if (vaultConfigurations != null && !vaultConfigurations.VAULT_USE) {
-                    ProcessingResult.error(LogStatus.ERROR, "Vault usage is signed as false.");
-                    return;
-                }
+            if (mongoDBAuthDataBase == null || mongoDBAuthUser == null || mongoDBAuthPwd == null)
+                return ProcessingResult.error(LogStatus.ERROR, "Cannot store MongoDB secrets because one or more secrets are missing.");
 
-                SecretManager secretManager = ModuleManager.getSecretManager();
+            SecretManager secretManager = ModuleManager.getSecretManager();
+            secretManager.put("MONGO_DB_AUTH_DATA_BASE", mongoDBAuthDataBase.toCharArray());
+            secretManager.put("MONGO_DB_AUTH_USER", mongoDBAuthUser.toCharArray());
+            secretManager.put("MONGO_DB_AUTH_PWD", mongoDBAuthPwd.toCharArray());
 
-                if (secretManager.exist("ADDITIONAL_VAULT_SECRET_PATH") && secretManager.exist("ADDITIONAL_VAULT_SECRET_TOKEN")) {
-                    VaultServerAdapter vaultServerAdapter = new VaultServerAdapter();
-
-                    ProcessingResult<JsonNode> fetchSecretResult = 
-                    vaultServerAdapter.fetchSecrets(setClient(), secretManager, "ADDITIONAL_VAULT_SECRET_PATH", "ADDITIONAL_VAULT_SECRET_TOKEN");
-
-                    if (!fetchSecretResult.getSuccess())
-                        return;
-
-                    if (readResponse(fetchSecretResult.getData()).getSuccess()) 
-                        putSecrets();
-                    
-                    secretManager.remove("ADDITIONAL_VAULT_SECRET_PATH");
-                    secretManager.remove("ADDITIONAL_VAULT_SECRET_TOKEN");             
-                }
-            }
+            return ProcessingResult.success(LogStatus.INFO, "MongoDB secrets were stored successfully.", true);
         }
         catch (Exception e) {
-            ProcessingResult.error(LogStatus.EXCEPTION, "Exception while loading additional secrets", e);
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while storing MongoDB secrets.", e);
         }
-    }    
+    }
+
+    public ProcessingResult<Boolean> processing() {
+        try {
+            VaultConfigurations vaultConfigurations = ModuleManager.getVaultConfigurations();
+            if (vaultConfigurations == null || !vaultConfigurations.VAULT_USE)
+                return ProcessingResult.success(LogStatus.INFO, "Additional secrets remote loading was skipped because Vault is disabled.", true);
+
+            if (MongoDBConfgurations.MONGO_DB_AUTH == null || !MongoDBConfgurations.MONGO_DB_AUTH)
+                return ProcessingResult.success(LogStatus.INFO, "Additional secrets remote loading was skipped because MongoDB authentication is disabled.", true);
+
+            SecretManager secretManager = ModuleManager.getSecretManager();
+            if (!secretManager.exist("ADDITIONAL_VAULT_SECRET_PATH") || !secretManager.exist("ADDITIONAL_VAULT_SECRET_TOKEN"))
+                return ProcessingResult.error(LogStatus.SECURITY, "Cannot load additional secrets because Vault secret coordinates are missing.");
+
+            HttpClient client = setClient();
+            if (client == null)
+                return ProcessingResult.error(LogStatus.ERROR, "Cannot load additional secrets because no HTTP client is available.");
+
+            VaultServerAdapter vaultServerAdapter = new VaultServerAdapter();
+
+            ProcessingResult<JsonNode> fetchSecretResult =
+            vaultServerAdapter.fetchSecrets(client, secretManager, "ADDITIONAL_VAULT_SECRET_PATH", "ADDITIONAL_VAULT_SECRET_TOKEN");
+
+            if (!fetchSecretResult.getSuccess())
+                return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to fetch additional secrets from Vault.");
+
+            ProcessingResult<Boolean> readResponseResult = readResponse(fetchSecretResult.getData());
+            if (!readResponseResult.getSuccess())
+                return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to read Vault response.");
+
+            ProcessingResult<Boolean> putSecretsResult = putSecrets();
+            if (!putSecretsResult.getSuccess())
+                return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to store additional secrets.");
+
+            secretManager.remove("ADDITIONAL_VAULT_SECRET_PATH");
+            secretManager.remove("ADDITIONAL_VAULT_SECRET_TOKEN");
+
+            return ProcessingResult.success(LogStatus.MESSAGE, "Additional secrets were loaded from Vault successfully.", true);
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while loading additional secrets.", e);
+        }
+    }
 
 }

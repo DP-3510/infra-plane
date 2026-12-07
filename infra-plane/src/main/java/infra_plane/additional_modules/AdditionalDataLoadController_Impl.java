@@ -3,34 +3,81 @@ package infra_plane.additional_modules;
 // mvn
 // core
 import core.interfaces.LxDataLoadControllerInt;
+import core.tools.Environment;
+import core.tools.debugging.ProcessingResult;
+import core.tools.debugging.ProcessingResult.LogStatus;
 // own
 import infra_plane.additional_modules.loaders.env.AdditionalVautlSecrets_EnvLoader;
 import infra_plane.additional_modules.loaders.env.MongoDBConfigurations_EnvLoader;
 import infra_plane.additional_modules.loaders.env.MongoDBSecrets_EnvLoader;
 import infra_plane.additional_modules.loaders.remote.AdditionalSecrets_Loader;
 
-public class AdditionalDataLoadController_Impl implements LxDataLoadControllerInt{
-    
+public class AdditionalDataLoadController_Impl implements LxDataLoadControllerInt {
+
+    private final Environment environment;
+
+    public AdditionalDataLoadController_Impl() {
+        this(Environment.system());
+    }
+
+    public AdditionalDataLoadController_Impl(
+        Environment environment
+    ) {
+        this.environment = environment == null ? Environment.system() : environment;
+    }
+
     @Override
     public void loadEnvData() {
-        MongoDBConfigurations_EnvLoader mongoDBConfigurations_EnvLoader = new MongoDBConfigurations_EnvLoader();
-        mongoDBConfigurations_EnvLoader.processing();
+        loadEnvDataWithResult();
     }
+
+    public ProcessingResult<Boolean> loadEnvDataWithResult() {
+        try {
+            return new MongoDBConfigurations_EnvLoader(environment).processing();
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while loading L2 environment data.", e);
+        }
+    }
+
     @Override
     public void loadRemoteData() {
-        
+        loadRemoteDataWithResult();
     }
-    
+
+    public ProcessingResult<Boolean> loadRemoteDataWithResult() {
+        return ProcessingResult.success(LogStatus.INFO, "L2 remote data loading was skipped because no remote data is configured.", true);
+    }
+
     @Override
     public void loadEnvSecrets() {
-        MongoDBSecrets_EnvLoader.processing();
+        loadEnvSecretsWithResult();
     }
+
+    public ProcessingResult<Boolean> loadEnvSecretsWithResult() {
+        try {
+            return new MongoDBSecrets_EnvLoader(environment).processing();
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while loading L2 environment secrets.", e);
+        }
+    }
+
     @Override
     public void loadRemoteSecrets() {
-        AdditionalVautlSecrets_EnvLoader additionalVautlSecrets_EnvLoader = new AdditionalVautlSecrets_EnvLoader(); 
-        additionalVautlSecrets_EnvLoader.processing();
+        loadRemoteSecretsWithResult();
+    }
 
-        AdditionalSecrets_Loader additionalSecrets_Loader = new AdditionalSecrets_Loader();
-        additionalSecrets_Loader.processing();
+    public ProcessingResult<Boolean> loadRemoteSecretsWithResult() {
+        try {
+            ProcessingResult<Boolean> additionalVaultSecretsResult = new AdditionalVautlSecrets_EnvLoader(environment).processing();
+            if (!additionalVaultSecretsResult.getSuccess())
+                return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to load additional Vault secrets from environment.");
+
+            return new AdditionalSecrets_Loader().processing();
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while loading L2 remote secrets.", e);
+        }
     }
 }
