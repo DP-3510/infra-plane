@@ -33,9 +33,10 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
         MongoDBSetter.MongoCollectionFactory factory
     ) {
         this.COLLECTION = factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.TOKENS_COLLECTION_NAME).getData();
-        ModuleManager.addAdditionalModule("tokens-repository", this);
+        if (!ModuleManager.addModule(Tokens_RepositoryInt.class, this))
+            ProcessingResult.error(LogStatus.ERROR, "Failed to register TOKENS_REPOSITORY typed module.");
     }
-    
+
     // READ
     @Override
     public ProcessingResult<Boolean> checkExistanceById(
@@ -62,33 +63,33 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
         try {
             if (id == null)
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null.");
-            
+
             Document tokenDocument = COLLECTION.find(eq("_id", id)).first();
             if(tokenDocument == null)
                 return ProcessingResult.error(LogStatus.WARNING, "Token with id [" + id + "] doesn`t exist.");
-    
+
             Token_Model token = new Token_Model();
-    
+
             token.setId(tokenDocument.getString("_id"));
             token.setIsActive(tokenDocument.getBoolean("isActive"));
             token.setOwners(tokenDocument.getList("owners", String.class));
 
             Map<String, AllowedEndPoints_Model> allowedEndPointsMap = new HashMap<>();
             Document allowedServicesDocument = tokenDocument.get("allowedServices", Document.class);
-            
+
             if (allowedServicesDocument != null) {
                 List<String> allowedServiceKeys = new ArrayList<>(allowedServicesDocument.keySet());
                 for (int i = 0; i < allowedServiceKeys.size(); i++) {
                     AllowedEndPoints_Model allowedEndPoints = new AllowedEndPoints_Model();
                     Document allowedServiceInner = allowedServicesDocument.get(allowedServiceKeys.get(i), Document.class);
-                    
+
                     allowedEndPoints.setAllowedEndPoints(allowedServiceInner.getList("allowedEndPoints", String.class));
                     allowedEndPointsMap.put(allowedServiceKeys.get(i), allowedEndPoints);
-                }   
+                }
             }
-    
+
             token.setAllowedServices(allowedEndPointsMap);
-            
+
             return ProcessingResult.success(LogStatus.INFO, "Token fetched by id successfully.", token);
         }
         catch (Exception e) {
@@ -112,7 +113,7 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
                 token.setId(tokenDocument.getString("_id"));
                 token.setIsActive(tokenDocument.getBoolean("isActive"));
                 token.setOwners(tokenDocument.getList("owners", String.class));
-            
+
                 Map<String, AllowedEndPoints_Model> allowedServicesMap = new HashMap();
                 Document allowedServicesDocument = tokenDocument.get("allowedServices", Document.class);
 
@@ -123,7 +124,7 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
                         for (int j = 0; j < allowedServiceKeys.size(); j++) {
                             AllowedEndPoints_Model allowedEndPoints = new AllowedEndPoints_Model();
                             Document allowedServiceInner = allowedServicesDocument.get(allowedServiceKeys.get(j), Document.class);
-                            
+
                             allowedEndPoints.setAllowedEndPoints(allowedServiceInner.getList("allowedEndPoints", String.class));
                             allowedServicesMap.put(allowedServiceKeys.get(j), allowedEndPoints);
                         }
@@ -140,8 +141,8 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
         }
     }
 
-    // WRITE    
-    @Override 
+    // WRITE
+    @Override
     public ProcessingResult<String> place(
         Token_Model tokenToPlace
     ) {
@@ -151,7 +152,7 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
                 ProcessingResult<Boolean> validationResult = tokenToPlace.validate();
                 if (!validationResult.getSuccess()) return ProcessingResult.error(validationResult.getLog());
             }
-        
+
             Document tokenDocument = new Document();
 
             tokenDocument.append("_id", tokenToPlace.getId());
@@ -175,7 +176,7 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
 
             COLLECTION.insertOne(tokenDocument);
             SavedTokens.update(tokenToPlace.getId(), tokenToPlace);
-            
+
             return ProcessingResult.success(LogStatus.INFO, "New token placed successfully");
         }
         catch (Exception e) {
@@ -198,7 +199,7 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
 
             tokenDocument.append("_id", tokenToReplace.getId());
             tokenDocument.append("isActive", tokenToReplace.getIsActive());
-            tokenDocument.append("owners", tokenToReplace.getOwners());        
+            tokenDocument.append("owners", tokenToReplace.getOwners());
 
             Document allowedServicesDocument = new Document();
 
@@ -224,7 +225,7 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while replacing token by id", e);
         }
     }
-    
+
     // DELETE
     @Override
     public ProcessingResult<String> removeById(
@@ -233,7 +234,7 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
         try {
             if (id == null || id.isEmpty())
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.");
-            
+
             COLLECTION.deleteOne(eq("_id", id));
             SavedTokens.delete(id);
 
