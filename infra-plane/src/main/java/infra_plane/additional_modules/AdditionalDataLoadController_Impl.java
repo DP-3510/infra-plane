@@ -3,6 +3,7 @@ package infra_plane.additional_modules;
 // mvn
 // core
 import core.interfaces.LxDataLoadControllerInt;
+import core.main.ModuleManager;
 import core.tools.Environment;
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
@@ -17,13 +18,13 @@ public class AdditionalDataLoadController_Impl implements LxDataLoadControllerIn
     private final Environment environment;
 
     public AdditionalDataLoadController_Impl() {
-        this(Environment.system());
+        this(ModuleManager.getEnvironment());
     }
 
     public AdditionalDataLoadController_Impl(
         Environment environment
     ) {
-        this.environment = environment == null ? Environment.system() : environment;
+        this.environment = environment == null ? ModuleManager.getEnvironment() : environment;
     }
 
     @Override

@@ -16,13 +16,13 @@ public class AdditionalVautlSecrets_EnvLoader {
     private final Environment environment;
 
     public AdditionalVautlSecrets_EnvLoader() {
-        this(Environment.system());
+        this(ModuleManager.getEnvironment());
     }
 
     public AdditionalVautlSecrets_EnvLoader(
         Environment environment
     ) {
-        this.environment = environment == null ? Environment.system() : environment;
+        this.environment = environment == null ? ModuleManager.getEnvironment() : environment;
     }
 
     private ProcessingResult<Boolean> tryToLoad() {

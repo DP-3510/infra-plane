@@ -25,7 +25,7 @@ public class Main {
 
     public static void main(String[] args) {
         try {
-            Environment environment = Environment.system();
+            Environment environment = ModuleManager.getEnvironment();
 
             ProcessingResult<Boolean> coreStartResult = CoreBootstrap.builder()
                 .appVersion(APP_VERSION)

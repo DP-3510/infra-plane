@@ -3,6 +3,7 @@ package infra_plane.additional_modules;
 // mvn
 // core
 import core.interfaces.LxAppStarterInt;
+import core.main.ModuleManager;
 import core.tools.Environment;
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
@@ -14,13 +15,13 @@ public class L2AppStarterImpl implements LxAppStarterInt {
     private final Environment environment;
 
     public L2AppStarterImpl() {
-        this(Environment.system());
+        this(ModuleManager.getEnvironment());
     }
 
     public L2AppStarterImpl(
         Environment environment
     ) {
-        this.environment = environment == null ? Environment.system() : environment;
+        this.environment = environment == null ? ModuleManager.getEnvironment() : environment;
     }
 
     public void processing() {

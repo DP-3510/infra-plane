@@ -2,6 +2,7 @@ package infra_plane.additional_modules.loaders.env;
 // java
 // mvn
 // core
+import core.main.ModuleManager;
 import core.tools.Environment;
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
@@ -13,13 +14,13 @@ public class MongoDBConfigurations_EnvLoader {
     private final Environment environment;
 
     public MongoDBConfigurations_EnvLoader() {
-        this(Environment.system());
+        this(ModuleManager.getEnvironment());
     }
 
     public MongoDBConfigurations_EnvLoader(
         Environment environment
     ) {
-        this.environment = environment == null ? Environment.system() : environment;
+        this.environment = environment == null ? ModuleManager.getEnvironment() : environment;
     }
 
     private void clearDependentConfigurations() {

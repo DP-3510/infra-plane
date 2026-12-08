@@ -16,13 +16,13 @@ public class MongoDBSecrets_EnvLoader {
     private final Environment environment;
 
     public MongoDBSecrets_EnvLoader() {
-        this(Environment.system());
+        this(ModuleManager.getEnvironment());
     }
 
     public MongoDBSecrets_EnvLoader(
         Environment environment
     ) {
-        this.environment = environment == null ? Environment.system() : environment;
+        this.environment = environment == null ? ModuleManager.getEnvironment() : environment;
     }
 
     private ProcessingResult<Boolean> tryToLoad() {
