@@ -3,14 +3,15 @@ package infra_plane.additional_modules.command.main;
 import java.util.LinkedHashMap;
 // mvn
 // core
-import core.interfaces.LxCommandInt;
+import core.interfaces.LxNonInteractiveCommandInt;
 import core.terminal.available_commands.main.HelpCommand;
 import core.tools.Output;
+import core.tools.debugging.LogOutput;
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
 // own
 
-public class L1HelpCommand implements LxCommandInt {
+public class L1HelpCommand implements LxNonInteractiveCommandInt {
 
     private String commandText = "";
 
@@ -54,7 +55,7 @@ public class L1HelpCommand implements LxCommandInt {
     @Override
     public void processing() {
         try {
-            System.out.print(commandText);
+            LogOutput.printCommandOutput(commandText);
         }
         catch (Exception e) {
             ProcessingResult.error(LogStatus.EXCEPTION, "Exception while processing [L1HelpCommand].", e);

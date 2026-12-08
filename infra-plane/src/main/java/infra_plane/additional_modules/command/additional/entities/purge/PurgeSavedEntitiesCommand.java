@@ -2,12 +2,12 @@ package infra_plane.additional_modules.command.additional.entities.purge;
 // java
 // mvn
 // core
-import core.interfaces.LxCommandInt;
+import core.interfaces.LxNonInteractiveCommandInt;
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
 // own
 
-public class PurgeSavedEntitiesCommand implements LxCommandInt {
+public class PurgeSavedEntitiesCommand implements LxNonInteractiveCommandInt {
 
     @Override
     public void processing() {

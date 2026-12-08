@@ -7,13 +7,13 @@ import java.util.Map;
 import java.util.Set;
 // mvn
 // core
-import core.interfaces.LxCommandInt;
+import core.interfaces.LxNonInteractiveCommandInt;
 import core.tools.Output;
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
 // own
 
-public abstract class SavedEntitiesListCommandBase implements LxCommandInt {
+public abstract class SavedEntitiesListCommandBase implements LxNonInteractiveCommandInt {
 
     // VARIABLES
     private static final long PURGE_TIMEOUT_MS = 60_000L * 10L;

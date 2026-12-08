@@ -3,14 +3,14 @@ package infra_plane.additional_modules.command.additional.entities.purge;
 import java.util.LinkedHashMap;
 // mvn
 // core
-import core.interfaces.LxCommandInt;
+import core.interfaces.LxNonInteractiveCommandInt;
 import core.tools.Output;
 import core.tools.debugging.ProcessingResult;
 import core.tools.debugging.ProcessingResult.LogStatus;
 // own
 import infra_plane.tools.saved_entities.SavedServiceReports;
 
-public class PurgeSavedReportsCommand implements LxCommandInt {
+public class PurgeSavedReportsCommand implements LxNonInteractiveCommandInt {
 
     @Override
     public void processing() {
