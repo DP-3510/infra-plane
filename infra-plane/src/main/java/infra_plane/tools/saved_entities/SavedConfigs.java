@@ -2,9 +2,9 @@ package infra_plane.tools.saved_entities;
 // java
 import java.util.List;
 import java.util.Set;
-import java.io.ObjectInputFilter.Config;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Map;
 // mvn
 // core
 // own
@@ -12,7 +12,7 @@ import infra_plane.models.config.Config_Model;
 import infra_plane.tools.QuickEntitiesAccess;
 
 public class SavedConfigs {
-    
+
     private static HashMap<String, Config_Model> configs = new HashMap<>();
     private static HashMap<String, Long> lastActivity = new HashMap<>();
 
@@ -35,8 +35,8 @@ public class SavedConfigs {
 
         lastActivity.replace(id, System.currentTimeMillis());
         tryToClear();
-        
-        return true;       
+
+        return true;
     }
 
     public static Config_Model get(String id) {
@@ -44,16 +44,16 @@ public class SavedConfigs {
         if (!configs.containsKey(id)) return null;
 
         lastActivity.replace(id, System.currentTimeMillis());
-        
+
         tryToClear();
         return configs.get(id);
     }
 
-    public static Set keySet() {
+    public static Set<String> keySet() {
         return configs.keySet();
     }
 
-    public static HashMap<String, Long> lastActivityList() {
+    public static Map<String, Long> lastActivityList() {
         return lastActivity;
     }
 
@@ -64,7 +64,7 @@ public class SavedConfigs {
 
         configs.put(id, service);
         lastActivity.put(id, System.currentTimeMillis());
-        
+
         tryToClear();
     }
 
@@ -75,14 +75,14 @@ public class SavedConfigs {
 
         configs.replace(id, service);
         lastActivity.replace(id, System.currentTimeMillis());
-        
+
         tryToClear();
     }
 
     public static void delete(String id) {
         if (id == null) return;
         if (!configs.containsKey(id)) return;
-        
+
         configs.remove(id);
         lastActivity.remove(id);
     }
@@ -99,13 +99,13 @@ public class SavedConfigs {
     // additional
     public static void reloadAll() {
         List<String> ids = new ArrayList<>(configs.keySet());
-        
-        deleteAll();        
+
+        deleteAll();
         for (int i = 0; i < ids.size(); i++) {
             Config_Model config = QuickEntitiesAccess.fetchConfig(ids.get(i));
             if (config == null) continue;
-            
-            add(ids.get(i), config);            
+
+            add(ids.get(i), config);
         }
     }
 }

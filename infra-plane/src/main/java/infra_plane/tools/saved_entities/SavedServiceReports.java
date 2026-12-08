@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Map;
 // mvn
 // core
 // own
@@ -34,8 +35,8 @@ public class SavedServiceReports {
 
         lastActivity.replace(id, System.currentTimeMillis());
         tryToClear();
-        
-        return true;       
+
+        return true;
     }
 
     public static ServiceReport_Model get(String id) {
@@ -43,16 +44,16 @@ public class SavedServiceReports {
         if (!serviceReports.containsKey(id)) return null;
 
         lastActivity.replace(id, System.currentTimeMillis());
-        
+
         tryToClear();
         return serviceReports.get(id);
     }
 
-    public static Set keySet() {
+    public static Set<String> keySet() {
         return serviceReports.keySet();
     }
 
-    public static HashMap<String, Long> lastActivityList() {
+    public static Map<String, Long> lastActivityList() {
         return lastActivity;
     }
 
@@ -63,7 +64,7 @@ public class SavedServiceReports {
 
         serviceReports.put(id, service);
         lastActivity.put(id, System.currentTimeMillis());
-        
+
         tryToClear();
     }
 
@@ -74,14 +75,14 @@ public class SavedServiceReports {
 
         serviceReports.replace(id, service);
         lastActivity.replace(id, System.currentTimeMillis());
-        
+
         tryToClear();
     }
 
     public static void delete(String id) {
         if (id == null) return;
         if (!serviceReports.containsKey(id)) return;
-        
+
         serviceReports.remove(id);
         lastActivity.remove(id);
     }
@@ -95,15 +96,15 @@ public class SavedServiceReports {
         }
     }
 
-    // additional  
+    // additional
     public static void reloadAll() {
         List<String> ids = new ArrayList<>(serviceReports.keySet());
-        
+
         deleteAll();
         for (int i = 0; i < ids.size(); i++) {
             ServiceReport_Model report = QuickEntitiesAccess.fetchServiceReport(ids.get(i));
             if (report == null) continue;
-            
+
             add(ids.get(i), report);
         }
     }

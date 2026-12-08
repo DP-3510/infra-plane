@@ -13,20 +13,24 @@ import infra_plane.additional_modules.command.additional.entities.reload.*;
 import infra_plane.additional_modules.command.additional.entities.purge.*;
 
 public class L1CommandSetter {
-    
+
     public void processing() {
         Terminal terminal = ModuleManager.getTerminal();
-        
+
         if (terminal == null) {
             ProcessingResult.error(LogStatus.ERROR, "Terminal module is null.");
             return;
-        }            
+        }
 
         // help command
         terminal.replaceCommand("$ help", new L1HelpCommand());
         // entities list commands
         terminal.placeCommand("$ saved-services", new SavedServicesListCommand());
-        terminal.placeCommand("$ saved-cofngis", new SavedConfigsListCommand());
+
+        SavedConfigsListCommand savedConfigsListCommand = new SavedConfigsListCommand();
+        terminal.placeCommand("$ saved-configs", savedConfigsListCommand);
+        terminal.placeCommand("$ saved-cofngis", savedConfigsListCommand);
+
         terminal.placeCommand("$ saved-reports", new SavedReportsListCommand());
         terminal.placeCommand("$ saved-tokens", new SavedTokensListCommand());
         terminal.placeCommand("$ saved-entities", new SavedEntitiesListCommand());
