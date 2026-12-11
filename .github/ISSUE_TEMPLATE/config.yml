@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security policy
+    url: https://github.com/DP-3510/infra-plane/blob/dev/SECURITY.md
+    about: Read before reporting a suspected vulnerability. Do not open public issues for security reports.
+  - name: Repository documentation
+    url: https://github.com/DP-3510/infra-plane/blob/dev/docs/README.md
+    about: Check the current usage, configuration, and integration documentation.
