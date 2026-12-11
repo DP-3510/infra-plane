@@ -1,6 +1,6 @@
 # infra-plane
 
-`io.github.dp-3510:infra-plane:1.5.1-beta-01-SNAPSHOT` is Central data plane: Spring Boot service with MongoDB storage and HTTP API for market data, reports, and owned entities..
+`io.github.dp-3510:infra-plane:1.5.1-beta-01-SNAPSHOT` is Central data plane: Spring Boot service with MongoDB storage and HTTP API for market data, reports, and owned entities.
 
 Java packages live under `io.github.dp3510.infra_plane.*`. The current artifact line is `1.5.1-beta-01-SNAPSHOT` (internal snapshot; not a published release).
 
