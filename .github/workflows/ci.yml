@@ -50,7 +50,7 @@ jobs:
         run: mvn -B -ntp -f ./infra-plane/pom.xml clean verify
 
       - name: Upload coverage report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: jacoco-report
           path: ./infra-plane/target/site/jacoco/
