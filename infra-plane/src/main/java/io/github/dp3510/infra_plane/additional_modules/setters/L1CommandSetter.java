@@ -25,15 +25,25 @@ public class L1CommandSetter {
         // help command
         terminal.replaceCommand("$ help", new L1HelpCommand());
         // entities list commands
-        terminal.placeCommand("$ saved-services", new SavedServicesListCommand());
+        SavedServicesListCommand savedServicesListCommand = new SavedServicesListCommand();
+        terminal.placeCommand("$ list-services", savedServicesListCommand);
+        terminal.placeCommand("$ saved-services", savedServicesListCommand);
 
         SavedConfigsListCommand savedConfigsListCommand = new SavedConfigsListCommand();
+        terminal.placeCommand("$ list-configs", savedConfigsListCommand);
         terminal.placeCommand("$ saved-configs", savedConfigsListCommand);
-        terminal.placeCommand("$ saved-cofngis", savedConfigsListCommand);
 
-        terminal.placeCommand("$ saved-reports", new SavedReportsListCommand());
-        terminal.placeCommand("$ saved-tokens", new SavedTokensListCommand());
-        terminal.placeCommand("$ saved-entities", new SavedEntitiesListCommand());
+        SavedReportsListCommand savedReportsListCommand = new SavedReportsListCommand();
+        terminal.placeCommand("$ list-reports", savedReportsListCommand);
+        terminal.placeCommand("$ saved-reports", savedReportsListCommand);
+
+        SavedTokensListCommand savedTokensListCommand = new SavedTokensListCommand();
+        terminal.placeCommand("$ list-tokens", savedTokensListCommand);
+        terminal.placeCommand("$ saved-tokens", savedTokensListCommand);
+
+        SavedEntitiesListCommand savedEntitiesListCommand = new SavedEntitiesListCommand();
+        terminal.placeCommand("$ list-entities", savedEntitiesListCommand);
+        terminal.placeCommand("$ saved-entities", savedEntitiesListCommand);
         // entities reload commands
         terminal.placeCommand("$ reload-services", new ReloadSavedServicesCommand());
         terminal.placeCommand("$ reload-configs", new ReloadSavedConfigsCommand());

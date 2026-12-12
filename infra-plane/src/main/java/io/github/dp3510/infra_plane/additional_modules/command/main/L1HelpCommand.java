@@ -19,12 +19,12 @@ public class L1HelpCommand implements LxNonInteractiveCommandInt {
         try {
             HelpCommand helpCommand = new HelpCommand();
 
-            LinkedHashMap<String, Object> savedCommands = new LinkedHashMap<>();
-            savedCommands.put("[$ saved-services]", "outputs saved services stored in RAM.");
-            savedCommands.put("[$ saved-configs]", "outputs saved configs stored in RAM.");
-            savedCommands.put("[$ saved-reports]", "outputs saved reports stored in RAM.");
-            savedCommands.put("[$ saved-tokens]", "outputs saved tokens stored in RAM.");
-            savedCommands.put("[$ saved-entities]", "outputs all saved entities stored in RAM.");
+            LinkedHashMap<String, Object> listCommands = new LinkedHashMap<>();
+            listCommands.put("[$ list-services]", "outputs saved services stored in RAM.");
+            listCommands.put("[$ list-configs]", "outputs saved configs stored in RAM.");
+            listCommands.put("[$ list-reports]", "outputs saved reports stored in RAM.");
+            listCommands.put("[$ list-tokens]", "outputs saved tokens stored in RAM.");
+            listCommands.put("[$ list-entities]", "outputs all saved entities stored in RAM.");
 
             LinkedHashMap<String, Object> reloadCommands = new LinkedHashMap<>();
             reloadCommands.put("[$ reload-services]", "reloads saved services from the database into RAM.");
@@ -41,7 +41,7 @@ public class L1HelpCommand implements LxNonInteractiveCommandInt {
             purgeCommands.put("[$ purge-entities]", "purges all saved entities from RAM.");
 
             LinkedHashMap<String, Object> commandGroups = new LinkedHashMap<>();
-            commandGroups.put("Saved entities", savedCommands);
+            commandGroups.put("List entities", listCommands);
             commandGroups.put("Reload entities", reloadCommands);
             commandGroups.put("Purge entities", purgeCommands);
 
