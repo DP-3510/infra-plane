@@ -3,10 +3,14 @@ package io.github.dp3510.infra_plane.additional_modules;
 // mvn
 // core
 import io.github.dp3510.core.interfaces.LxAppStarterInt;
+import io.github.dp3510.core.interfaces.LxTerminalProgressControllerInt;
+import io.github.dp3510.core.interfaces.LxTerminalProgressInt;
+import io.github.dp3510.core.interfaces.LxTerminalProgressTaskInt;
 import io.github.dp3510.core.main.ModuleManager;
 import io.github.dp3510.core.tools.Environment;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
+import io.github.dp3510.core.tools.progress.TerminalProgressRunner;
 // own
 import io.github.dp3510.infra_plane.additional_modules.setters.L1CommandSetter;
 
@@ -30,24 +34,53 @@ public class L2AppStarterImpl implements LxAppStarterInt {
 
     public ProcessingResult<Boolean> processingWithResult() {
         try {
-            ProcessingResult.success(LogStatus.MESSAGE, "<=== L2 ADDITIONAL-INFRA-PLANE STARTED ===>");
-            AdditionalDataLoadController_Impl additionalLoader = new AdditionalDataLoadController_Impl(environment);
+            ModuleManager.initTerminalProgressController();
+            LxTerminalProgressControllerInt progressController = ModuleManager.getTerminalProgressController();
 
-            ProcessingResult<Boolean> envDataResult = additionalLoader.loadEnvDataWithResult();
-            if (!envDataResult.getSuccess())
-                return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to load L2 environment data.");
+            if (progressController == null)
+                return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to initialize terminal progress controller.", false);
 
-            ProcessingResult<Boolean> envSecretsResult = additionalLoader.loadEnvSecretsWithResult();
-            if (!envSecretsResult.getSuccess())
-                return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to load L2 environment secrets.");
+            TerminalProgressRunner progressRunner = new TerminalProgressRunner(progressController);
 
-            ProcessingResult<Boolean> remoteSecretsResult = additionalLoader.loadRemoteSecretsWithResult();
-            if (!remoteSecretsResult.getSuccess())
-                return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to load L2 remote secrets.");
+            return progressRunner.processing("l2-bootstrap", 4, new LxTerminalProgressTaskInt() {
+                @Override
+                public ProcessingResult<Boolean> processing(
+                    LxTerminalProgressInt progress
+                ) {
+                    try {
+                        ProcessingResult.success(LogStatus.MESSAGE, "<=== L2 ADDITIONAL-INFRA-PLANE STARTED ===>");
 
-            new L1CommandSetter().processing();
-            ProcessingResult.success(LogStatus.MESSAGE, "<=== L2 ADDITIONAL-INFRA-PLANE LAYER LOGS ENDS HERE ===>");
-            return ProcessingResult.success(LogStatus.MESSAGE, "L2 application starter completed successfully.", true);
+                        AdditionalDataLoadController_Impl additionalLoader = new AdditionalDataLoadController_Impl(environment);
+
+                        ProcessingResult<Boolean> envDataResult = additionalLoader.loadEnvDataWithResult();
+                        progress.advanceStep();
+
+                        if (!envDataResult.getSuccess())
+                            return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to load L2 environment data.", false);
+
+                        ProcessingResult<Boolean> envSecretsResult = additionalLoader.loadEnvSecretsWithResult();
+                        progress.advanceStep();
+
+                        if (!envSecretsResult.getSuccess())
+                            return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to load L2 environment secrets.", false);
+
+                        ProcessingResult<Boolean> remoteSecretsResult = additionalLoader.loadRemoteSecretsWithResult();
+                        progress.advanceStep();
+
+                        if (!remoteSecretsResult.getSuccess())
+                            return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to load L2 remote secrets.", false);
+
+                        new L1CommandSetter().processing();
+                        progress.advanceStep();
+
+                        ProcessingResult.success(LogStatus.MESSAGE, "<=== L2 ADDITIONAL-INFRA-PLANE LAYER LOGS ENDS HERE ===>");
+                        return ProcessingResult.success(LogStatus.MESSAGE, "L2 bootstrap completed successfully.", true);
+                    }
+                    catch (Exception e) {
+                        return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while starting L2AppStarter.", e);
+                    }
+                }
+            });
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while starting L2AppStarter.", e);
