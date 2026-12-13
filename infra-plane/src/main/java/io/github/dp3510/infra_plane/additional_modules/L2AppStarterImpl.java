@@ -42,7 +42,7 @@ public class L2AppStarterImpl implements LxAppStarterInt {
 
             TerminalProgressRunner progressRunner = new TerminalProgressRunner(progressController);
 
-            return progressRunner.processing("l2-bootstrap", 4, new LxTerminalProgressTaskInt() {
+            return progressRunner.processing("l2-bootstrap", 4, "Starting L2 infra-plane modules.", new LxTerminalProgressTaskInt() {
                 @Override
                 public ProcessingResult<Boolean> processing(
                     LxTerminalProgressInt progress
