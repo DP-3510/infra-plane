@@ -5,11 +5,11 @@ import java.util.List;
 import org.springframework.web.bind.annotation.*;
 // core
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
-import io.github.dp3510.core.tools.Parse;
 // own
 import io.github.dp3510.infra_plane.additional_modules.configs.EndPointConfigurations;
 import io.github.dp3510.infra_plane.models.service.Service_Model;
 import io.github.dp3510.infra_plane.services.Services_Service;
+import io.github.dp3510.infra_plane.tools.AuthHashSupport;
 
 @RestController
 @RequestMapping(EndPointConfigurations.ROOT_END_POINT + EndPointConfigurations.SERVICES_ROOT_END_POINT)
@@ -29,7 +29,11 @@ public class Services_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
     ) {
-        return servicesService.checkExistanceById(requestMakerId, Parse.toSha256(authClearKey).getData(), id);
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return servicesService.checkExistanceById(requestMakerId, authHashResult.getData(), id);
     }
 
     @GetMapping(EndPointConfigurations.SERVICES_FETCH_BY_ID_END_POINT)
@@ -38,15 +42,23 @@ public class Services_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
     ) {
-        return servicesService.fetchById(requestMakerId, Parse.toSha256(authClearKey).getData(), id);
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return servicesService.fetchById(requestMakerId, authHashResult.getData(), id);
     }
-    
+
     @GetMapping(EndPointConfigurations.SERVICES_FETCH_ALL_END_POINT)
     public ProcessingResult<List<Service_Model>> fetchAll(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey
     ) {
-        return servicesService.fetchAll(requestMakerId, Parse.toSha256(authClearKey).getData());
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return servicesService.fetchAll(requestMakerId, authHashResult.getData());
     }
 
     // WRITE
@@ -56,7 +68,11 @@ public class Services_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestBody Service_Model serviceToPlace
     ) {
-        return servicesService.place(requestMakerId, Parse.toSha256(authClearKey).getData(), serviceToPlace);
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return servicesService.place(requestMakerId, authHashResult.getData(), serviceToPlace);
     }
 
     @PutMapping(EndPointConfigurations.SERVICES_REPLACE_BY_ID_END_POINT)
@@ -64,8 +80,12 @@ public class Services_Controller {
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestBody Service_Model serviceToReplace
-    ) { 
-        return servicesService.replaceById(requestMakerId, Parse.toSha256(authClearKey).getData(), serviceToReplace);
+    ) {
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return servicesService.replaceById(requestMakerId, authHashResult.getData(), serviceToReplace);
     }
 
     // DELETE
@@ -75,6 +95,10 @@ public class Services_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
     ) {
-        return servicesService.removeById(requestMakerId, Parse.toSha256(authClearKey).getData(), id);
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return servicesService.removeById(requestMakerId, authHashResult.getData(), id);
     }
 }

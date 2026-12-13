@@ -14,10 +14,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 // core
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
-import io.github.dp3510.core.tools.Parse;
 // own
 import io.github.dp3510.infra_plane.additional_modules.configs.EndPointConfigurations;
 import io.github.dp3510.infra_plane.services.Universal_Service;
+import io.github.dp3510.infra_plane.tools.AuthHashSupport;
 
 @RestController
 @RequestMapping(EndPointConfigurations.ROOT_END_POINT + EndPointConfigurations.UNIVERSAL_ROOT_ENDPOINT)
@@ -38,7 +38,11 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         @RequestParam("collectionName") String collectionName,
         @RequestBody String id
     ) {
-        return universalService.chekExistanceById(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, id);
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return universalService.chekExistanceById(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, id);
     }
     @PostMapping(EndPointConfigurations.UNIVERSAL_EXIST_MANY_BY_ID_END_POINT)
     public ProcessingResult<HashMap<String, Boolean>> checkExistanceManyById(
@@ -48,7 +52,11 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         @RequestParam("collectionName") String collectionName,
         @RequestBody List<String> ids
     ) {
-        return universalService.checkExistanceManyById(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, ids); 
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return universalService.checkExistanceManyById(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, ids);
     }
 
 
@@ -60,7 +68,11 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         @RequestParam("collectionName") String collectionName,
         @RequestBody String id
     ) {
-        return universalService.fetchById(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, id);
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return universalService.fetchById(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, id);
     }
     @PostMapping(EndPointConfigurations.UNIVERSAL_FETCH_MANY_BY_ID_END_POINT)
     public ProcessingResult<List<Document>> fetchManyById(
@@ -70,8 +82,12 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         @RequestParam("collectionName") String collectionName,
         @RequestBody List<String> ids
     ) {
-        return universalService.fetchManyById(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, ids);
-    } 
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return universalService.fetchManyById(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, ids);
+    }
 
     @GetMapping(EndPointConfigurations.UNIVERSAL_FETCH_ALL_END_POINT)
     public ProcessingResult<List<Document>> fetchAll(
@@ -80,7 +96,11 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         @RequestParam("dataBaseName") String dataBaseName,
         @RequestParam("collectionName") String collectionName
     ) {
-        return universalService.fetchAll(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName);
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return universalService.fetchAll(requestMakerId, authHashResult.getData(), dataBaseName, collectionName);
     }
 
     // WRITE
@@ -92,7 +112,11 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         @RequestParam("collectionName") String collectionName,
         @RequestBody Document document
     ) {
-        return universalService.place(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, document);
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return universalService.place(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, document);
     }
     @PostMapping(EndPointConfigurations.UNIVERSAL_PLACE_MANY_END_POINT)
     public ProcessingResult<String> placeMany(
@@ -102,7 +126,11 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         @RequestParam("collectionName") String collectionName,
         @RequestBody List<Document> documents
     ) {
-        return universalService.placeMany(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, documents);
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return universalService.placeMany(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, documents);
     }
 
     @PutMapping(EndPointConfigurations.UNIVERSAL_REPLACE_BY_ID_END_POINT)
@@ -113,7 +141,11 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         @RequestParam("collectionName") String collectionName,
         @RequestBody Document document
     ) {
-        return universalService.replaceById(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, document);
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return universalService.replaceById(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, document);
     }
     @PutMapping(EndPointConfigurations.UNIVERSAL_REPLACE_MANY_BY_ID_END_POINT)
     public ProcessingResult<String> replaceManyById(
@@ -123,7 +155,11 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         @RequestParam("collectionName") String collectionName,
         @RequestBody List<Document> documents
     ) {
-        return universalService.replaceManyById(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, documents);
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return universalService.replaceManyById(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, documents);
     }
 
     // DELETE
@@ -135,7 +171,11 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         @RequestParam("collectionName") String collectionName,
         @RequestBody String id
     ) {
-        return universalService.removeById(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, id);
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return universalService.removeById(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, id);
     }
     @PostMapping(EndPointConfigurations.UNIVERSAL_REMOVE_MANY_BY_ID_END_POINT)
     public ProcessingResult<String> removeManyById(
@@ -145,7 +185,11 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         @RequestParam("collectionName") String collectionName,
         @RequestBody List<String> ids
     ) {
-        return universalService.removeManyById(requestMakerId, Parse.toSha256(authClearKey).getData(), dataBaseName, collectionName, ids);
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return universalService.removeManyById(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, ids);
     }
 
 }

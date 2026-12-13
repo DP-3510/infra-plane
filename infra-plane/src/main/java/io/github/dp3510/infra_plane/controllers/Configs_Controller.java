@@ -5,11 +5,11 @@ import java.util.List;
 import org.springframework.web.bind.annotation.*;
 // core
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
-import io.github.dp3510.core.tools.Parse;
 // own
 import io.github.dp3510.infra_plane.additional_modules.configs.EndPointConfigurations;
 import io.github.dp3510.infra_plane.models.config.Config_Model;
 import io.github.dp3510.infra_plane.services.Configs_Service;
+import io.github.dp3510.infra_plane.tools.AuthHashSupport;
 
 @RestController
 @RequestMapping(EndPointConfigurations.ROOT_END_POINT + EndPointConfigurations.CONFIGS_ROOT_END_POINT)
@@ -29,7 +29,11 @@ public class Configs_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
     ) {
-        return configsService.checkExistanceById(requestMakerId, Parse.toSha256(authClearKey).getData(), id);
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return configsService.checkExistanceById(requestMakerId, authHashResult.getData(), id);
     }
 
     @GetMapping(EndPointConfigurations.CONFIGS_FETCH_BY_ID_END_POINT)
@@ -38,7 +42,11 @@ public class Configs_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
     ) {
-        return configsService.fetchById(requestMakerId, Parse.toSha256(authClearKey).getData(), id);
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return configsService.fetchById(requestMakerId, authHashResult.getData(), id);
     }
 
     @GetMapping(EndPointConfigurations.CONFIGS_FETCH_ALL_END_POINT)
@@ -46,7 +54,11 @@ public class Configs_Controller {
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey
     ) {
-        return configsService.fetchAll(requestMakerId, Parse.toSha256(authClearKey).getData());
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return configsService.fetchAll(requestMakerId, authHashResult.getData());
     }
 
     // WRITE
@@ -56,7 +68,11 @@ public class Configs_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestBody Config_Model configToPlace
     ) {
-        return configsService.place(requestMakerId, Parse.toSha256(authClearKey).getData(), configToPlace);
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return configsService.place(requestMakerId, authHashResult.getData(), configToPlace);
     }
 
     @PutMapping(EndPointConfigurations.CONFIGS_REPLACE_BY_ID_END_POINT)
@@ -65,7 +81,11 @@ public class Configs_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestBody Config_Model configToReplace
     ) {
-        return configsService.replaceById(requestMakerId, Parse.toSha256(authClearKey).getData(), configToReplace);
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return configsService.replaceById(requestMakerId, authHashResult.getData(), configToReplace);
     }
 
     // DELETE
@@ -75,7 +95,11 @@ public class Configs_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
     ) {
-        return configsService.removeById(requestMakerId, Parse.toSha256(authClearKey).getData(), id);
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return configsService.removeById(requestMakerId, authHashResult.getData(), id);
     }
 
     // OTHER
@@ -85,7 +109,11 @@ public class Configs_Controller {
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id
     ) {
-        return configsService.fetchOwnedById(requestMakerId, Parse.toSha256(authClearKey).getData(), id);
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return configsService.fetchOwnedById(requestMakerId, authHashResult.getData(), id);
     }
 
     @GetMapping(EndPointConfigurations.CONFIGS_FETCH_OWNED_END_POINT)
@@ -93,6 +121,10 @@ public class Configs_Controller {
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey
     ) {
-        return configsService.fetchOwnedList(requestMakerId, Parse.toSha256(authClearKey).getData());
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return configsService.fetchOwnedList(requestMakerId, authHashResult.getData());
     }
 }
