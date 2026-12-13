@@ -7,7 +7,10 @@ import java.util.HashMap;
 import java.util.Map;
 // mvn
 // core
+import io.github.dp3510.core.tools.debugging.ProcessingResult;
+import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
+import io.github.dp3510.infra_plane.additional_modules.configs.InfraPlanePerformanceConfigurations;
 import io.github.dp3510.infra_plane.models.config.Config_Model;
 import io.github.dp3510.infra_plane.tools.QuickEntitiesAccess;
 
@@ -15,18 +18,57 @@ public class SavedConfigs {
 
     private static HashMap<String, Config_Model> configs = new HashMap<>();
     private static HashMap<String, Long> lastActivity = new HashMap<>();
+    private static volatile InfraPlanePerformanceConfigurations performanceConfig;
+
+    private static InfraPlanePerformanceConfigurations performanceConfig() {
+        if (performanceConfig == null)
+            performanceConfig = InfraPlanePerformanceConfigurations.resolve();
+        return performanceConfig;
+    }
 
     private static void tryToClear() {
+        long idleTtlMs = performanceConfig().getSavedEntitiesIdleTtlMs();
+
         List<String> keys = new ArrayList<>(lastActivity.keySet());
 
         for (int i = 0; i < keys.size(); i++) {
             long keepTime = System.currentTimeMillis() - lastActivity.get(keys.get(i));
-            if (keepTime < (60_000 * 10)) continue;
+            if (keepTime < idleTtlMs) continue;
             else {
                 configs.remove(keys.get(i));
                 lastActivity.remove(keys.get(i));
             }
         }
+
+        enforceSizeBound();
+    }
+
+    private static void enforceSizeBound() {
+        int maxSize = performanceConfig().getSavedEntitiesMaxSize();
+        if (maxSize < 0) return;
+        if (configs.size() <= maxSize) return;
+
+        while (configs.size() > maxSize) {
+            List<String> keys = new ArrayList<>(lastActivity.keySet());
+            String oldestKey = null;
+            long oldestActivity = Long.MAX_VALUE;
+
+            for (int i = 0; i < keys.size(); i++) {
+                Long activity = lastActivity.get(keys.get(i));
+                if (activity == null) continue;
+                if (oldestKey == null || activity < oldestActivity) {
+                    oldestKey = keys.get(i);
+                    oldestActivity = activity;
+                }
+            }
+
+            if (oldestKey == null) break;
+
+            configs.remove(oldestKey);
+            lastActivity.remove(oldestKey);
+        }
+
+        ProcessingResult.error(LogStatus.WARNING, "Saved configs cache exceeded [" + maxSize + "], evicted oldest entries.");
     }
 
     public static boolean contains(String id) {
