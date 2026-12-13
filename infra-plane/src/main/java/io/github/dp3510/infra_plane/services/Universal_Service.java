@@ -97,23 +97,6 @@ public class Universal_Service {
         }
     }
     
-    public ProcessingResult<List<Document>> fetchAll(
-        String requestMakerId, 
-        String authHashKey,
-        String dataBaseName, 
-        String collectionName
-    ) {
-        try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
-                return universalRepository.fetchAll(dataBaseName, collectionName);
-        
-            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
-        }
-        catch (Exception e) {
-            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching all data", e);
-        }
-    }
-    
     // WRITE
     public ProcessingResult<String> place(
         String requestMakerId,

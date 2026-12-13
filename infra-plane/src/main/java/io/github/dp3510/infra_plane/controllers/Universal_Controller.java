@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.HashMap;
 // mvn
 import org.bson.Document;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -87,20 +86,6 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
             return ProcessingResult.error(authHashResult.getLog());
 
         return universalService.fetchManyById(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, ids);
-    }
-
-    @GetMapping(EndPointConfigurations.UNIVERSAL_FETCH_ALL_END_POINT)
-    public ProcessingResult<List<Document>> fetchAll(
-        @RequestHeader("Request-Maker-Id") String requestMakerId,
-        @RequestHeader("Auth-Clear-Key") String authClearKey,
-        @RequestParam("dataBaseName") String dataBaseName,
-        @RequestParam("collectionName") String collectionName
-    ) {
-        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
-        if (!authHashResult.getSuccess())
-            return ProcessingResult.error(authHashResult.getLog());
-
-        return universalService.fetchAll(requestMakerId, authHashResult.getData(), dataBaseName, collectionName);
     }
 
     // WRITE

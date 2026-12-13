@@ -15,7 +15,6 @@ public interface Universal_RepositoryInt {
 
     public ProcessingResult<Document> fetchById(String dataBase, String collection, String id);
     public ProcessingResult<List<Document>> fetchManyById(String dataBase, String collection, List<String> ids);
-    public ProcessingResult<List<Document>> fetchAll(String dataBase, String collection);
     // WRITE
     public ProcessingResult<String> place(String dataBase, String collection, Document body);
     public ProcessingResult<String> placeMany(String dataBase, String collection, List<Document> bodies);

@@ -63,21 +63,6 @@ public class Configs_Service {
         }
     }
 
-    public ProcessingResult<List<Config_Model>> fetchAll(
-        String requestMakerId, 
-        String authHashKey
-    ) {
-        try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
-                return configsRepository.fetchAll();
-            
-            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
-        }
-        catch (Exception e) {
-            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching all configs", e);
-        }
-    }
-
     // WRITE
     public ProcessingResult<String> place(
         String requestMakerId, 

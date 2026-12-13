@@ -1,6 +1,5 @@
 package io.github.dp3510.infra_plane.services;
 // java
-import java.util.List;
 // mvn
 import org.springframework.stereotype.Service;
 // core
@@ -60,21 +59,6 @@ public class Services_Service {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fethcing service by id", e);
         }
     }
-
-    public ProcessingResult<List<Service_Model>> fetchAll(
-        String requestMakerId, 
-        String authHashKey
-    ) {
-        try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
-                return servicesRepository.fetchAll();
-            
-            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
-        }
-        catch (Exception e) {
-            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fethcing all services", e);
-        }
-    }    
 
     // WRITE
     public ProcessingResult<String> place(

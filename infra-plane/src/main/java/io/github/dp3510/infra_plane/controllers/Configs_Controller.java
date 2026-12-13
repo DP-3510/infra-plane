@@ -49,18 +49,6 @@ public class Configs_Controller {
         return configsService.fetchById(requestMakerId, authHashResult.getData(), id);
     }
 
-    @GetMapping(EndPointConfigurations.CONFIGS_FETCH_ALL_END_POINT)
-    public ProcessingResult<List<Config_Model>> fetchAll(
-        @RequestHeader("Request-Maker-Id") String requestMakerId,
-        @RequestHeader("Auth-Clear-Key") String authClearKey
-    ) {
-        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
-        if (!authHashResult.getSuccess())
-            return ProcessingResult.error(authHashResult.getLog());
-
-        return configsService.fetchAll(requestMakerId, authHashResult.getData());
-    }
-
     // WRITE
     @PostMapping(EndPointConfigurations.CONFIGS_PLACE_END_POINT)
     public ProcessingResult<String> place(

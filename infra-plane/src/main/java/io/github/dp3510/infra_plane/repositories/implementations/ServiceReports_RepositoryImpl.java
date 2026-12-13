@@ -1,7 +1,5 @@
 package io.github.dp3510.infra_plane.repositories.implementations;
 // java
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 // mvn
 import com.mongodb.client.MongoCollection;
@@ -77,36 +75,6 @@ public class ServiceReports_RepositoryImpl implements ServiceReports_RepositoryI
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching service report by id", e);
-        }
-    }
-
-    @Override
-    public ProcessingResult<List<ServiceReport_Model>> fetchAll() {
-        try {
-            List<Document> serviceReportDocuments = COLLECTION.find().into(new ArrayList<>());
-            if (serviceReportDocuments == null)
-                return ProcessingResult.error(LogStatus.WARNING, "No service reports found.");
-
-            List<ServiceReport_Model> serviceReports = new ArrayList<>();
-
-            for (int i = 0; i < serviceReportDocuments.size(); i++) {
-                Document serviceReportDocument = serviceReportDocuments.get(i);
-
-                ServiceReport_Model serviceReport = new ServiceReport_Model();
-
-                serviceReport.setId(serviceReportDocument.getString("_id"));
-                serviceReport.setIsActive(serviceReportDocument.getBoolean("isActive"));
-
-                serviceReport.setOwners(serviceReportDocument.getList("owners", String.class));
-                serviceReport.setContent(serviceReportDocument.get("content", Map.class));
-
-                serviceReports.add(serviceReport);
-            }
-
-            return ProcessingResult.success(LogStatus.INFO, "All service reports fethced successfully.", serviceReports);
-        }
-        catch (Exception e) {
-            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching all service reports", e);
         }
     }
 

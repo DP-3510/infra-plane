@@ -57,17 +57,6 @@ public class ServiceReports_Controller {
 
         return serviceReportsService.fetchById(requestMakerId, authHashResult.getData(), id);
     }
-    @GetMapping(EndPointConfigurations.SERVICE_REPORTS_FETCH_ALL_END_POINT)
-    public ProcessingResult<List<ServiceReport_Model>> fetchAll(
-        @RequestHeader("Request-Maker-Id") String requestMakerId,
-        @RequestHeader("Auth-Clear-Key") String authClearKey
-    ) {
-        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
-        if (!authHashResult.getSuccess())
-            return ProcessingResult.error(authHashResult.getLog());
-
-        return serviceReportsService.fetchAll(requestMakerId, authHashResult.getData());
-    }
     // WRITE
     @PostMapping(EndPointConfigurations.SERVICE_REPORTS_PLACE_END_POINT)
     public ProcessingResult place(

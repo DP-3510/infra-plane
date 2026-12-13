@@ -1,7 +1,5 @@
 package io.github.dp3510.infra_plane.repositories.implementations;
 // java
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Map;
 // mvn
 import com.mongodb.client.MongoCollection;
@@ -77,31 +75,6 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching config by id [" + id + "]", e);
-        }
-    }
-
-    @Override
-    public ProcessingResult<List<Config_Model>> fetchAll() {
-        try {
-            List<Config_Model> configs = new ArrayList<>();
-            List<Document> configDocuments = COLLECTION.find().into(new ArrayList<>());
-
-            for (int i = 0; i < configDocuments.size(); i++) {
-                Config_Model config = new Config_Model();
-
-                config.setId(configDocuments.get(i).getString("_id"));
-                config.setIsActive(configDocuments.get(i).getBoolean("isActive"));
-
-                config.setOwners(configDocuments.get(i).getList("owners", String.class));
-                config.setContent(configDocuments.get(i).get("content", Map.class));
-
-                configs.add(config);
-            }
-
-            return ProcessingResult.success(LogStatus.INFO, "All configs fetched successfully.", configs);
-        }
-        catch (Exception e) {
-            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching all configs", e);
         }
     }
 

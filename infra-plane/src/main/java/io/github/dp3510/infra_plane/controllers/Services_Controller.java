@@ -1,6 +1,5 @@
 package io.github.dp3510.infra_plane.controllers;
 // java
-import java.util.List;
 // mvn
 import org.springframework.web.bind.annotation.*;
 // core
@@ -48,19 +47,7 @@ public class Services_Controller {
 
         return servicesService.fetchById(requestMakerId, authHashResult.getData(), id);
     }
-
-    @GetMapping(EndPointConfigurations.SERVICES_FETCH_ALL_END_POINT)
-    public ProcessingResult<List<Service_Model>> fetchAll(
-        @RequestHeader("Request-Maker-Id") String requestMakerId,
-        @RequestHeader("Auth-Clear-Key") String authClearKey
-    ) {
-        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
-        if (!authHashResult.getSuccess())
-            return ProcessingResult.error(authHashResult.getLog());
-
-        return servicesService.fetchAll(requestMakerId, authHashResult.getData());
-    }
-
+    
     // WRITE
     @PostMapping(EndPointConfigurations.SERVICES_PLACE_END_POINT)
     public ProcessingResult<String> place(

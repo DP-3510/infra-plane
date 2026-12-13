@@ -97,50 +97,6 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
         }
     }
 
-    @Override
-    public ProcessingResult<List<Token_Model>> fetchAll() {
-        try {
-            List<Document> tokenDocuments = COLLECTION.find().into(new ArrayList<>());
-            if (tokenDocuments == null || tokenDocuments.isEmpty())
-                return ProcessingResult.error(LogStatus.WARNING, "There is no tokens yet.");
-
-            List<Token_Model> tokens = new ArrayList<>();
-
-            for (int i = 0; i < tokenDocuments.size(); i++) {
-                Document tokenDocument = tokenDocuments.get(i);
-                Token_Model token = new Token_Model();
-
-                token.setId(tokenDocument.getString("_id"));
-                token.setIsActive(tokenDocument.getBoolean("isActive"));
-                token.setOwners(tokenDocument.getList("owners", String.class));
-
-                Map<String, AllowedEndPoints_Model> allowedServicesMap = new HashMap();
-                Document allowedServicesDocument = tokenDocument.get("allowedServices", Document.class);
-
-                if (allowedServicesDocument != null) {
-                    List<String> allowedServiceKeys = new ArrayList<>(allowedServicesDocument.keySet());
-
-                    if (allowedServiceKeys != null && allowedServiceKeys.size() != 0) {
-                        for (int j = 0; j < allowedServiceKeys.size(); j++) {
-                            AllowedEndPoints_Model allowedEndPoints = new AllowedEndPoints_Model();
-                            Document allowedServiceInner = allowedServicesDocument.get(allowedServiceKeys.get(j), Document.class);
-
-                            allowedEndPoints.setAllowedEndPoints(allowedServiceInner.getList("allowedEndPoints", String.class));
-                            allowedServicesMap.put(allowedServiceKeys.get(j), allowedEndPoints);
-                        }
-                    }
-                }
-                token.setAllowedServices(allowedServicesMap);
-                tokens.add(token);
-            }
-
-            return ProcessingResult.success(LogStatus.INFO, "All tokens fetched successfully.", tokens);
-        }
-        catch (Exception e) {
-            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching all tokens", e);
-        }
-    }
-
     // WRITE
     @Override
     public ProcessingResult<String> place(

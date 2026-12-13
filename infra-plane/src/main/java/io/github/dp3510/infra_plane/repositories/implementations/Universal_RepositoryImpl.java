@@ -168,23 +168,6 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
         }
     }
 
-    @Override
-    public ProcessingResult<List<Document>> fetchAll(String dataBaseName, String collectionName) {
-        try {
-            ProcessingResult<MongoCollection<Document>> collectionResult = FACTORY.getCollection(dataBaseName, collectionName);
-            if (!collectionResult.getSuccess()) return ProcessingResult.error(collectionResult.getLog());
-            
-            List<Document> dataDocuments = collectionResult.getData().find().into(new ArrayList<>());
-            if (dataDocuments.isEmpty()) return ProcessingResult.error(LogStatus.INFO, "No data found.");
-
-            return ProcessingResult.success(LogStatus.INFO, "All data fetched successfully.", dataDocuments);
-        }
-        catch (Exception e) {
-            return ProcessingResult.error(LogStatus.EXCEPTION, 
-                "Exception while fetching all data from collection [" + collectionName + "], in database [" + dataBaseName + "]", e);
-        }
-    }
-
     // WRITE
     @Override
     public ProcessingResult<String> place(String dataBaseName, String collectionName, Document bodyDocument) {

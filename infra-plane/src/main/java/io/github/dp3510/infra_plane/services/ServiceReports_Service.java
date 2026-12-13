@@ -66,22 +66,6 @@ public class ServiceReports_Service {
 
     }
 
-    public ProcessingResult<List<ServiceReport_Model>> fetchAll(
-        String requestMakerId, 
-        String authHashKey
-    ) {
-        try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
-                return serviceReportsRepository.fetchAll();
-            
-            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
-        }
-        catch (Exception e) {
-            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching all service reports", e);
-        }
-
-    }
-    
     // WRITE
     public ProcessingResult place(
         String requestMakerId, 

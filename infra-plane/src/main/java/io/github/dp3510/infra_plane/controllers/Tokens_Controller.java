@@ -1,6 +1,5 @@
 package io.github.dp3510.infra_plane.controllers;
 // java
-import java.util.List;
 // mvn
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -55,17 +54,6 @@ public class Tokens_Controller {
             return ProcessingResult.error(authHashResult.getLog());
 
         return tokensService.fetchById(requestMakerId, authHashResult.getData(), id);
-    }
-    @GetMapping(EndPointConfigurations.TOKENS_FETCH_ALL_END_POINT)
-    public ProcessingResult<List<Token_Model>> fetchAll(
-        @RequestHeader("Request-Maker-Id") String requestMakerId,
-        @RequestHeader("Auth-Clear-Key") String authClearKey
-    ) {
-        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
-        if (!authHashResult.getSuccess())
-            return ProcessingResult.error(authHashResult.getLog());
-
-        return tokensService.fetchAll(requestMakerId, authHashResult.getData());
     }
     // WRITE
     @PostMapping(EndPointConfigurations.TOKENS_PLACE_END_POINT)
