@@ -31,3 +31,7 @@ replay_pid*
 # other
 .vscode/
 target/
+
+# plan artifacts and env files
+plan/
+*.env
