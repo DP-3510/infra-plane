@@ -1,4 +1,4 @@
-# Core Style Guide
+# infra-plane Style Guide
 
 This guide defines the coding style for contributors to infra-plane. It is intentionally
 repository-local: following this file does not require access to any private tooling or machine-specific
@@ -10,7 +10,7 @@ These rules apply to production code in `infra-plane/src/main/java`. Tests may u
 assertions, lifecycle annotations, and `throws` declarations when that is the clearest test style, but
 test files still keep the same import-section headers and general formatting rules.
 
-The goal is consistency with the existing core codebase. Do not rewrite unrelated code only to make it
+The goal is consistency with the existing infra-plane codebase. Do not rewrite unrelated code only to make it
 more idiomatic according to a different Java style.
 
 ## 2. Error handling and operational results
@@ -25,7 +25,7 @@ more idiomatic according to a different Java style.
    `try`/`catch` and convert caught exceptions into `ProcessingResult.error(LogStatus.EXCEPTION, ..., e)`.
 3. Constructing a `ProcessingResult` also emits the operational log entry. Returning or constructing one
    is the normal way to report an operational result; do not introduce a separate logging framework for
-   core output.
+   this repository's output.
 4. Callers must check `getSuccess()` before using `getData()`. On failure, stop the current operation or
    return a higher-level `ProcessingResult.error(...)` that explains why processing cannot continue.
 5. Result variables end with `Result`, for example `configurationsResult` or `moduleResult`.
@@ -132,11 +132,11 @@ Section meanings:
 
 - `// java` — Java platform imports.
 - `// mvn` or `// spring` — external dependency and framework imports.
-- `// core` — imports of the core library in downstream consumer examples. In this repository's own
-  source tree this section is normally empty because core is the project being built.
-- `// sdk` — SDK integration imports when a file genuinely uses them. Core itself normally leaves this
-  section empty.
-- `// own` — this repository's own `io.github.dp3510.core.*` imports.
+- `// core` — imports of the core library (`io.github.dp3510.core.*`), which this repository
+  consumes as a Maven dependency.
+- `// sdk` — SDK integration imports when a file genuinely uses them. This repository currently has no
+  SDK dependency, so this section normally stays empty.
+- `// own` — this repository's own `io.github.dp3510.infra_plane.*` imports.
 
 Keep the sections in the fixed order even when empty. Do not collapse or reorder them.
 
@@ -197,9 +197,10 @@ Use anonymous classes for asynchronous callbacks and listeners, even when the li
 single-method interface. Keep operational error handling inside the callback consistent with the
 `ProcessingResult` rules above.
 
-Core library code uses explicit constructors and wiring rather than adding a dependency-injection
-framework. Spring-specific integration code may use the established Spring annotations required by that
-integration point.
+The core library uses explicit constructors and wiring rather than adding a dependency-injection
+framework. infra-plane is a Spring Boot application and uses the established Spring annotations
+(`@RestController`, `@Service`, `@Repository`, constructor injection into `private final` fields,
+no `@Autowired`) required by that integration point.
 
 ## 9. Tests
 
@@ -215,7 +216,7 @@ integration point.
 Run the canonical verification command from the repository root before submitting changes:
 
 ```bash
-mvn -B -ntp -f core/pom.xml clean verify
+mvn -B -ntp -f infra-plane/pom.xml clean verify
 ```
 
 This command compiles production and test code, enforces compiler warnings as errors, runs the test
@@ -226,7 +227,7 @@ suite, and produces the JaCoCo report.
 The following skeleton illustrates the expected shape. It is an example, not a required class.
 
 ```java
-package io.github.dp3510.core.tools.example;
+package io.github.dp3510.infra_plane.tools.example;
 // java
 // mvn
 // core
