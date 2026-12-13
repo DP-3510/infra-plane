@@ -20,14 +20,17 @@ import org.springframework.stereotype.Repository;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
+import io.github.dp3510.infra_plane.additional_modules.configs.InfraPlanePerformanceConfigurations;
 import io.github.dp3510.infra_plane.additional_modules.setters.MongoDBSetter;
 import io.github.dp3510.infra_plane.repositories.interfaces.Universal_RepositoryInt;
+import io.github.dp3510.infra_plane.tools.BatchingSupport;
 
 @Repository
 public class Universal_RepositoryImpl implements Universal_RepositoryInt{
     
     // VARIABLES
     private final MongoDBSetter.MongoCollectionFactory FACTORY;
+    private volatile InfraPlanePerformanceConfigurations performanceConfig;
     
     // CONSTRUCTORS
     public Universal_RepositoryImpl(
@@ -79,13 +82,23 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
                 data.put(id, false);
             }
 
-            List<Document> documents = collectionResult.getData().find(in("_id", ids)).into(new ArrayList<>());
+            int batchSize = performanceConfig().getUniversalBatchSize();
+            ProcessingResult<List<int[]>> rangesResult = BatchingSupport.chunkRanges(ids.size(), batchSize);
+            if (!rangesResult.getSuccess())
+                return ProcessingResult.error(rangesResult.getLog());
 
-            for (int i = 0; i < documents.size(); i++) {
-                Document document = documents.get(i);
+            for (int i = 0; i < rangesResult.getData().size(); i++) {
+                int[] range = rangesResult.getData().get(i);
+                List<String> chunkIds = ids.subList(range[0], range[1]);
 
-                String id = document.getString("_id");
-                data.put(id, true);
+                List<Document> chunkDocuments = collectionResult.getData().find(in("_id", chunkIds)).into(new ArrayList<>());
+
+                for (int j = 0; j < chunkDocuments.size(); j++) {
+                    Document document = chunkDocuments.get(j);
+
+                    String id = document.getString("_id");
+                    data.put(id, true);
+                }
             }
 
             return ProcessingResult.success(LogStatus.INFO, "All required data existance by id checked successfully.", data);
@@ -131,7 +144,21 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
             if (!collectionResult.getSuccess()) return ProcessingResult.error(collectionResult.getLog());
 
             if (ids == null || ids.isEmpty()) return ProcessingResult.error(LogStatus.ERROR, "Variable ids is null or empty.");
-            List<Document> documents = collectionResult.getData().find(in("_id", ids)).into(new ArrayList<>());
+
+            int batchSize = performanceConfig().getUniversalBatchSize();
+            ProcessingResult<List<int[]>> rangesResult = BatchingSupport.chunkRanges(ids.size(), batchSize);
+            if (!rangesResult.getSuccess())
+                return ProcessingResult.error(rangesResult.getLog());
+
+            List<Document> documents = new ArrayList<>();
+
+            for (int i = 0; i < rangesResult.getData().size(); i++) {
+                int[] range = rangesResult.getData().get(i);
+                List<String> chunkIds = ids.subList(range[0], range[1]);
+
+                List<Document> chunkDocuments = collectionResult.getData().find(in("_id", chunkIds)).into(new ArrayList<>());
+                documents.addAll(chunkDocuments);
+            }
 
             return ProcessingResult.success(LogStatus.INFO, "Successfully fetched many data by id", documents);
         }      
@@ -196,13 +223,23 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
 
             if (bodies == null || bodies.isEmpty()) return ProcessingResult.error(LogStatus.ERROR, "Variable bodies is null or empty");
 
-            List<WriteModel<Document>> operations = new ArrayList<>();
-            
-            for (int i = 0; i < bodies.size(); i++) {
-                operations.add(new InsertOneModel<Document>(bodies.get(i)));
+            int batchSize = performanceConfig().getUniversalBatchSize();
+            ProcessingResult<List<int[]>> rangesResult = BatchingSupport.chunkRanges(bodies.size(), batchSize);
+            if (!rangesResult.getSuccess())
+                return ProcessingResult.error(rangesResult.getLog());
+
+            for (int i = 0; i < rangesResult.getData().size(); i++) {
+                int[] range = rangesResult.getData().get(i);
+                List<Document> chunkBodies = bodies.subList(range[0], range[1]);
+
+                List<WriteModel<Document>> operations = new ArrayList<>();
+
+                for (int j = 0; j < chunkBodies.size(); j++) {
+                    operations.add(new InsertOneModel<Document>(chunkBodies.get(j)));
+                }
+
+                collectionResult.getData().bulkWrite(operations, new BulkWriteOptions().ordered(false));
             }
-            
-            collectionResult.getData().bulkWrite(operations, new BulkWriteOptions().ordered(false));
 
             return ProcessingResult.success(LogStatus.INFO, "Successfully placed many data.");
         }
@@ -250,16 +287,31 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
             if (!collectionResult.getSuccess()) return ProcessingResult.error(collectionResult.getLog());
 
             if (bodies == null || bodies.isEmpty()) return ProcessingResult.error(LogStatus.ERROR, "Variable bodies is null or empty.");
-            List<WriteModel<Document>> operations = new ArrayList<>();
 
             for (int i = 0; i < bodies.size(); i++) {
                 String id = bodies.get(i).getString("_id");
                 if (id == null || id.isEmpty()) return ProcessingResult.error(LogStatus.ERROR, "Element [" + i + "], doesn`t have [_id] in it`s body.");
-
-                operations.add(new ReplaceOneModel<Document>(eq("_id", id), bodies.get(i)));                
             }
 
-            collectionResult.getData().bulkWrite(operations, new BulkWriteOptions().ordered(false));
+            int batchSize = performanceConfig().getUniversalBatchSize();
+            ProcessingResult<List<int[]>> rangesResult = BatchingSupport.chunkRanges(bodies.size(), batchSize);
+            if (!rangesResult.getSuccess())
+                return ProcessingResult.error(rangesResult.getLog());
+
+            for (int i = 0; i < rangesResult.getData().size(); i++) {
+                int[] range = rangesResult.getData().get(i);
+                List<Document> chunkBodies = bodies.subList(range[0], range[1]);
+
+                List<WriteModel<Document>> operations = new ArrayList<>();
+
+                for (int j = 0; j < chunkBodies.size(); j++) {
+                    String id = chunkBodies.get(j).getString("_id");
+
+                    operations.add(new ReplaceOneModel<Document>(eq("_id", id), chunkBodies.get(j)));
+                }
+
+                collectionResult.getData().bulkWrite(operations, new BulkWriteOptions().ordered(false));
+            }
 
             return ProcessingResult.success(LogStatus.INFO, "Successfully replaced many data by id.");
         }
@@ -302,14 +354,44 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
             if (!collectionResult.getSuccess()) return ProcessingResult.error(collectionResult.getLog());
 
             if (ids == null || ids.isEmpty()) return ProcessingResult.error(LogStatus.ERROR, "Variable ids is null or empty.");
-            
-            DeleteResult result = collectionResult.getData().deleteMany(in("_id", ids));
 
-            return ProcessingResult.success(LogStatus.INFO, "Successfully removed many data by id, [" + result.getDeletedCount() + "].");
+            int batchSize = performanceConfig().getUniversalBatchSize();
+            ProcessingResult<List<int[]>> rangesResult = BatchingSupport.chunkRanges(ids.size(), batchSize);
+            if (!rangesResult.getSuccess())
+                return ProcessingResult.error(rangesResult.getLog());
+
+            long deletedCount = 0;
+
+            for (int i = 0; i < rangesResult.getData().size(); i++) {
+                int[] range = rangesResult.getData().get(i);
+                List<String> chunkIds = ids.subList(range[0], range[1]);
+
+                DeleteResult result = collectionResult.getData().deleteMany(in("_id", chunkIds));
+                deletedCount += result.getDeletedCount();
+            }
+
+            return ProcessingResult.success(LogStatus.INFO, "Successfully removed many data by id, [" + deletedCount + "].");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, 
                 "Exception while removing many data by id [" + ids.toString() + "], in collection [" + collectionName + "], in database [" + dataBaseName + "]", e);
+        }
+    }
+
+    // OTHER
+    // resolves the infra-plane-performance-config module once and caches it;
+    // resolve() is never called per request because ModuleManager.getAdditionalModules
+    // logs on every call
+    private InfraPlanePerformanceConfigurations performanceConfig(
+    ) {
+        try {
+            if (this.performanceConfig == null)
+                this.performanceConfig = InfraPlanePerformanceConfigurations.resolve();
+
+            return this.performanceConfig;
+        }
+        catch (Exception e) {
+            return new InfraPlanePerformanceConfigurations();
         }
     }
 }
