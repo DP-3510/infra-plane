@@ -8,6 +8,8 @@ import io.github.dp3510.core.tools.Environment;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
+import io.github.dp3510.infra_plane.additional_modules.configs.InfraPlanePerformanceConfigurations;
+import io.github.dp3510.infra_plane.additional_modules.configs.builders.env.InfraPlanePerformanceConfigurationsBuilder;
 import io.github.dp3510.infra_plane.additional_modules.loaders.env.AdditionalVautlSecrets_EnvLoader;
 import io.github.dp3510.infra_plane.additional_modules.loaders.env.MongoDBConfigurations_EnvLoader;
 import io.github.dp3510.infra_plane.additional_modules.loaders.env.MongoDBSecrets_EnvLoader;
@@ -34,7 +36,25 @@ public class AdditionalDataLoadController_Impl implements LxDataLoadControllerIn
 
     public ProcessingResult<Boolean> loadEnvDataWithResult() {
         try {
-            return new MongoDBConfigurations_EnvLoader(environment).processing();
+            ProcessingResult<Boolean> mongoDBConfigurationsResult = new MongoDBConfigurations_EnvLoader(environment).processing();
+            if (!mongoDBConfigurationsResult.getSuccess())
+                return mongoDBConfigurationsResult;
+
+            // performance knobs are non-fatal: a bad env var logs the builder
+            // error but bootstrap continues on defaults
+            ProcessingResult<InfraPlanePerformanceConfigurations> perfConfigResult =
+                new InfraPlanePerformanceConfigurationsBuilder(environment).processingWithResult();
+
+            InfraPlanePerformanceConfigurations performanceConfig;
+            if (perfConfigResult.getSuccess())
+                performanceConfig = perfConfigResult.getData();
+            else
+                performanceConfig = new InfraPlanePerformanceConfigurations();
+
+            if (!ModuleManager.addAdditionalModule("infra-plane-performance-config", performanceConfig))
+                ProcessingResult.error(LogStatus.WARNING, "Infra-plane performance config module was not registered.");
+
+            return mongoDBConfigurationsResult;
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while loading L2 environment data.", e);
