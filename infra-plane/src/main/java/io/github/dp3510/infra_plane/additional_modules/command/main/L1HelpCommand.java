@@ -20,25 +20,25 @@ public class L1HelpCommand implements LxNonInteractiveCommandInt {
             HelpCommand helpCommand = new HelpCommand();
 
             LinkedHashMap<String, Object> listCommands = new LinkedHashMap<>();
-            listCommands.put("[$ list-services]", "outputs saved services stored in RAM.");
-            listCommands.put("[$ list-configs]", "outputs saved configs stored in RAM.");
-            listCommands.put("[$ list-reports]", "outputs saved reports stored in RAM.");
-            listCommands.put("[$ list-tokens]", "outputs saved tokens stored in RAM.");
-            listCommands.put("[$ list-entities]", "outputs all saved entities stored in RAM.");
+            listCommands.put("[$ ls-services]", "outputs saved services stored in RAM.");
+            listCommands.put("[$ ls-configs]", "outputs saved configs stored in RAM.");
+            listCommands.put("[$ ls-reports]", "outputs saved reports stored in RAM.");
+            listCommands.put("[$ ls-tokens]", "outputs saved tokens stored in RAM.");
+            listCommands.put("[$ ls-entities]", "outputs all saved entities stored in RAM.");
 
             LinkedHashMap<String, Object> reloadCommands = new LinkedHashMap<>();
-            reloadCommands.put("[$ reload-services]", "reloads saved services from the database into RAM.");
-            reloadCommands.put("[$ reload-configs]", "reloads saved configs from the database into RAM.");
-            reloadCommands.put("[$ reload-reports]", "reloads saved reports from the database into RAM.");
-            reloadCommands.put("[$ reload-tokens]", "reloads saved tokens from the database into RAM.");
-            reloadCommands.put("[$ reload-entities]", "reloads all saved entities from the database into RAM.");
+            reloadCommands.put("[$ rl-services]", "reloads saved services from the database into RAM.");
+            reloadCommands.put("[$ rl-configs]", "reloads saved configs from the database into RAM.");
+            reloadCommands.put("[$ rl-reports]", "reloads saved reports from the database into RAM.");
+            reloadCommands.put("[$ rl-tokens]", "reloads saved tokens from the database into RAM.");
+            reloadCommands.put("[$ rl-entities]", "reloads all saved entities from the database into RAM.");
 
             LinkedHashMap<String, Object> purgeCommands = new LinkedHashMap<>();
-            purgeCommands.put("[$ purge-services]", "purges saved services from RAM.");
-            purgeCommands.put("[$ purge-configs]", "purges saved configs from RAM.");
-            purgeCommands.put("[$ purge-reports]", "purges saved reports from RAM.");
-            purgeCommands.put("[$ purge-tokens]", "purges saved tokens from RAM.");
-            purgeCommands.put("[$ purge-entities]", "purges all saved entities from RAM.");
+            purgeCommands.put("[$ pg-services]", "purges saved services from RAM.");
+            purgeCommands.put("[$ pg-configs]", "purges saved configs from RAM.");
+            purgeCommands.put("[$ pg-reports]", "purges saved reports from RAM.");
+            purgeCommands.put("[$ pg-tokens]", "purges saved tokens from RAM.");
+            purgeCommands.put("[$ pg-entities]", "purges all saved entities from RAM.");
 
             LinkedHashMap<String, Object> commandGroups = new LinkedHashMap<>();
             commandGroups.put("List entities", listCommands);

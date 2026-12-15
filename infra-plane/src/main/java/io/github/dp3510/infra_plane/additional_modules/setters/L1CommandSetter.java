@@ -26,36 +26,31 @@ public class L1CommandSetter {
         terminal.replaceCommand("$ help", new L1HelpCommand());
         // entities list commands
         SavedServicesListCommand savedServicesListCommand = new SavedServicesListCommand();
-        terminal.placeCommand("$ list-services", savedServicesListCommand);
-        terminal.placeCommand("$ saved-services", savedServicesListCommand);
+        terminal.placeCommand("$ ls-services", savedServicesListCommand);
 
         SavedConfigsListCommand savedConfigsListCommand = new SavedConfigsListCommand();
-        terminal.placeCommand("$ list-configs", savedConfigsListCommand);
-        terminal.placeCommand("$ saved-configs", savedConfigsListCommand);
+        terminal.placeCommand("$ ls-configs", savedConfigsListCommand);
 
         SavedReportsListCommand savedReportsListCommand = new SavedReportsListCommand();
-        terminal.placeCommand("$ list-reports", savedReportsListCommand);
-        terminal.placeCommand("$ saved-reports", savedReportsListCommand);
+        terminal.placeCommand("$ ls-reports", savedReportsListCommand);
 
         SavedTokensListCommand savedTokensListCommand = new SavedTokensListCommand();
-        terminal.placeCommand("$ list-tokens", savedTokensListCommand);
-        terminal.placeCommand("$ saved-tokens", savedTokensListCommand);
+        terminal.placeCommand("$ ls-tokens", savedTokensListCommand);
 
         SavedEntitiesListCommand savedEntitiesListCommand = new SavedEntitiesListCommand();
-        terminal.placeCommand("$ list-entities", savedEntitiesListCommand);
-        terminal.placeCommand("$ saved-entities", savedEntitiesListCommand);
+        terminal.placeCommand("$ ls-entities", savedEntitiesListCommand);
         // entities reload commands
-        terminal.placeCommand("$ reload-services", new ReloadSavedServicesCommand());
-        terminal.placeCommand("$ reload-configs", new ReloadSavedConfigsCommand());
-        terminal.placeCommand("$ reload-reports", new ReloadSavedReportsCommand());
-        terminal.placeCommand("$ reload-tokens", new ReloadSavedTokensCommand());
-        terminal.placeCommand("$ reload-entities", new ReloadSavedEntitiesCommand());
+        terminal.placeCommand("$ rl-services", new ReloadSavedServicesCommand());
+        terminal.placeCommand("$ rl-configs", new ReloadSavedConfigsCommand());
+        terminal.placeCommand("$ rl-reports", new ReloadSavedReportsCommand());
+        terminal.placeCommand("$ rl-tokens", new ReloadSavedTokensCommand());
+        terminal.placeCommand("$ rl-entities", new ReloadSavedEntitiesCommand());
         // entities purge commands
-        terminal.placeCommand("$ purge-services", new PurgeSavedServicesCommand());
-        terminal.placeCommand("$ purge-configs", new PurgeSavedConfigsCommand());
-        terminal.placeCommand("$ purge-reports", new PurgeSavedReportsCommand());
-        terminal.placeCommand("$ purge-tokens", new PurgeSavedTokensCommand());
-        terminal.placeCommand("$ purge-entities", new PurgeSavedEntitiesCommand());
+        terminal.placeCommand("$ pg-services", new PurgeSavedServicesCommand());
+        terminal.placeCommand("$ pg-configs", new PurgeSavedConfigsCommand());
+        terminal.placeCommand("$ pg-reports", new PurgeSavedReportsCommand());
+        terminal.placeCommand("$ pg-tokens", new PurgeSavedTokensCommand());
+        terminal.placeCommand("$ pg-entities", new PurgeSavedEntitiesCommand());
     }
 
 }
