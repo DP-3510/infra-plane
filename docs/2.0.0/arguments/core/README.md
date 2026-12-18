@@ -1,0 +1,46 @@
+# Core-owned environment variables (pointer)
+
+infra-plane boots on top of **core** (`io.github.dp-3510:core`), which owns a large family of
+environment variables for its own modules: main identity, debugging output toggles,
+file logging, performance tuning, the execution engine, root protection, network/SSL,
+Vault, HTTP clients and core secrets. These variables are **not duplicated** in this repository's argument pages —
+they are documented in the core repository.
+
+> **Where the core docs live:** core is a sibling public repository
+> (`DP-3510/core`, Apache-2.0) checked out next to this repo under `../../sdks/core`
+> relative to this repository's root in the
+> DP-3510 workspace layout. Paths below are **repo-relative to the core repository root**
+> (notation `core/docs/...`), not links inside this repository.
+
+| Variable family | Core module | Core docs (repo-relative) |
+|-----------------|-------------|---------------------------|
+| `MAIN_MODULE_*` | `MainModule` | `core/docs/2.0.0/arguments/main/` |
+| `DEBUGGING_MODULE_*` | `DebuggingModule` | `core/docs/2.0.0/arguments/debugging/` |
+| `FILE_LOGGING_*` | file-logging module | `core/docs/2.0.0/arguments/file-logging/` |
+| `PERFORMANCE_MODULE_*` | performance stats logging | `core/docs/2.0.0/arguments/performance/` |
+| `PERF_*` | `PerformanceTuningModule` | `core/docs/2.0.0/arguments/perf-module/` |
+| `EXECUTION_MODULE_*` | `ExecutionModule` | `core/docs/2.0.0/arguments/execution/` |
+| `ROOT_PROTECTION_MODE`, `ROOT_PROTECTION_MAX_ACTIVE_TOKENS` | `RootProtectionModule` | `core/docs/2.0.0/arguments/root-protection/` |
+| `SSL_ENABLED`, `SSL_CONTEXT_NAME`, `TLS_VERSION`, `mTLS_ENABLED`, `KEY_STORE_*`, `TRUST_STORE_*`, `KEY_STORE_ALIAS` | `NetworkModule` | `core/docs/2.0.0/arguments/network/` |
+| `VAULT_USE`, `VAULT_PROTOCOL`, `VAULT_HOST`, `VAULT_PORT` | `VaultModule` | `core/docs/2.0.0/arguments/vault/` |
+| `BUILD_*_HTTP_CLIENT`, `*_HTTP_CLIENT_*` (incl. `*_HTTP_CLIENT_FALLBACK_ENABLED`, `TRUST_EVERY_ONE_HTTP_CLIENT_OVERRIDE`), `HTTP_REQUESTS_TIME_OUT_MS`, `HTTP_RESPONSE_MAX_BODY_BYTES`, `HTTP_RESPONSE_AGGREGATE_MAX_BODY_BYTES`, `HTTP_REQUESTS_RETRY_DELAY_MS`, `HTTP_REQUESTS_RETRY_BACKOFF_BASE_MS`, `HTTP_REQUESTS_RETRY_BACKOFF_MAX_MS`, `HTTP_REQUESTS_RETRY_JITTER_MS`, `HTTP_REQUESTS_RETRYABLE_FAILURE_STAGES`, `HTTP_REQUESTS_RETRY_NON_IDEMPOTENT_METHODS`, `HTTP_BODY_READER_POOL_SIZE` | `ClientsModule` | `core/docs/2.0.0/arguments/clients/` |
+| `KEY_STORE_PWD`, `TRUST_STORE_PWD`, `NTW_VAULT_SECRET_PATH`, `NTW_VAULT_SECRET_TOKEN` | core secrets (`SecretManagerModule`) | `core/docs/2.0.0/arguments/secrets/` |
+
+Notes specific to infra-plane:
+
+- `MAIN_MODULE_APP_PORT` (`core/docs/2.0.0/arguments/main/MAIN_MODULE_APP_PORT.md`) is the
+  port the infra-plane REST API binds to (default `8080`) **only when
+  `MAIN_MODULE_CORE_AUTO_START=true`** builds the core network module. With the default
+  `false`, the network module is absent and the embedded Tomcat falls back to Spring's
+  `server.port` (default `8080`) — see
+  [../../getting-started.md](../../getting-started.md) §4 and
+  [../../known-issues.md](../../known-issues.md).
+- `SSL_ENABLED` / `mTLS_ENABLED` also govern the optional TLS context that
+  `MongoDBSetter.buildMongoSSLContext()` reuses for the MongoDB connection.
+- `VAULT_USE=true` switches the MongoDB credentials `MONGO_DB_AUTH_*` from the environment
+  source to the Vault source — see [../secrets/MONGO_DB_AUTH_DATA_BASE.md](../secrets/MONGO_DB_AUTH_DATA_BASE.md)
+  and the `ADDITIONAL_VAULT_SECRET_*` pages in the same group.
+- Core secret values (`KEY_STORE_PWD`, `TRUST_STORE_PWD`, `NTW_VAULT_SECRET_*`) are cleared
+  post-boot together with the infra-plane `MONGO_DB_AUTH_*` secrets by `Main.clearSecrets`.
+- The full core index, including per-variable pages, defaults and required-when rules, is
+  `core/docs/2.0.0/arguments/README.md`.
