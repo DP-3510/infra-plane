@@ -1,0 +1,52 @@
+# Template for running the infra-plane service as a container.
+# Copy each infra-plane-env/*.env.example template to the matching *.env file and
+# edit the local copy before use; env_file entries are optional so `docker compose
+# config` stays valid before the copies exist.
+# Real container images and production deployments are maintained in the
+# docker-images repository — see ../README.md for the boundary.
+#
+# Compose-level variables carry sane defaults so `docker compose config` is
+# valid out of the box; override them in a local .env (copy of .env.example).
+name: infra-plane
+services:
+  infra-plane:
+    image: eclipse-temurin:21-jre
+    container_name: ${CONTAINER_NAME:-infra-plane}
+#    restart: unless-stopped
+    user: "${UID:-1000}:${GID:-1000}"
+    tty: true
+    stdin_open: true
+    env_file:
+      - path: ./infra-plane-env/main.env
+        required: false
+      - path: ./infra-plane-env/mongodb.env
+        required: false
+      - path: ./infra-plane-env/collections.env
+        required: false
+      - path: ./infra-plane-env/secrets.env
+        required: false
+      - path: ./infra-plane-env/vault.env
+        required: false
+      - path: ./infra-plane-env/infra-plane.env
+        required: false
+      - path: ./infra-plane-env/file-logging.env
+        required: false
+      - path: ./infra-plane-env/execution.env
+        required: false
+      - path: ./infra-plane-env/perf.env
+        required: false
+    volumes:
+      - ${APP_ROOT_PATH:-/opt/infra-plane}/app:${APP_DATA_PATH:-/app/data}
+      - ${APP_ROOT_PATH:-/opt/infra-plane}/logs:${APP_LOGS_PATH:-/app/logs}
+    ports:                # optional
+      - ${APP_NET_PORT:-8080}:${CONTAINER_PORT:-8080}
+#    network_mode: "host"  # optional
+#    networks:            # optional — uncomment together with the networks
+#      docker_subnet:     # block below to pin a static ipv4_address; create or
+#        ipv4_address: "${APP_IPV4}"  # configure the external network first
+    entrypoint: ["sh", "-c", "java ${JAVA_OPTS:-} -jar ${APP_DATA_PATH:-/app/data}/${JAR_NAME:-infra-plane-2.0.0-beta-01-SNAPSHOT.jar}"]
+
+# networks:              # optional
+#   # Create or configure this external Docker network before using a static ipv4_address.
+#   docker_subnet:
+#     external: true
