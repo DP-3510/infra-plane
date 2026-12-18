@@ -146,7 +146,7 @@ These families belong to core `2.0.0-beta-01-SNAPSHOT` and are parsed by core's
 `builders/env/modules/*Builder.java` + `loaders/env/secrets/*LoaderModule.java`.
 Core documents **149 variables** in total (counted from the core
 `builders/env/modules/*Builder.java` + `loaders/env/secrets/*LoaderModule.java`
-call sites at core `9ed22a4`; the maintained index is
+call sites at core `db1d491`; the maintained index is
 `core/docs/reference/configuration/README.md`: 4 + 10 + 18 + 3 + 36 + 16 + 3 + 3 + 9 =
 102 Phase-1 variables; 11 + 5 + 27 = 43 Phase-2 variables; 4 secret variables).
 Each of the 12 module builders also parses a `<PREFIX>_IS_CUSTOM` boolean

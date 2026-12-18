@@ -38,7 +38,12 @@ list before deploying.
    [../environment/](../environment/).
 6. Operator-created `.env`/`*.env` files are local deployment configuration and
    must never be committed; only `*.env.example` templates are tracked.
-7. Real images belong to the separate `docker-images` repository; this
+7. Every `infra-plane-env/*.env.example` template has a `*.filled.env.example`
+   sibling that sets every documented variable to a concrete custom value
+   (`*_IS_CUSTOM=true` for the core module families). Filled files are
+   reference examples for operators — review them before use, and
+   `secrets.filled.env.example` must never carry real secret values.
+8. Real images belong to the separate `docker-images` repository; this
    repository ships the template and examples only.
 
 ## Secret expectations in containers

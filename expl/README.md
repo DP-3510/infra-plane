@@ -228,7 +228,9 @@ need to be copied into a deployment.
 [This file](docker/java-21-template-expectations.md) records the expectations
 for the `docker/java-21/` template: infra-plane is the deployable app (fat JAR
 via Spring Boot repackage), the compose template must preserve TTY for the
-interactive terminal, env files mirror the variable families above, and real
+interactive terminal, env files mirror the variable families above, each
+`infra-plane-env/*.env.example` template has a `*.filled.env.example` sibling
+with concrete custom values for reference, and real
 images live in the separate `docker-images` repository.
 
 Use it together with the real template under `docker/java-21/` (delivered by

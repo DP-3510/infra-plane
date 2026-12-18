@@ -36,9 +36,13 @@ Layout:
   uid/gid, `JAR_NAME`).
 - `infra-plane-env/*.env.example` — application environment variable groups.
   Every variable is verified against `infra-plane/src/main` loaders/builders
-  or core `builders/env/modules/*` at core `9ed22a4`; full per-variable
+  or core `builders/env/modules/*` at core `db1d491`; full per-variable
   documentation lives in `docs/2.0.0/arguments/` (infra-plane-owned families)
-  and the core `docs/2.0.0/arguments/` tree (core-owned families).
+  and the core `docs/2.0.0/arguments/` tree (core-owned families). Each
+  template also has a `*.filled.env.example` sibling that sets every
+  documented variable to a concrete custom value (`*_IS_CUSTOM=true` for the
+  core module families) as a reference example — review it before use, and
+  never put real secret values into `secrets.filled.env.example`.
 
 Env groups and their gating:
 
@@ -53,6 +57,11 @@ Env groups and their gating:
 | `file-logging.env` | `FILE_LOGGING_*`, `TERMINAL_PROGRESS_*` (commented) | `FILE_LOGGING_BASE_DIRECTORY` should point inside the mounted logs volume; `TERMINAL_PROGRESS_*` tunes the core progress UI mirrored by terminal capture |
 | `execution.env` | `EXECUTION_MODULE_*` | core execution engine — always built; saved-entities workloads run through it |
 | `perf.env` | `PERF_*`, `PERFORMANCE_MODULE_*` | performance tuning + stats logging — always built |
+
+Each row above also has a `*.filled.env.example` sibling (same family, every
+documented variable set to a concrete custom value) listed next to its
+template in `infra-plane-env/`; treat the filled files as reviewed reference
+examples only — secrets must never carry real values.
 
 Core-owned families not listed above (`DEBUGGING_MODULE_*`, `ROOT_PROTECTION_*`,
 network `SSL_*`/`KEY_STORE_*`/`TRUST_STORE_*`, clients `*_HTTP_CLIENT_*` /

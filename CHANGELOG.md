@@ -53,10 +53,16 @@ Keep a Changelog, and the project uses semantic versioning once published.
 
 ### Added
 
-- Core resynced to `9ed22a4`: the 12 core env module builders each gained a
+- Core resynced to `db1d491`: the 12 core env module builders each gained a
   `<PREFIX>_IS_CUSTOM` flag (default `true`) — setting one to `false` makes that
   module ignore every custom env var of its family and build with pure defaults.
   Core's documented env surface grew from 137 to 149 variables.
+- Filled env example variants: `docker/java-21/infra-plane-env/` gained a
+  `*.filled.env.example` sibling per template — every documented variable set
+  to a concrete custom value (`*_IS_CUSTOM=true` for core module families),
+  mirroring the `core-env/*.filled.env.example` convention landed in core.
+  Filled files are reference examples; real secret values must never be
+  committed.
 - Adoption of the core 2.0 operational surface through the shared bootstrap:
   `$ env`, `$ env-var`, `$ env-edit`, `$ rb-modules`, `$ log-sessions`,
   `$ log-audit`, `$ exe-stats`, `$ exe-status`, `$ prf-stats`, and `$ gc` commands;
