@@ -68,7 +68,7 @@ resolved module in a `private static volatile`/`volatile` field and call
 `resolve()` at most once (the universal impl additionally wraps the call in
 try/catch returning a default module). This keeps `ModuleManager.getModule`
 off the per-request path — see the comment at
-`Universal_RepositoryImpl.java:364-367`.
+`Universal_RepositoryImpl.java:383-386`.
 
 ## Related
 

@@ -48,7 +48,8 @@ list before deploying.
 - TLS material, when `SSL_ENABLED=true`, is mounted read-only; keystore and
   truststore passwords come from Vault (`NTW_VAULT_SECRET_*`) or the
   environment secret path — never from committed files.
-- The trust-all HTTP client (`BUILD_TRUST_EVERY_ONE_HTTP_CLIENT=true`) is a
+- The trust-all HTTP client (`BUILD_TRUST_EVERY_ONE_HTTP_CLIENT=true` plus the
+  SEC-001 second opt-in `TRUST_EVERY_ONE_HTTP_CLIENT_OVERRIDE=true`) is a
   development-only fallback and must stay disabled in production deployments.
 
 ## Smoke check after `up`

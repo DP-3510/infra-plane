@@ -48,22 +48,25 @@ Per-variable pages for the 2.0.0 release line:
 
 infra-plane boots on `io.github.dp-3510:core:2.0.0-beta-01-SNAPSHOT`, so the
 core variable families below are parsed by core builders — infra-plane does
-not re-declare them. Core documents **122 variables**; the pointer table with
+not re-declare them. Core documents **137 variables**; the pointer table with
 per-family counts and core-doc links is in the
 [configuration reference](../reference/configuration/README.md#core-owned-variable-families-pointer-table).
 
-**Phase 1 — always parsed** (81 variables):
+**Phase 1 — always parsed** (93 variables):
 
 - `MAIN_MODULE_*` (`APP_NAME`, `CORE_AUTO_START`, `IS_APP_ACTIVE`)
 - `DEBUGGING_MODULE_*`
 - `FILE_LOGGING_*` (17 vars; `FILE_LOGGING_BASE_DIRECTORY` required when
   `FILE_LOGGING_ENABLED=true`)
-- `PERFORMANCE_MODULE_*`, `PERF_*` (35 vars)
-- `EXECUTION_MODULE_*` (13 vars — backs the execution engine that runs the
+- `PERFORMANCE_MODULE_*` (2 vars), `PERF_*` (35 vars)
+- `EXECUTION_MODULE_*` (15 vars — backs the execution engine that runs the
   `$ rl-*`/`$ pg-*` workloads)
 - `ROOT_PROTECTION_*`
+- `SECURITY_TOKEN_*` (2 vars — tunes core's token-manager defaults; see
+  [../service/module-security.md](../service/module-security.md))
+- `TERMINAL_PROGRESS_*` (8 vars — terminal progress-bar rendering)
 
-**Phase 2 — parsed only when `MAIN_MODULE_CORE_AUTO_START=true`** (37
+**Phase 2 — parsed only when `MAIN_MODULE_CORE_AUTO_START=true`** (40
 variables + 4 core secrets):
 
 - Network/SSL: `MAIN_MODULE_APP_PORT` (default `8080`), `SSL_ENABLED`,
@@ -72,7 +75,7 @@ variables + 4 core secrets):
 - `VAULT_*` (4 vars)
 - HTTP clients: `BUILD_*_HTTP_CLIENT`, `*_HTTP_CLIENT_*`,
   `HTTP_REQUESTS_*`, `HTTP_RESPONSE_*_BODY_BYTES`,
-  `HTTP_BODY_READER_POOL_SIZE` (23 vars)
+  `HTTP_BODY_READER_*` (26 vars)
 - Core secrets: `KEY_STORE_PWD`, `TRUST_STORE_PWD`, `NTW_VAULT_SECRET_PATH`,
   `NTW_VAULT_SECRET_TOKEN`
 

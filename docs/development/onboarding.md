@@ -82,7 +82,7 @@ lifecycle, so plain `clean verify` never runs them:
 
 | Profile | What it runs | Notes |
 |---------|--------------|-------|
-| `-Pjcstress` | JCStress concurrency stress scenarios under `src/test/.../jcstress/` (`SavedEntitiesCacheStressTest`, `InfraPlanePerformanceModuleSecurityStressTest`) via `org.openjdk.jcstress.Main` | `mvn -f infra-plane/pom.xml -Pjcstress verify`; bounded smoke: add `-Djcstress.iters=1 -Djcstress.time=50`; verdicts are reported, not gated (feat-05, in flight) |
+| `-Pjcstress` | JCStress concurrency stress scenarios under `src/test/.../jcstress/` (`SavedEntitiesCacheStressTest`, `InfraPlanePerformanceModuleSecurityStressTest`) via `org.openjdk.jcstress.Main` | `mvn -f infra-plane/pom.xml -Pjcstress verify`; bounded smoke: add `-Djcstress.iters=1 -Djcstress.time=50`; verdicts are reported, not gated (feat-05) |
 | `-Prelease` | sources + Javadoc jars and GPG signing | maintainer-only release machinery; see [RELEASING.md](../../RELEASING.md) |
 
 ## 5. Run locally
