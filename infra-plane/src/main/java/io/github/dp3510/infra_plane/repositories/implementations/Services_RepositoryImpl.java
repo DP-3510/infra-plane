@@ -8,13 +8,13 @@ import com.mongodb.client.MongoCollection;
 import org.bson.Document;
 import org.springframework.stereotype.Repository;
 import static com.mongodb.client.model.Filters.eq;
-import io.github.dp3510.core.main.ModuleManager;
+import io.github.dp3510.core.core.ModuleManager;
 // core
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
-import io.github.dp3510.infra_plane.additional_modules.configs.MongoDBConfgurations;
-import io.github.dp3510.infra_plane.additional_modules.setters.MongoDBSetter;
+import io.github.dp3510.infra_plane.modules.MongoDBModule;
+import io.github.dp3510.infra_plane.setters.MongoDBSetter;
 import io.github.dp3510.infra_plane.models.service.*;
 import io.github.dp3510.infra_plane.repositories.interfaces.Services_RepositoryInt;
 import io.github.dp3510.infra_plane.tools.saved_entities.SavedServices;
@@ -25,10 +25,11 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
     private final MongoCollection<Document> COLLECTION;
 
     // CONSTRUCTORS
+    @SuppressWarnings("this-escape")
     public Services_RepositoryImpl(
         MongoDBSetter.MongoCollectionFactory factory
     ) {
-        this.COLLECTION = factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.SERVICES_COLLECTION_NAME).getData();
+        this.COLLECTION = factory.getCollection(MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.SERVICES_COLLECTION_NAME).getData();
         if (!ModuleManager.addModule(Services_RepositoryInt.class, this))
             ProcessingResult.error(LogStatus.ERROR, "Failed to register SERVICES_REPOSITORY typed module.");
     }
@@ -163,7 +164,7 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
 
             // configs
             List<String> configs = serviceToPlace.getOwnedConfigs();
-            if (configs == null || configs.isEmpty()) newServiceDocument.append("ownedConfigs", new ArrayList());
+            if (configs == null || configs.isEmpty()) newServiceDocument.append("ownedConfigs", new ArrayList<String>());
             else newServiceDocument.append("ownedConfigs", configs);
 
             // services reports
@@ -186,7 +187,7 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
 
             // tokens
             List<String> tokens = serviceToPlace.getOwnedTokens();
-            if (tokens == null || tokens.isEmpty()) newServiceDocument.append("ownedTokens", new ArrayList());
+            if (tokens == null || tokens.isEmpty()) newServiceDocument.append("ownedTokens", new ArrayList<String>());
             else newServiceDocument.append("ownedTokens", tokens);
 
             Document dataBasesDocument = new Document();

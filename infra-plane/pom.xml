@@ -11,16 +11,63 @@
         <version>4.2.0</version>
         <relativePath/>
     </parent>
-    
+
     <groupId>io.github.dp-3510</groupId>
     <artifactId>infra-plane</artifactId>
-    <version>1.5.1-beta-01-SNAPSHOT</version>
+    <version>2.0.0-beta-01-SNAPSHOT</version>
     <packaging>jar</packaging>
-    <name>infra-plane</name>
+
+    <name>DP-3510 infra-plane</name>
+    <description>Spring Boot + MongoDB data-plane service for the DP-3510 ecosystem.</description>
+    <url>https://github.com/DP-3510/infra-plane</url>
+
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <id>dp-3510</id>
+            <name>Dmytro Pylypenko</name>
+            <url>https://github.com/DP-3510</url>
+        </developer>
+    </developers>
+
+    <scm>
+        <connection>scm:git:https://github.com/DP-3510/infra-plane.git</connection>
+        <developerConnection>scm:git:git@github.com:DP-3510/infra-plane.git</developerConnection>
+        <url>https://github.com/DP-3510/infra-plane</url>
+        <tag>HEAD</tag>
+    </scm>
+
+    <issueManagement>
+        <system>GitHub Issues</system>
+        <url>https://github.com/DP-3510/infra-plane/issues</url>
+    </issueManagement>
 
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+        <!-- feat-05: JCStress concurrency stress harness, same shape as
+             core's profile. jcstress-core 0.16 is the latest RELEASED
+             version on Maven Central. The dependency is test-scoped so
+             every build compiles the stress tests (they cannot rot) but
+             they EXECUTE only via the opt-in `jcstress` profile —
+             `mvn clean verify` stays byte-identical. Run parameters are
+             property-overridable, e.g. -Djcstress.iters=1 -Djcstress.time=50
+             for a quick smoke. jcstress-result-gen (the HTML report
+             generator) is NOT published on Central, so the profile
+             captures the runner's console verdict table plus the result
+             blob under target/jcstress-results instead. -->
+        <jcstress.version>0.16</jcstress.version>
+        <jcstress.iters>5</jcstress.iters>
+        <jcstress.time>200</jcstress.time>
+        <jcstress.forks>1</jcstress.forks>
     </properties>
 
     <dependencyManagement>
@@ -39,7 +86,7 @@
         <dependency>
             <groupId>io.github.dp-3510</groupId>
             <artifactId>core</artifactId>
-            <version>1.5.1-beta-01-SNAPSHOT</version>
+            <version>2.0.0-beta-01-SNAPSHOT</version>
         </dependency>
 
         <dependency>
@@ -62,15 +109,266 @@
             <artifactId>junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
+
+        <!-- feat-05: JCStress — test scope only, never packaged or
+             resolved by consumers. Transitives (jopt-simple, jna,
+             jna-platform) come from jcstress-core's own pom; the result
+             blob is written by the runner itself, no extra deps needed. -->
+        <dependency>
+            <groupId>org.openjdk.jcstress</groupId>
+            <artifactId>jcstress-core</artifactId>
+            <version>${jcstress.version}</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+            </resource>
+        </resources>
+
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>3.7.0</version>
+                <executions>
+                    <execution>
+                        <id>enforce-build-requirements</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireJavaVersion>
+                                    <version>[21,22)</version>
+                                </requireJavaVersion>
+                                <requireMavenVersion>
+                                    <version>[3.8,)</version>
+                                </requireMavenVersion>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>3.5.0</version>
+                <configuration>
+                    <propertiesEncoding>UTF-8</propertiesEncoding>
+                    <useDefaultDelimiters>true</useDefaultDelimiters>
+                </configuration>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.16.0</version>
+                <configuration>
+                    <showWarnings>true</showWarnings>
+                    <compilerArgs>
+                        <arg>-Xlint:all</arg>
+                        <arg>-Werror</arg>
+                    </compilerArgs>
+                </configuration>
+                <executions>
+                    <!-- feat-05: the JCStress annotation processor on the
+                         test classpath makes javac emit the
+                         lint:processing "no processor claimed these
+                         annotations" warning for the JUnit annotations,
+                         which -Werror would reject (same precedent as
+                         core's JMH testCompile override). Suppress that
+                         single lint category for testCompile only — main
+                         sources keep the full -Xlint:all -Werror gate. -->
+                    <execution>
+                        <id>default-testCompile</id>
+                        <configuration>
+                            <compilerArgs>
+                                <arg>-Xlint:all</arg>
+                                <arg>-Werror</arg>
+                                <arg>-Xlint:-processing</arg>
+                            </compilerArgs>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.6.1</version>
+                <configuration>
+                    <useModulePath>false</useModulePath>
+                </configuration>
+            </plugin>
+
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.16</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
+                <groupId>org.sonatype.central</groupId>
+                <artifactId>central-publishing-maven-plugin</artifactId>
+                <version>0.12.0</version>
+                <extensions>true</extensions>
+                <configuration>
+                    <publishingServerId>central</publishingServerId>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- feat-05: opt-in JCStress concurrency stress run — infra-plane
+             stress-testing its own highest-value race surfaces (the
+             Saved* entity caches' unsynchronized static HashMaps and
+             the InfraPlanePerformanceModule security transitions).
+             NOT bound to the default lifecycle: the runner executes
+             only when this profile is active, so `mvn clean verify`
+             stays byte-identical to before:
+               mvn -f infra-plane/pom.xml -Pjcstress verify
+             or a bounded smoke:
+               mvn -f infra-plane/pom.xml -Pjcstress verify \
+                 -Djcstress.iters=1 -Djcstress.time=50
+             Integration choice (same as core): jcstress-core ships no
+             surefire/JUnit bridge — its tests are @JCStressTest classes
+             driven by the org.openjdk.jcstress.Main runner, which forks
+             a dedicated JVM per test class, compiles the generated
+             harness with the JDK compiler and reports per-outcome
+             verdicts (OK / INTERESTING / FAILED) on the console. The
+             exec goal therefore runs `java org.openjdk.jcstress.Main`
+             on the test classpath (same precedent as core's
+             `benchmarks`/`jcstress` exec:exec). `-r` points the result
+             blob at target/jcstress-results; `-t` selects the jcstress
+             package; `-iters`/`-time`/`-f` are property-overridable.
+             An INTERESTING verdict is a real race finding to
+             characterize, not a build failure — grading is reported,
+             never gated. -->
+        <profile>
+            <id>jcstress</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.codehaus.mojo</groupId>
+                        <artifactId>exec-maven-plugin</artifactId>
+                        <version>3.8.0</version>
+                        <executions>
+                            <execution>
+                                <id>jcstress-stress-tests</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>exec</goal>
+                                </goals>
+                                <configuration>
+                                    <!-- exec (not java): JCStress forks
+                                         its own harness JVMs and needs
+                                         the full test classpath on
+                                         java.class.path. -->
+                                    <executable>java</executable>
+                                    <classpathScope>test</classpathScope>
+                                    <arguments>
+                                        <argument>-cp</argument>
+                                        <classpath/>
+                                        <argument>org.openjdk.jcstress.Main</argument>
+                                        <argument>-t</argument>
+                                        <argument>io.github.dp3510.infra_plane.jcstress</argument>
+                                        <argument>-r</argument>
+                                        <argument>${project.build.directory}/jcstress-results</argument>
+                                        <argument>-iters</argument>
+                                        <argument>${jcstress.iters}</argument>
+                                        <argument>-time</argument>
+                                        <argument>${jcstress.time}</argument>
+                                        <argument>-f</argument>
+                                        <argument>${jcstress.forks}</argument>
+                                    </arguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+        <profile>
+            <id>release</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-source-plugin</artifactId>
+                        <version>3.4.0</version>
+                        <executions>
+                            <execution>
+                                <id>attach-sources</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>jar-no-fork</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-javadoc-plugin</artifactId>
+                        <version>3.12.0</version>
+                        <configuration>
+                            <doclint>none</doclint>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>attach-javadocs</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>jar</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>3.2.8</version>
+                        <executions>
+                            <execution>
+                                <id>sign-artifacts</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>sign</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 
 </project>

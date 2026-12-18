@@ -4,13 +4,14 @@ import java.util.List;
 import java.util.Set;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 // mvn
 // core
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
-import io.github.dp3510.infra_plane.additional_modules.configs.InfraPlanePerformanceConfigurations;
+import io.github.dp3510.infra_plane.modules.InfraPlanePerformanceModule;
 import io.github.dp3510.infra_plane.models.config.Config_Model;
 import io.github.dp3510.infra_plane.tools.QuickEntitiesAccess;
 
@@ -18,15 +19,22 @@ public class SavedConfigs {
 
     private static HashMap<String, Config_Model> configs = new HashMap<>();
     private static HashMap<String, Long> lastActivity = new HashMap<>();
-    private static volatile InfraPlanePerformanceConfigurations performanceConfig;
+    private static volatile InfraPlanePerformanceModule performanceConfig;
 
-    private static InfraPlanePerformanceConfigurations performanceConfig() {
+    // every static method that touches the two maps is synchronized on the
+    // class monitor so check-then-act sequences and the tryToClear /
+    // enforceSizeBound / deleteAll sweeps are atomic; keySet() and
+    // lastActivityList() return defensive snapshots so no live map view can
+    // escape the monitor; reloadAll() stays unsynchronized on purpose — it
+    // composes the synchronized primitives and must not hold the monitor
+    // across QuickEntitiesAccess repository fetches
+    private static synchronized InfraPlanePerformanceModule performanceConfig() {
         if (performanceConfig == null)
-            performanceConfig = InfraPlanePerformanceConfigurations.resolve();
+            performanceConfig = InfraPlanePerformanceModule.resolve();
         return performanceConfig;
     }
 
-    private static void tryToClear() {
+    private static synchronized void tryToClear() {
         long idleTtlMs = performanceConfig().getSavedEntitiesIdleTtlMs();
 
         List<String> keys = new ArrayList<>(lastActivity.keySet());
@@ -43,7 +51,7 @@ public class SavedConfigs {
         enforceSizeBound();
     }
 
-    private static void enforceSizeBound() {
+    private static synchronized void enforceSizeBound() {
         int maxSize = performanceConfig().getSavedEntitiesMaxSize();
         if (maxSize < 0) return;
         if (configs.size() <= maxSize) return;
@@ -71,7 +79,7 @@ public class SavedConfigs {
         ProcessingResult.error(LogStatus.WARNING, "Saved configs cache exceeded [" + maxSize + "], evicted oldest entries.");
     }
 
-    public static boolean contains(String id) {
+    public static synchronized boolean contains(String id) {
         if (id == null) return false;
         if (!configs.containsKey(id)) return false;
 
@@ -81,7 +89,7 @@ public class SavedConfigs {
         return true;
     }
 
-    public static Config_Model get(String id) {
+    public static synchronized Config_Model get(String id) {
         if (id == null) return null;
         if (!configs.containsKey(id)) return null;
 
@@ -91,15 +99,15 @@ public class SavedConfigs {
         return configs.get(id);
     }
 
-    public static Set<String> keySet() {
-        return configs.keySet();
+    public static synchronized Set<String> keySet() {
+        return new HashSet<>(configs.keySet());
     }
 
-    public static Map<String, Long> lastActivityList() {
-        return lastActivity;
+    public static synchronized Map<String, Long> lastActivityList() {
+        return new HashMap<>(lastActivity);
     }
 
-    public static void add(String id, Config_Model service) {
+    public static synchronized void add(String id, Config_Model service) {
         if (id == null) return;
         if (service == null) return;
         if (configs.containsKey(id)) return;
@@ -110,7 +118,7 @@ public class SavedConfigs {
         tryToClear();
     }
 
-    public static void update(String id, Config_Model service) {
+    public static synchronized void update(String id, Config_Model service) {
         if (id == null) return;
         if (service == null) return;
         if (!configs.containsKey(id)) return;
@@ -121,7 +129,7 @@ public class SavedConfigs {
         tryToClear();
     }
 
-    public static void delete(String id) {
+    public static synchronized void delete(String id) {
         if (id == null) return;
         if (!configs.containsKey(id)) return;
 
@@ -129,18 +137,14 @@ public class SavedConfigs {
         lastActivity.remove(id);
     }
 
-    public static void deleteAll() {
-        List<String> ids = new ArrayList<>(configs.keySet());
-
-        for (int i = 0; i < ids.size(); i++) {
-            configs.remove(ids.get(i));
-            lastActivity.remove(ids.get(i));
-        }
+    public static synchronized void deleteAll() {
+        configs.clear();
+        lastActivity.clear();
     }
 
     // additional
     public static void reloadAll() {
-        List<String> ids = new ArrayList<>(configs.keySet());
+        List<String> ids = new ArrayList<>(keySet());
 
         deleteAll();
         for (int i = 0; i < ids.size(); i++) {

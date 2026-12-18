@@ -5,13 +5,13 @@ import org.springframework.web.bind.annotation.*;
 // core
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 // own
-import io.github.dp3510.infra_plane.additional_modules.configs.EndPointConfigurations;
+import io.github.dp3510.infra_plane.modules.EndPointModule;
 import io.github.dp3510.infra_plane.models.service.Service_Model;
 import io.github.dp3510.infra_plane.services.Services_Service;
 import io.github.dp3510.infra_plane.tools.AuthHashSupport;
 
 @RestController
-@RequestMapping(EndPointConfigurations.ROOT_END_POINT + EndPointConfigurations.SERVICES_ROOT_END_POINT)
+@RequestMapping(EndPointModule.ROOT_END_POINT + EndPointModule.SERVICES_ROOT_END_POINT)
 public class Services_Controller {
     // VARIABLES
     private final Services_Service servicesService;
@@ -22,7 +22,7 @@ public class Services_Controller {
     }
 
     // READ
-    @GetMapping(EndPointConfigurations.SERVICES_EXIST_BY_ID_END_POINT)
+    @GetMapping(EndPointModule.SERVICES_EXIST_BY_ID_END_POINT)
     public ProcessingResult<Boolean> checkExistanceById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
@@ -35,7 +35,7 @@ public class Services_Controller {
         return servicesService.checkExistanceById(requestMakerId, authHashResult.getData(), id);
     }
 
-    @GetMapping(EndPointConfigurations.SERVICES_FETCH_BY_ID_END_POINT)
+    @GetMapping(EndPointModule.SERVICES_FETCH_BY_ID_END_POINT)
     public ProcessingResult<Service_Model> fetchById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
@@ -49,7 +49,7 @@ public class Services_Controller {
     }
     
     // WRITE
-    @PostMapping(EndPointConfigurations.SERVICES_PLACE_END_POINT)
+    @PostMapping(EndPointModule.SERVICES_PLACE_END_POINT)
     public ProcessingResult<String> place(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
@@ -62,7 +62,7 @@ public class Services_Controller {
         return servicesService.place(requestMakerId, authHashResult.getData(), serviceToPlace);
     }
 
-    @PutMapping(EndPointConfigurations.SERVICES_REPLACE_BY_ID_END_POINT)
+    @PutMapping(EndPointModule.SERVICES_REPLACE_BY_ID_END_POINT)
     public ProcessingResult<String> replaceById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
@@ -76,7 +76,7 @@ public class Services_Controller {
     }
 
     // DELETE
-    @DeleteMapping(EndPointConfigurations.SERVICES_REMOVE_BY_ID_END_POINT)
+    @DeleteMapping(EndPointModule.SERVICES_REMOVE_BY_ID_END_POINT)
     public ProcessingResult<String> removeById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,

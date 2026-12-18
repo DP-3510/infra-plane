@@ -1,19 +1,18 @@
 package io.github.dp3510.infra_plane.repositories.implementations;
 // java
-import java.util.Map;
 // mvn
 import com.mongodb.client.MongoCollection;
 import org.bson.Document;
 import org.springframework.stereotype.Repository;
 import static com.mongodb.client.model.Filters.eq;
 
-import io.github.dp3510.core.main.ModuleManager;
+import io.github.dp3510.core.core.ModuleManager;
 // core
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
-import io.github.dp3510.infra_plane.additional_modules.configs.MongoDBConfgurations;
-import io.github.dp3510.infra_plane.additional_modules.setters.MongoDBSetter;
+import io.github.dp3510.infra_plane.modules.MongoDBModule;
+import io.github.dp3510.infra_plane.setters.MongoDBSetter;
 import io.github.dp3510.infra_plane.models.config.Config_Model;
 import io.github.dp3510.infra_plane.repositories.interfaces.Configs_RepositoryInt;
 import io.github.dp3510.infra_plane.tools.saved_entities.SavedConfigs;
@@ -24,10 +23,11 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
     private final MongoCollection<Document> COLLECTION;
 
     // CONSTRUCTORS
+    @SuppressWarnings("this-escape")
     public Configs_RepositoryImpl(
         MongoDBSetter.MongoCollectionFactory factory
     ) {
-        this.COLLECTION = factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.CONFIGS_COLLECTION_NAME).getData();
+        this.COLLECTION = factory.getCollection(MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.CONFIGS_COLLECTION_NAME).getData();
         if (!ModuleManager.addModule(Configs_RepositoryInt.class, this))
             ProcessingResult.error(LogStatus.ERROR, "Failed to register CONFIGS_REPOSITORY typed module.");
     }
@@ -69,7 +69,7 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
             config.setIsActive(configDocument.getBoolean("isActive"));
 
             config.setOwners(configDocument.getList("owners", String.class));
-            config.setContent(configDocument.get("content", Map.class));
+            config.setContent(configDocument.get("content", Document.class));
 
             return ProcessingResult.success(LogStatus.INFO, "Config fethced successfully.", config);
         }

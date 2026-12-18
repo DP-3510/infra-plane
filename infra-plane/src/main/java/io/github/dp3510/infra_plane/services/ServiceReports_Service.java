@@ -13,7 +13,7 @@ import io.github.dp3510.infra_plane.repositories.implementations.ServiceReports_
 import io.github.dp3510.infra_plane.models.service.Permissions_Model;
 import io.github.dp3510.infra_plane.models.service.Report_Model;
 import io.github.dp3510.infra_plane.models.service_report.ServiceReport_Model;
-import io.github.dp3510.infra_plane.additional_modules.configs.MongoDBConfgurations;
+import io.github.dp3510.infra_plane.modules.MongoDBModule;
 import io.github.dp3510.infra_plane.security.SecurityController;
 import io.github.dp3510.infra_plane.tools.QuickEntitiesAccess;
 
@@ -22,8 +22,8 @@ public class ServiceReports_Service {
     // VARIABLES
     private final ServiceReports_RepositoryImpl serviceReportsRepository;
     
-    public final String dataBaseName = MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME;
-    public final String collectionName = MongoDBConfgurations.SERVICES_REPORTS_COLLECTION_NAME;
+    public final String dataBaseName = MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME;
+    public final String collectionName = MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME;
     
     // CONSTRUCTORS
     public ServiceReports_Service(
@@ -67,7 +67,7 @@ public class ServiceReports_Service {
     }
 
     // WRITE
-    public ProcessingResult place(
+    public ProcessingResult<String> place(
         String requestMakerId, 
         String authHashKey, 
         ServiceReport_Model serviceReportToPlace
@@ -82,7 +82,7 @@ public class ServiceReports_Service {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while placing service report", e);
         }
     }   
-    public ProcessingResult replaceById(
+    public ProcessingResult<String> replaceById(
         String requestMakerId, 
         String authHashKey, 
         ServiceReport_Model serviceReportToReplace
@@ -158,7 +158,7 @@ public class ServiceReports_Service {
         }
     }
 
-    public ProcessingResult replaceContentOfOwnedById(
+    public ProcessingResult<String> replaceContentOfOwnedById(
         String requestMakerId, 
         String authHashKey, 
         String id, 

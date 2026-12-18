@@ -1,5 +1,6 @@
 # Compiled class file
 *.class
+**/target/
 
 # Log file
 *.log
@@ -31,7 +32,20 @@ replay_pid*
 # other
 .vscode/
 target/
+.m2/
 
-# plan artifacts and env files
-plan/
+# Local environment and secrets
+.env
 *.env
+*.env.*
+!*.env.example
+
+# Local pipeline planning artifacts
+plan/
+
+# JCStress runner result blobs (same convention as core)
+jcstress-results-*.bin.gz
+
+# Doc-check tooling (tools/docs)
+node_modules/
+__pycache__/

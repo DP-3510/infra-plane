@@ -10,13 +10,13 @@ import org.springframework.stereotype.Repository;
 import com.mongodb.client.MongoCollection;
 import static com.mongodb.client.model.Filters.eq;
 
-import io.github.dp3510.core.main.ModuleManager;
+import io.github.dp3510.core.core.ModuleManager;
 // core
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
-import io.github.dp3510.infra_plane.additional_modules.configs.MongoDBConfgurations;
-import io.github.dp3510.infra_plane.additional_modules.setters.MongoDBSetter;
+import io.github.dp3510.infra_plane.modules.MongoDBModule;
+import io.github.dp3510.infra_plane.setters.MongoDBSetter;
 import io.github.dp3510.infra_plane.models.token.AllowedEndPoints_Model;
 import io.github.dp3510.infra_plane.models.token.Token_Model;
 import io.github.dp3510.infra_plane.repositories.interfaces.Tokens_RepositoryInt;
@@ -29,10 +29,11 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
     private static MongoCollection<Document> COLLECTION;
 
     // CONSTRUCTORS
+    @SuppressWarnings("this-escape")
     public Tokens_RepositoryImpl(
         MongoDBSetter.MongoCollectionFactory factory
     ) {
-        this.COLLECTION = factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.TOKENS_COLLECTION_NAME).getData();
+        COLLECTION = factory.getCollection(MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.TOKENS_COLLECTION_NAME).getData();
         if (!ModuleManager.addModule(Tokens_RepositoryInt.class, this))
             ProcessingResult.error(LogStatus.ERROR, "Failed to register TOKENS_REPOSITORY typed module.");
     }

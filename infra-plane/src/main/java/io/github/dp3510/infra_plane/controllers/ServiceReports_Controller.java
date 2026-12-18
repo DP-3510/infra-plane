@@ -15,13 +15,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 // core
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 // own
-import io.github.dp3510.infra_plane.additional_modules.configs.EndPointConfigurations;
+import io.github.dp3510.infra_plane.modules.EndPointModule;
 import io.github.dp3510.infra_plane.models.service_report.ServiceReport_Model;
 import io.github.dp3510.infra_plane.services.ServiceReports_Service;
 import io.github.dp3510.infra_plane.tools.AuthHashSupport;
 
 @RestController
-@RequestMapping(EndPointConfigurations.ROOT_END_POINT + EndPointConfigurations.SERVICE_REPORTS_ROOT_END_POINT)
+@RequestMapping(EndPointModule.ROOT_END_POINT + EndPointModule.SERVICE_REPORTS_ROOT_END_POINT)
 public class ServiceReports_Controller {
     // VARIABLES
     private ServiceReports_Service serviceReportsService;
@@ -32,7 +32,7 @@ public class ServiceReports_Controller {
     }
 
     // READ
-    @GetMapping(EndPointConfigurations.SERVICE_REPORTS_EXIST_BY_ID_END_POINT)
+    @GetMapping(EndPointModule.SERVICE_REPORTS_EXIST_BY_ID_END_POINT)
     public ProcessingResult<Boolean> checkExistanceById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
@@ -45,7 +45,7 @@ public class ServiceReports_Controller {
         return serviceReportsService.checkExistanceById(requestMakerId, authHashResult.getData(), id);
     }
     
-    @GetMapping(EndPointConfigurations.SERVICE_REPORTS_FETCH_BY_ID_END_POINT)
+    @GetMapping(EndPointModule.SERVICE_REPORTS_FETCH_BY_ID_END_POINT)
     public ProcessingResult<ServiceReport_Model> fetchById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
@@ -58,8 +58,8 @@ public class ServiceReports_Controller {
         return serviceReportsService.fetchById(requestMakerId, authHashResult.getData(), id);
     }
     // WRITE
-    @PostMapping(EndPointConfigurations.SERVICE_REPORTS_PLACE_END_POINT)
-    public ProcessingResult place(
+    @PostMapping(EndPointModule.SERVICE_REPORTS_PLACE_END_POINT)
+    public ProcessingResult<String> place(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestBody ServiceReport_Model serviceReportToPlace
@@ -71,8 +71,8 @@ public class ServiceReports_Controller {
         return serviceReportsService.place(requestMakerId, authHashResult.getData(), serviceReportToPlace);
     }
     
-    @PutMapping(EndPointConfigurations.SERVICE_REPORTS_REPLACE_BY_ID_END_POINT)
-    public ProcessingResult<ServiceReport_Model> replaceById(
+    @PutMapping(EndPointModule.SERVICE_REPORTS_REPLACE_BY_ID_END_POINT)
+    public ProcessingResult<String> replaceById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestBody ServiceReport_Model serviceReportToReplace
@@ -85,7 +85,7 @@ public class ServiceReports_Controller {
     }
     
     // DELETE
-    @DeleteMapping(EndPointConfigurations.SERVICE_REPORTS_REMOVE_BY_ID_END_POINT)
+    @DeleteMapping(EndPointModule.SERVICE_REPORTS_REMOVE_BY_ID_END_POINT)
     public ProcessingResult<String> removeById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
@@ -99,7 +99,7 @@ public class ServiceReports_Controller {
     }
     
     // OTHER
-    @GetMapping(EndPointConfigurations.SERVICE_REPORTS_FETCH_OWNED_BY_ID_END_POINT)
+    @GetMapping(EndPointModule.SERVICE_REPORTS_FETCH_OWNED_BY_ID_END_POINT)
     public ProcessingResult<ServiceReport_Model> fetchOwnedById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
@@ -112,7 +112,7 @@ public class ServiceReports_Controller {
         return serviceReportsService.fetchOwnedById(requestMakerId, authHashResult.getData(), id);
     }
 
-    @GetMapping(EndPointConfigurations.SERVICE_REPORTS_FETCH_OWNED_LIST_END_POINT)
+    @GetMapping(EndPointModule.SERVICE_REPORTS_FETCH_OWNED_LIST_END_POINT)
     public ProcessingResult<List<ServiceReport_Model>> fetchOwnedList(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey
@@ -124,8 +124,8 @@ public class ServiceReports_Controller {
         return serviceReportsService.fetchOwnedList(requestMakerId, authHashResult.getData());
     }
 
-    @PutMapping(EndPointConfigurations.SERVICE_REPORTS_REPLACE_CONTENT_BY_ID_END_POINT)
-    public ProcessingResult replaceOwnedContentById(
+    @PutMapping(EndPointModule.SERVICE_REPORTS_REPLACE_CONTENT_BY_ID_END_POINT)
+    public ProcessingResult<String> replaceOwnedContentById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
         @RequestParam("id") String id,

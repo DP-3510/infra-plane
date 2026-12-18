@@ -6,13 +6,13 @@ import org.springframework.web.bind.annotation.*;
 // core
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 // own
-import io.github.dp3510.infra_plane.additional_modules.configs.EndPointConfigurations;
+import io.github.dp3510.infra_plane.modules.EndPointModule;
 import io.github.dp3510.infra_plane.models.config.Config_Model;
 import io.github.dp3510.infra_plane.services.Configs_Service;
 import io.github.dp3510.infra_plane.tools.AuthHashSupport;
 
 @RestController
-@RequestMapping(EndPointConfigurations.ROOT_END_POINT + EndPointConfigurations.CONFIGS_ROOT_END_POINT)
+@RequestMapping(EndPointModule.ROOT_END_POINT + EndPointModule.CONFIGS_ROOT_END_POINT)
 public class Configs_Controller {
     // VARIABLES
     private final Configs_Service configsService;
@@ -23,7 +23,7 @@ public class Configs_Controller {
     }
 
     // READ
-    @GetMapping(EndPointConfigurations.CONFIGS_EXIST_BY_ID_END_POINT)
+    @GetMapping(EndPointModule.CONFIGS_EXIST_BY_ID_END_POINT)
     public ProcessingResult<Boolean> checkExistanceById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
@@ -36,7 +36,7 @@ public class Configs_Controller {
         return configsService.checkExistanceById(requestMakerId, authHashResult.getData(), id);
     }
 
-    @GetMapping(EndPointConfigurations.CONFIGS_FETCH_BY_ID_END_POINT)
+    @GetMapping(EndPointModule.CONFIGS_FETCH_BY_ID_END_POINT)
     public ProcessingResult<Config_Model> fetchById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
@@ -50,7 +50,7 @@ public class Configs_Controller {
     }
 
     // WRITE
-    @PostMapping(EndPointConfigurations.CONFIGS_PLACE_END_POINT)
+    @PostMapping(EndPointModule.CONFIGS_PLACE_END_POINT)
     public ProcessingResult<String> place(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
@@ -63,7 +63,7 @@ public class Configs_Controller {
         return configsService.place(requestMakerId, authHashResult.getData(), configToPlace);
     }
 
-    @PutMapping(EndPointConfigurations.CONFIGS_REPLACE_BY_ID_END_POINT)
+    @PutMapping(EndPointModule.CONFIGS_REPLACE_BY_ID_END_POINT)
     public ProcessingResult<String> replaceById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
@@ -77,7 +77,7 @@ public class Configs_Controller {
     }
 
     // DELETE
-    @DeleteMapping(EndPointConfigurations.CONFIGS_REMOVE_BY_ID_END_POINT)
+    @DeleteMapping(EndPointModule.CONFIGS_REMOVE_BY_ID_END_POINT)
     public ProcessingResult<String> removeById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
@@ -91,7 +91,7 @@ public class Configs_Controller {
     }
 
     // OTHER
-    @GetMapping(EndPointConfigurations.CONFIGS_FETCH_OWNED_BY_ID_END_POINT)
+    @GetMapping(EndPointModule.CONFIGS_FETCH_OWNED_BY_ID_END_POINT)
     public ProcessingResult<Config_Model> fetchOwnedById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
@@ -104,7 +104,7 @@ public class Configs_Controller {
         return configsService.fetchOwnedById(requestMakerId, authHashResult.getData(), id);
     }
 
-    @GetMapping(EndPointConfigurations.CONFIGS_FETCH_OWNED_END_POINT)
+    @GetMapping(EndPointModule.CONFIGS_FETCH_OWNED_END_POINT)
     public ProcessingResult<List<Config_Model>> fetchOwnedList(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey

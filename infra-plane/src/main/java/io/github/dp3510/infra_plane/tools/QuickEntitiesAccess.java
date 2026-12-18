@@ -2,7 +2,7 @@ package io.github.dp3510.infra_plane.tools;
 // java
 // mvn
 // core
-import io.github.dp3510.core.main.ModuleManager;
+import io.github.dp3510.core.core.ModuleManager;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own

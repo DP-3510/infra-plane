@@ -1,0 +1,325 @@
+package io.github.dp3510.infra_plane.execution;
+// java
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+// mvn
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+// core
+import io.github.dp3510.core.core.ModuleManager;
+import io.github.dp3510.core.execution.CycleControllerModule;
+import io.github.dp3510.core.execution.ExecutionCancellationTokenModule;
+import io.github.dp3510.core.execution.ExecutionManagerModule;
+import io.github.dp3510.core.execution.ExecutionMetricsRegistryModule;
+import io.github.dp3510.core.execution.ExecutionProfileResolverModule;
+import io.github.dp3510.core.execution.ExecutionSchedulerModule;
+import io.github.dp3510.core.execution.ExecutionWorkerPoolModule;
+import io.github.dp3510.core.execution.spi.ConfigurationResolverInt;
+import io.github.dp3510.core.execution.spi.CycleControllerInt;
+import io.github.dp3510.core.execution.spi.ExecutionSchedulerInt;
+import io.github.dp3510.core.execution.spi.WorkerPoolInt;
+import io.github.dp3510.core.interfaces.execution.LxCancellationTokenInt;
+import io.github.dp3510.core.interfaces.execution.LxExecutionManagerInt;
+import io.github.dp3510.core.interfaces.execution.LxExecutionMetricsInt;
+import io.github.dp3510.core.modules.ExecutionModule;
+import io.github.dp3510.core.tools.debugging.ProcessingResult;
+// own
+import io.github.dp3510.infra_plane.models.token.Token_Model;
+import io.github.dp3510.infra_plane.repositories.interfaces.Tokens_RepositoryInt;
+import io.github.dp3510.infra_plane.tools.saved_entities.SavedConfigs;
+import io.github.dp3510.infra_plane.tools.saved_entities.SavedServiceReports;
+import io.github.dp3510.infra_plane.tools.saved_entities.SavedServices;
+import io.github.dp3510.infra_plane.tools.saved_entities.SavedTokens;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+// end-to-end proof that the saved-entity reload/purge workloads run on
+// the REAL core execution engine — the production composition root is
+// assembled via ModuleManager.getExecutionManager() exactly like core's
+// own ExecutionEngineIntegrationTest, never a hand-built manager
+public class SavedEntitiesExecutorEngineTest {
+
+    private FakeTokensRepository repository;
+
+    @BeforeEach
+    public void setUp(
+    ) {
+        clearAllSavedStores();
+
+        this.repository = new FakeTokensRepository();
+        ModuleManager.addModule(Tokens_RepositoryInt.class, this.repository);
+    }
+
+    @AfterEach
+    public void tearDown(
+    ) {
+        // the worker pool shutdown must run BEFORE the registry reset —
+        // resetForTests clears the module entries but does not stop threads
+        shutdownEngineQuietly();
+        ModuleManager.resetForTests();
+
+        clearAllSavedStores();
+    }
+
+    // TESTS — reload through the real SavedTokens store adapter
+    @Test
+    public void executorRunsReloadWorkloadThroughTheEngine(
+    ) {
+        Token_Model reloadedA = new Token_Model();
+        reloadedA.setId("token-a");
+        Token_Model reloadedB = new Token_Model();
+        reloadedB.setId("token-b");
+        this.repository.place(reloadedA);
+        this.repository.place(reloadedB);
+
+        // stale cache entries — the reload must replace them with the
+        // repository instances, proving the task actually re-fetched
+        SavedTokens.add("token-a", new Token_Model());
+        SavedTokens.add("token-b", new Token_Model());
+
+        LxExecutionManagerInt manager = freshEngine(new ExecutionModule());
+        assertNotNull(manager);
+
+        ProcessingResult<String> reloadResult = SavedEntitiesExecutor.reload(SavedTokensStoreAdapter.INSTANCE);
+
+        assertTrue(reloadResult.getSuccess());
+        assertNotNull(reloadResult.getData());
+        assertEquals(2, SavedTokens.keySet().size());
+        assertSame(reloadedA, SavedTokens.get("token-a"));
+        assertSame(reloadedB, SavedTokens.get("token-b"));
+    }
+
+    @Test
+    public void executorHandlesEmptyCache(
+    ) {
+        LxExecutionManagerInt manager = freshEngine(new ExecutionModule());
+        assertNotNull(manager);
+
+        ProcessingResult<String> reloadResult = SavedEntitiesExecutor.reload(SavedTokensStoreAdapter.INSTANCE);
+
+        assertTrue(reloadResult.getSuccess());
+        assertEquals(0, SavedTokens.keySet().size());
+    }
+
+    @Test
+    public void executorReturnsErrorOnFailedRunOutcome(
+    ) {
+        // a repository exception escapes fetchToken -> processTask ->
+        // task FAILED -> workload FAILED; runWorkloadSync still returns
+        // success+runId, so only the listener-captured outcome can tell
+        this.repository.throwFetchFor("token-bad");
+        this.repository.putToken("token-good");
+
+        SavedTokens.add("token-bad", new Token_Model());
+        SavedTokens.add("token-good", new Token_Model());
+
+        LxExecutionManagerInt manager = freshEngine(new ExecutionModule());
+        assertNotNull(manager);
+
+        ProcessingResult<String> reloadResult = SavedEntitiesExecutor.reload(SavedTokensStoreAdapter.INSTANCE);
+
+        assertFalse(reloadResult.getSuccess());
+        assertNotNull(reloadResult.getData());
+    }
+
+    @Test
+    public void executorReturnsErrorOnCancelledRunOutcome(
+    ) throws Exception {
+        this.repository.putToken("token-slow-a");
+        this.repository.putToken("token-slow-b");
+
+        SavedTokens.add("token-slow-a", new Token_Model());
+        SavedTokens.add("token-slow-b", new Token_Model());
+
+        LxExecutionManagerInt manager = freshEngine(new ExecutionModule());
+        assertNotNull(manager);
+
+        // park every repository fetch so the run is still active when
+        // the cancellation arrives
+        CountDownLatch fetchEntered = new CountDownLatch(1);
+        CountDownLatch fetchRelease = new CountDownLatch(1);
+        this.repository.blockFetches(fetchEntered, fetchRelease);
+
+        AtomicReference<ProcessingResult<String>> reloadResultReference = new AtomicReference<>();
+        Thread reloadThread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                reloadResultReference.set(SavedEntitiesExecutor.reload(SavedTokensStoreAdapter.INSTANCE));
+            }
+        });
+        reloadThread.start();
+
+        assertTrue(fetchEntered.await(10L, TimeUnit.SECONDS), "the reload run never reached the repository fetch.");
+
+        ProcessingResult<Boolean> cancelResult = manager.requestWorkloadCancellation("saved-tokens-reload", "test-cancel");
+        assertTrue(cancelResult.getSuccess());
+
+        fetchRelease.countDown();
+        reloadThread.join(20000L);
+
+        ProcessingResult<String> reloadResult = reloadResultReference.get();
+
+        assertNotNull(reloadResult, "the reload thread did not finish.");
+        assertFalse(reloadResult.getSuccess());
+        assertNotNull(reloadResult.getData());
+    }
+
+    // TESTS — purge through the real engine
+    @Test
+    public void executorRunsPurgeWorkloadThroughTheEngine(
+    ) {
+        SavedTokens.add("token-a", new Token_Model());
+        SavedTokens.add("token-b", new Token_Model());
+        SavedTokens.add("token-c", new Token_Model());
+
+        LxExecutionManagerInt manager = freshEngine(new ExecutionModule());
+        assertNotNull(manager);
+
+        ProcessingResult<SavedEntitiesPurgeResult> purgeResult = SavedEntitiesExecutor.purge(SavedTokensStoreAdapter.INSTANCE);
+
+        assertTrue(purgeResult.getSuccess());
+        assertNotNull(purgeResult.getData());
+        assertEquals(3L, purgeResult.getData().getPurgedElements());
+        assertNotNull(purgeResult.getData().getWorkloadRunId());
+        assertEquals(0, SavedTokens.keySet().size());
+    }
+
+    @Test
+    public void executorHandlesPurgeOfEmptyCache(
+    ) {
+        LxExecutionManagerInt manager = freshEngine(new ExecutionModule());
+        assertNotNull(manager);
+
+        ProcessingResult<SavedEntitiesPurgeResult> purgeResult = SavedEntitiesExecutor.purge(SavedTokensStoreAdapter.INSTANCE);
+
+        assertTrue(purgeResult.getSuccess());
+        assertEquals(0L, purgeResult.getData().getPurgedElements());
+    }
+
+    // TESTS — genericity: a non-token store runs the same engine path
+    // without any repository module (the fake store is the whole
+    // backend), proving the workload/task/executor are entity-agnostic
+    @Test
+    public void executorRunsReloadAndPurgeForAFakeStore(
+    ) {
+        FakeSavedEntityStore store = new FakeSavedEntityStore("fakekind", "Saved fake kind");
+        store.put("fake-a");
+        store.put("fake-b");
+
+        LxExecutionManagerInt manager = freshEngine(new ExecutionModule());
+        assertNotNull(manager);
+
+        ProcessingResult<String> reloadResult = SavedEntitiesExecutor.reload(store);
+
+        assertTrue(reloadResult.getSuccess());
+        assertEquals(2, store.size());
+        assertEquals("refetched:fake-a", store.cachedValue("fake-a"));
+
+        ProcessingResult<SavedEntitiesPurgeResult> purgeResult = SavedEntitiesExecutor.purge(store);
+
+        assertTrue(purgeResult.getSuccess());
+        assertEquals(2L, purgeResult.getData().getPurgedElements());
+        assertEquals(0, store.size());
+    }
+
+    @Test
+    public void executorSerializesConcurrentRunsAcrossStores(
+    ) throws Exception {
+        // ENGINE_LOCK must serialize reload+purge submissions — two
+        // concurrent calls on DIFFERENT stores both complete with their
+        // own honest outcome and never mix run ids or counts
+        FakeSavedEntityStore reloadStore = new FakeSavedEntityStore("alpha", "Saved alpha");
+        FakeSavedEntityStore purgeStore = new FakeSavedEntityStore("beta", "Saved beta");
+        reloadStore.put("item-1");
+        purgeStore.put("item-x");
+        purgeStore.put("item-y");
+
+        LxExecutionManagerInt manager = freshEngine(new ExecutionModule());
+        assertNotNull(manager);
+
+        AtomicReference<ProcessingResult<String>> reloadReference = new AtomicReference<>();
+        AtomicReference<ProcessingResult<SavedEntitiesPurgeResult>> purgeReference = new AtomicReference<>();
+
+        Thread reloadThread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                reloadReference.set(SavedEntitiesExecutor.reload(reloadStore));
+            }
+        });
+        Thread purgeThread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                purgeReference.set(SavedEntitiesExecutor.purge(purgeStore));
+            }
+        });
+
+        reloadThread.start();
+        purgeThread.start();
+        reloadThread.join(20000L);
+        purgeThread.join(20000L);
+
+        ProcessingResult<String> reloadResult = reloadReference.get();
+        ProcessingResult<SavedEntitiesPurgeResult> purgeResult = purgeReference.get();
+
+        assertNotNull(reloadResult, "the reload thread did not finish.");
+        assertNotNull(purgeResult, "the purge thread did not finish.");
+        assertTrue(reloadResult.getSuccess());
+        assertTrue(purgeResult.getSuccess());
+        assertEquals(1, reloadStore.size());
+        assertEquals("refetched:item-1", reloadStore.cachedValue("item-1"));
+        assertEquals(0, purgeStore.size());
+        assertEquals(2L, purgeResult.getData().getPurgedElements());
+    }
+
+    // TOOLS
+    private LxExecutionManagerInt freshEngine(
+        ExecutionModule executionModule
+    ) {
+        shutdownEngineQuietly();
+        ModuleManager.setExecutionModule(executionModule);
+
+        LxExecutionManagerInt manager = ModuleManager.getExecutionManager();
+
+        assertNotNull(manager, "ModuleManager.getExecutionManager() must assemble the real engine.");
+
+        return manager;
+    }
+
+    private void clearAllSavedStores() {
+        // deleteAll() wipes both maps (entities + lastActivity) under the
+        // class monitor — lastActivityList() returns a snapshot since fix-01
+        // so it can no longer be cleared through the public accessor
+        SavedTokens.deleteAll();
+        SavedServices.deleteAll();
+        SavedConfigs.deleteAll();
+        SavedServiceReports.deleteAll();
+    }
+
+    private void shutdownEngineQuietly() {
+        WorkerPoolInt workerPool = ModuleManager.getModule(WorkerPoolInt.class);
+
+        if (workerPool != null)
+            workerPool.shutdown(1500L);
+
+        ModuleManager.removeModule(LxExecutionManagerInt.class);
+        ModuleManager.removeModule(ExecutionManagerModule.class);
+        ModuleManager.removeModule(WorkerPoolInt.class);
+        ModuleManager.removeModule(ExecutionWorkerPoolModule.class);
+        ModuleManager.removeModule(ExecutionSchedulerInt.class);
+        ModuleManager.removeModule(ExecutionSchedulerModule.class);
+        ModuleManager.removeModule(CycleControllerInt.class);
+        ModuleManager.removeModule(CycleControllerModule.class);
+        ModuleManager.removeModule(ConfigurationResolverInt.class);
+        ModuleManager.removeModule(ExecutionProfileResolverModule.class);
+        ModuleManager.removeModule(LxExecutionMetricsInt.class);
+        ModuleManager.removeModule(ExecutionMetricsRegistryModule.class);
+        ModuleManager.removeModule(LxCancellationTokenInt.class);
+        ModuleManager.removeModule(ExecutionCancellationTokenModule.class);
+    }
+}
