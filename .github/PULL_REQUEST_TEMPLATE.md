@@ -19,7 +19,7 @@ platform-sensitive behavior. Write "none" explicitly when there is no compatibil
 
 ## Verification
 
-- [ ] `mvn -B -ntp -f core/pom.xml clean verify` passes locally
+- [ ] `mvn -B -ntp -f infra-plane/pom.xml clean verify` passes locally
 - [ ] `git diff --check` passes
 - [ ] Tests are added or updated where behavior changed
 - [ ] Documentation is updated or explicitly not affected
