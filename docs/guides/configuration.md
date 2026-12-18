@@ -48,36 +48,41 @@ Per-variable pages for the 2.0.0 release line:
 
 infra-plane boots on `io.github.dp-3510:core:2.0.0-beta-01-SNAPSHOT`, so the
 core variable families below are parsed by core builders — infra-plane does
-not re-declare them. Core documents **137 variables**; the pointer table with
+not re-declare them. Core documents **149 variables**; the pointer table with
 per-family counts and core-doc links is in the
 [configuration reference](../reference/configuration/README.md#core-owned-variable-families-pointer-table).
 
-**Phase 1 — always parsed** (93 variables):
+**Phase 1 — always parsed** (102 variables):
 
 - `MAIN_MODULE_*` (`APP_NAME`, `CORE_AUTO_START`, `IS_APP_ACTIVE`)
 - `DEBUGGING_MODULE_*`
-- `FILE_LOGGING_*` (17 vars; `FILE_LOGGING_BASE_DIRECTORY` required when
+- `FILE_LOGGING_*` (18 vars; `FILE_LOGGING_BASE_DIRECTORY` required when
   `FILE_LOGGING_ENABLED=true`)
-- `PERFORMANCE_MODULE_*` (2 vars), `PERF_*` (35 vars)
-- `EXECUTION_MODULE_*` (15 vars — backs the execution engine that runs the
+- `PERFORMANCE_MODULE_*` (3 vars), `PERF_*` (36 vars)
+- `EXECUTION_MODULE_*` (16 vars — backs the execution engine that runs the
   `$ rl-*`/`$ pg-*` workloads)
-- `ROOT_PROTECTION_*`
-- `SECURITY_TOKEN_*` (2 vars — tunes core's token-manager defaults; see
-  [../service/module-security.md](../service/module-security.md))
-- `TERMINAL_PROGRESS_*` (8 vars — terminal progress-bar rendering)
+- `ROOT_PROTECTION_*` (3 vars)
+- `SECURITY_*` (3 vars — `SECURITY_TOKEN_*` tunes core's token-manager
+  defaults; see [../service/module-security.md](../service/module-security.md))
+- `TERMINAL_PROGRESS_*` (9 vars — terminal progress-bar rendering)
 
-**Phase 2 — parsed only when `MAIN_MODULE_CORE_AUTO_START=true`** (40
+**Phase 2 — parsed only when `MAIN_MODULE_CORE_AUTO_START=true`** (43
 variables + 4 core secrets):
 
 - Network/SSL: `MAIN_MODULE_APP_PORT` (default `8080`), `SSL_ENABLED`,
   `SSL_CONTEXT_NAME`, `TLS_VERSION`, `mTLS_ENABLED`, `KEY_STORE_*`,
   `TRUST_STORE_*`
-- `VAULT_*` (4 vars)
+- `VAULT_*` (5 vars)
 - HTTP clients: `BUILD_*_HTTP_CLIENT`, `*_HTTP_CLIENT_*`,
   `HTTP_REQUESTS_*`, `HTTP_RESPONSE_*_BODY_BYTES`,
-  `HTTP_BODY_READER_*` (26 vars)
+  `HTTP_BODY_READER_*` (27 vars)
 - Core secrets: `KEY_STORE_PWD`, `TRUST_STORE_PWD`, `NTW_VAULT_SECRET_PATH`,
   `NTW_VAULT_SECRET_TOKEN`
+
+Each of the 12 core module builders also exposes a `<PREFIX>_IS_CUSTOM`
+boolean (default `true`): setting it to `false` makes that module ignore every
+custom env var of its family and build with pure defaults — see the core
+`docs/2.0.0/arguments/<module>/…_IS_CUSTOM.md` pages.
 
 Because infra-plane never sets `MAIN_MODULE_CORE_AUTO_START`, Phase 2 is off
 unless you set it. Consequences worth knowing:
