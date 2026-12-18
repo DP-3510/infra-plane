@@ -52,6 +52,18 @@ jobs:
           java-version: '21'
           cache: maven
 
+      - name: Checkout core
+        # core 2.0.0-beta-01-SNAPSHOT is unpublished (no
+        # <repositories>/distributionManagement), so the build cannot
+        # resolve the core dependency without a locally installed SNAPSHOT.
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: DP-3510/core
+          path: core-repo
+
+      - name: Install core
+        run: mvn -B -ntp -f core-repo/core/pom.xml clean install -DskipTests
+
       - name: Build and test
         run: mvn -B -ntp -f ./infra-plane/pom.xml clean verify
 
