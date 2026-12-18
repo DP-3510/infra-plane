@@ -21,7 +21,11 @@ This page describes that template and the requirements it encodes.
   `collections`, `secrets`, `vault`, `infra-plane`, `file-logging`,
   `execution`, `perf`. Every variable is verified against the
   `infra-plane/src/main` loaders/builders or core `builders/env/modules/*`;
-  the per-family gating table lives in `docker/README.md`.
+  the per-family gating table lives in `docker/README.md`. Each template has
+  a `*.filled.env.example` sibling that sets every documented variable to a
+  concrete custom value (`*_IS_CUSTOM=true` for the core module families) —
+  review the filled file before use, and never put real secret values into
+  `secrets.filled.env.example`.
 - `expl/environment/` — scenario-level env examples (`minimal-mongo`,
   `mongo-auth`, `vault-secrets`, `file-logging`, `execution-module`,
   `infra-plane-performance`) for running outside compose.
