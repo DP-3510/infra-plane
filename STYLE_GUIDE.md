@@ -28,22 +28,24 @@ more idiomatic according to a different Java style.
    this repository's output.
 4. Callers must check `getSuccess()` before using `getData()`. On failure, stop the current operation or
    return a higher-level `ProcessingResult.error(...)` that explains why processing cannot continue.
-5. Result variables end with `Result`, for example `configurationsResult` or `moduleResult`.
+5. Result variables end with `Result`, for example `moduleResult` or `loadResult`.
 6. Narrow exceptions to the `ProcessingResult<T>` rule are constructors, simple getters/setters and
    getter-like accessors, validators/checkers, small pure internal helpers that cannot fail, and methods
    whose signature is fixed by an interface or framework. Such methods still handle operational failures
    deliberately instead of leaking implementation exceptions.
 7. Terminal command implementations may have a framework-fixed `void processing()` signature, but their
    bodies still use the same validation, `try`/`catch`, and `ProcessingResult` reporting conventions.
+   Command setters return `ProcessingResult<Boolean>` and check the result of every
+   `placeCommand`/`replaceCommand` call, stopping on the first failure.
 
 Typical caller shape:
 
 ```java
-ProcessingResult<ExampleConfigurations> configurationsResult = buildConfigurations();
-if (!configurationsResult.getSuccess())
-    return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to build configurations.");
+ProcessingResult<ExampleModule> moduleResult = buildModule();
+if (!moduleResult.getSuccess())
+    return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to build module.");
 
-ExampleConfigurations configurations = configurationsResult.getData();
+ExampleModule module = moduleResult.getData();
 ```
 
 Typical operational method shape:
@@ -166,16 +168,32 @@ Do not perform broad section-comment rewrites. Preserve genuine CRUD `// WRITE` 
 
 ## 7. Naming
 
-1. Packages use lower-case snake_case segments where words need separation.
+1. Packages use lower-case snake_case segments where words need separation. The repository layout is
+   role-based: `main/` for starters, `modules/` for module classes and static holders, `builders/env/modules/`
+   for environment module builders, `loaders/` (with `env/` and `remote/` subpackages) for data loaders,
+   `setters/` for terminal command and wiring setters, `commands/` for terminal commands (grouped by
+   purpose), and `controllers/`, `services/`, `repositories/`, `models/`, `security/`, and `tools/` for the
+   Spring-facing and support layers.
 2. Classes use PascalCase and normally carry a role suffix such as `Command`, `Setter`, `Builder`,
-   `Configurations`, `Handler`, `Parser`, `Adapter`, `Controller`, or `Validator` when such a role
-   applies.
-3. Interface names end with `Int`.
+   `Module`, `Handler`, `Parser`, `Adapter`, `Controller`, or `Validator` when such a role applies.
+   Module classes and static configuration holders carry the `Module` suffix.
+3. Interface names end with `Int`, including the core contracts this repository implements:
+   `LxAppStarterInt`, `LxDataLoadControllerInt`, `LxBuildableInt<T>`, and `LxProgressTaskInt`, plus the
+   repository `*RepositoryInt` contracts.
 4. The entry method of an operational module is normally `processing()`. Other method names are
-   camelCase verbs such as `fetchById`, `place`, `replaceById`, or `tryToBuild`.
+   camelCase verbs such as `fetchById`, `place`, `replaceById`, or `tryToBuild`. Builder implementations
+   expose `build()` per `LxBuildableInt<T>`.
 5. Constants and immutable configuration fields use UPPER_SNAKE_CASE.
-6. Module keys use kebab-case. Terminal command names use the established `$ kebab-case` form.
-7. Existing public identifiers are compatibility surface. Do not rename or correct established public
+6. Module keys and builder-registry keys use kebab-case, for example `infra-plane-performance`. Terminal
+   command names use the established `$ kebab-case` form.
+7. Shared modules are registered in the typed core module registry through
+   `io.github.dp3510.core.core.ModuleManager`: `addModule(Class<T>, T)`, `replaceModule(Class<T>, T)`,
+   `existModule(Class<T>)`, `getModule(Class<T>)` for nullable lookups, and `requireModule(Class<T>)` for
+   lookups that must fail loudly. Do not reach into untyped maps or string-keyed registries for modules.
+8. Environment values are read through `LxEnvironmentInt` (`ModuleManager.getEnvironment()`, implemented
+   by core's `EnvironmentModule`) and secrets through `LxSecretStoreInt`
+   (`ModuleManager.getSecretManager()`).
+9. Existing public identifiers are compatibility surface. Do not rename or correct established public
    spellings, including misspellings, unless a deliberate API-breaking change has been approved and
    documented.
 

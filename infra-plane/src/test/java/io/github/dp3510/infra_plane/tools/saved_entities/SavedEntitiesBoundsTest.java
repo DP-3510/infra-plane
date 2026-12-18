@@ -7,10 +7,10 @@ import java.util.Map;
 import java.util.Set;
 // mvn
 // core
-import io.github.dp3510.core.main.ModuleManager;
+import io.github.dp3510.core.core.ModuleManager;
 // sdk
 // own
-import io.github.dp3510.infra_plane.additional_modules.configs.InfraPlanePerformanceConfigurations;
+import io.github.dp3510.infra_plane.modules.InfraPlanePerformanceModule;
 import io.github.dp3510.infra_plane.models.config.Config_Model;
 import io.github.dp3510.infra_plane.models.service.Service_Model;
 import io.github.dp3510.infra_plane.models.service_report.ServiceReport_Model;
@@ -26,10 +26,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 // exercises the configurable idle TTL and the SAVED_ENTITIES_MAX_SIZE oldest-first
 // bound of all four Saved* caches; each class keeps its own static state and its own
 // cached performanceConfig holder, so every scenario resets holders via reflection
-// and re-registers the infra-plane-performance-config module before running
+// and re-registers the typed infra-plane performance module before running
 public class SavedEntitiesBoundsTest {
 
-    private static final String MODULE_KEY = "infra-plane-performance-config";
     private static final long DEFAULT_TTL_MS = 600000L;
     private static final int DEFAULT_MAX_SIZE = 10000;
 
@@ -52,7 +51,7 @@ public class SavedEntitiesBoundsTest {
         registerPerformanceConfig(DEFAULT_TTL_MS, DEFAULT_MAX_SIZE);
         for (int i = 0; i <= DEFAULT_MAX_SIZE; i++)
             SavedTokens.add("token-" + i, new Token_Model());
-        String oldestTokenKey = assignDistinctTimestamps(SavedTokens.keySet(), SavedTokens.lastActivityList());
+        String oldestTokenKey = assignDistinctTimestamps(SavedTokens.keySet(), liveLastActivity(SavedTokens.class));
         SavedTokens.add("token-probe", new Token_Model());
         assertEquals(DEFAULT_MAX_SIZE, SavedTokens.keySet().size());
         assertFalse(SavedTokens.keySet().contains(oldestTokenKey));
@@ -64,7 +63,7 @@ public class SavedEntitiesBoundsTest {
         registerPerformanceConfig(DEFAULT_TTL_MS, DEFAULT_MAX_SIZE);
         for (int i = 0; i <= DEFAULT_MAX_SIZE; i++)
             SavedServices.add("service-" + i, new Service_Model());
-        String oldestServiceKey = assignDistinctTimestamps(SavedServices.keySet(), SavedServices.lastActivityList());
+        String oldestServiceKey = assignDistinctTimestamps(SavedServices.keySet(), liveLastActivity(SavedServices.class));
         SavedServices.add("service-probe", new Service_Model());
         assertEquals(DEFAULT_MAX_SIZE, SavedServices.keySet().size());
         assertFalse(SavedServices.keySet().contains(oldestServiceKey));
@@ -76,7 +75,7 @@ public class SavedEntitiesBoundsTest {
         registerPerformanceConfig(DEFAULT_TTL_MS, DEFAULT_MAX_SIZE);
         for (int i = 0; i <= DEFAULT_MAX_SIZE; i++)
             SavedConfigs.add("config-" + i, new Config_Model());
-        String oldestConfigKey = assignDistinctTimestamps(SavedConfigs.keySet(), SavedConfigs.lastActivityList());
+        String oldestConfigKey = assignDistinctTimestamps(SavedConfigs.keySet(), liveLastActivity(SavedConfigs.class));
         SavedConfigs.add("config-probe", new Config_Model());
         assertEquals(DEFAULT_MAX_SIZE, SavedConfigs.keySet().size());
         assertFalse(SavedConfigs.keySet().contains(oldestConfigKey));
@@ -88,7 +87,7 @@ public class SavedEntitiesBoundsTest {
         registerPerformanceConfig(DEFAULT_TTL_MS, DEFAULT_MAX_SIZE);
         for (int i = 0; i <= DEFAULT_MAX_SIZE; i++)
             SavedServiceReports.add("report-" + i, new ServiceReport_Model());
-        String oldestReportKey = assignDistinctTimestamps(SavedServiceReports.keySet(), SavedServiceReports.lastActivityList());
+        String oldestReportKey = assignDistinctTimestamps(SavedServiceReports.keySet(), liveLastActivity(SavedServiceReports.class));
         SavedServiceReports.add("report-probe", new ServiceReport_Model());
         assertEquals(DEFAULT_MAX_SIZE, SavedServiceReports.keySet().size());
         assertFalse(SavedServiceReports.keySet().contains(oldestReportKey));
@@ -137,10 +136,10 @@ public class SavedEntitiesBoundsTest {
         SavedTokens.add("token-fresh", new Token_Model());
         SavedTokens.add("token-future", new Token_Model());
         long now = System.currentTimeMillis();
-        SavedTokens.lastActivityList().put("token-expired", now - 2 * idleTtlMs);
-        SavedTokens.lastActivityList().put("token-at-boundary", now - idleTtlMs);
-        SavedTokens.lastActivityList().put("token-fresh", now);
-        SavedTokens.lastActivityList().put("token-future", now + 60000L);
+        liveLastActivity(SavedTokens.class).put("token-expired", now - 2 * idleTtlMs);
+        liveLastActivity(SavedTokens.class).put("token-at-boundary", now - idleTtlMs);
+        liveLastActivity(SavedTokens.class).put("token-fresh", now);
+        liveLastActivity(SavedTokens.class).put("token-future", now + 60000L);
         SavedTokens.add("token-probe", new Token_Model());
 
         assertFalse(SavedTokens.keySet().contains("token-expired"));
@@ -158,10 +157,10 @@ public class SavedEntitiesBoundsTest {
         SavedServices.add("service-fresh", new Service_Model());
         SavedServices.add("service-future", new Service_Model());
         now = System.currentTimeMillis();
-        SavedServices.lastActivityList().put("service-expired", now - 2 * idleTtlMs);
-        SavedServices.lastActivityList().put("service-at-boundary", now - idleTtlMs);
-        SavedServices.lastActivityList().put("service-fresh", now);
-        SavedServices.lastActivityList().put("service-future", now + 60000L);
+        liveLastActivity(SavedServices.class).put("service-expired", now - 2 * idleTtlMs);
+        liveLastActivity(SavedServices.class).put("service-at-boundary", now - idleTtlMs);
+        liveLastActivity(SavedServices.class).put("service-fresh", now);
+        liveLastActivity(SavedServices.class).put("service-future", now + 60000L);
         SavedServices.add("service-probe", new Service_Model());
 
         assertFalse(SavedServices.keySet().contains("service-expired"));
@@ -179,10 +178,10 @@ public class SavedEntitiesBoundsTest {
         SavedConfigs.add("config-fresh", new Config_Model());
         SavedConfigs.add("config-future", new Config_Model());
         now = System.currentTimeMillis();
-        SavedConfigs.lastActivityList().put("config-expired", now - 2 * idleTtlMs);
-        SavedConfigs.lastActivityList().put("config-at-boundary", now - idleTtlMs);
-        SavedConfigs.lastActivityList().put("config-fresh", now);
-        SavedConfigs.lastActivityList().put("config-future", now + 60000L);
+        liveLastActivity(SavedConfigs.class).put("config-expired", now - 2 * idleTtlMs);
+        liveLastActivity(SavedConfigs.class).put("config-at-boundary", now - idleTtlMs);
+        liveLastActivity(SavedConfigs.class).put("config-fresh", now);
+        liveLastActivity(SavedConfigs.class).put("config-future", now + 60000L);
         SavedConfigs.add("config-probe", new Config_Model());
 
         assertFalse(SavedConfigs.keySet().contains("config-expired"));
@@ -200,10 +199,10 @@ public class SavedEntitiesBoundsTest {
         SavedServiceReports.add("report-fresh", new ServiceReport_Model());
         SavedServiceReports.add("report-future", new ServiceReport_Model());
         now = System.currentTimeMillis();
-        SavedServiceReports.lastActivityList().put("report-expired", now - 2 * idleTtlMs);
-        SavedServiceReports.lastActivityList().put("report-at-boundary", now - idleTtlMs);
-        SavedServiceReports.lastActivityList().put("report-fresh", now);
-        SavedServiceReports.lastActivityList().put("report-future", now + 60000L);
+        liveLastActivity(SavedServiceReports.class).put("report-expired", now - 2 * idleTtlMs);
+        liveLastActivity(SavedServiceReports.class).put("report-at-boundary", now - idleTtlMs);
+        liveLastActivity(SavedServiceReports.class).put("report-fresh", now);
+        liveLastActivity(SavedServiceReports.class).put("report-future", now + 60000L);
         SavedServiceReports.add("report-probe", new ServiceReport_Model());
 
         assertFalse(SavedServiceReports.keySet().contains("report-expired"));
@@ -219,15 +218,15 @@ public class SavedEntitiesBoundsTest {
         long savedEntitiesIdleTtlMs,
         int savedEntitiesMaxSize
     ) {
-        ModuleManager.removeAdditionalModule(MODULE_KEY);
-        ModuleManager.addAdditionalModule(
-            MODULE_KEY,
-            new InfraPlanePerformanceConfigurations(savedEntitiesIdleTtlMs, savedEntitiesMaxSize, 1000));
+        ModuleManager.removeModule(InfraPlanePerformanceModule.class);
+        ModuleManager.addModule(
+            InfraPlanePerformanceModule.class,
+            new InfraPlanePerformanceModule(savedEntitiesIdleTtlMs, savedEntitiesMaxSize, 1000));
     }
 
     private static void resetAllSavedEntities(
     ) throws Exception {
-        ModuleManager.removeAdditionalModule(MODULE_KEY);
+        ModuleManager.removeModule(InfraPlanePerformanceModule.class);
 
         resetPerformanceConfigHolder(SavedServices.class);
         resetPerformanceConfigHolder(SavedConfigs.class);
@@ -235,13 +234,13 @@ public class SavedEntitiesBoundsTest {
         resetPerformanceConfigHolder(SavedTokens.class);
 
         SavedServices.deleteAll();
-        SavedServices.lastActivityList().clear();
+        liveLastActivity(SavedServices.class).clear();
         SavedConfigs.deleteAll();
-        SavedConfigs.lastActivityList().clear();
+        liveLastActivity(SavedConfigs.class).clear();
         SavedServiceReports.deleteAll();
-        SavedServiceReports.lastActivityList().clear();
+        liveLastActivity(SavedServiceReports.class).clear();
         SavedTokens.deleteAll();
-        SavedTokens.lastActivityList().clear();
+        liveLastActivity(SavedTokens.class).clear();
     }
 
     private static void resetPerformanceConfigHolder(
@@ -250,6 +249,18 @@ public class SavedEntitiesBoundsTest {
         Field field = savedEntitiesClass.getDeclaredField("performanceConfig");
         field.setAccessible(true);
         field.set(null, null);
+    }
+
+    // test seam: since fix-01 lastActivityList() returns a defensive snapshot,
+    // so tests that inject or wipe lastActivity timestamps go through the
+    // live private map via reflection — same pattern as the holder reset above
+    @SuppressWarnings("unchecked")
+    private static Map<String, Long> liveLastActivity(
+        Class<?> savedEntitiesClass
+    ) throws Exception {
+        Field field = savedEntitiesClass.getDeclaredField("lastActivity");
+        field.setAccessible(true);
+        return (Map<String, Long>) field.get(null);
     }
 
     // assigns strictly increasing lastActivity timestamps so the first iterated key

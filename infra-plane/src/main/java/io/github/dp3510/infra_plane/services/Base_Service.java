@@ -3,15 +3,15 @@ package io.github.dp3510.infra_plane.services;
 // mvn
 // core
 // own
-import io.github.dp3510.core.main.ModuleManager;
+import io.github.dp3510.core.core.ModuleManager;
 
 public class Base_Service {
     public static String status() {
-        String mesage = 
-        "Core version" + "\t\t\t" + ModuleManager.getMainConfigurations().CORE_VERSION + "\n" +
-        ModuleManager.getMainConfigurations().APP_NAME + "\t\t\tis up\n" +
-        ModuleManager.getMainConfigurations().APP_NAME + "\t\t\tport " + ModuleManager.getNetworkConfigurations().APP_PORT + "\n";
+        String message =
+        "Core version" + "\t\t\t" + ModuleManager.getMainModule().CORE_VERSION + "\n" +
+        ModuleManager.getMainModule().APP_NAME + "\t\t\tis up\n" +
+        ModuleManager.getMainModule().APP_NAME + "\t\t\tport " + ModuleManager.getNetworkModule().APP_PORT + "\n";
         
-        return mesage;
+        return message;
     }
 }

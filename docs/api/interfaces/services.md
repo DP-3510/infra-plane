@@ -1,0 +1,163 @@
+# Service contracts
+
+Contract reference for infra-plane's `@Service` layer under
+`io.github.dp3510.infra_plane.services` — the classes that sit between the
+`@RestController`s and the `*_RepositoryInt` implementations. Unlike the
+repositories, services **own authorization**: every public method takes the
+caller's `requestMakerId` and the server-computed `authHashKey` (SHA-256 of the
+`Auth-Clear-Key` header — see [auth-hash-support.md](../components/auth-hash-support.md))
+and gates the repository call behind a `SecurityController` check. A denied
+check returns `ProcessingResult.error(LogStatus.SECURITY, "Access denied.")`
+— except where noted.
+
+**Source:** `services/*.java`, `security/SecurityController.java`,
+`security/ValidateAction.java`
+**Audience:** contributors, SDK integrators embedding infra-plane modules
+
+## Shared conventions
+
+- Signature shape: `(String requestMakerId, String authHashKey, …operation
+  args…)` → `ProcessingResult<T>`. The first two parameters are credentials,
+  not operation data.
+- Authorization happens **before** any repository or `QuickEntitiesAccess`
+  call; on denial the method returns immediately and the repository is never
+  touched.
+- Every method body is wrapped in try/catch; a thrown exception becomes
+  `ProcessingResult.error(LogStatus.EXCEPTION, "Exception while …", e)`.
+- Collection-scoped services hold `public final String dataBaseName` /
+  `collectionName` bound to `MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME` and
+  the per-resource collection constant at construction.
+- `Base_Service` is **not** a `@Service` bean — it is a static helper
+  (`status()`) returning the plain-text status string for
+  `GET /infra-plane/status`. It performs no authorization and touches no
+  repository.
+
+## `Services_Service` (`@Service`)
+
+Backs `Services_Controller` (`/infra-plane/services`). Collection:
+`SERVICES_COLLECTION_NAME`.
+
+| Method | Signature (after credentials) | Guard | `ProcessingResult` payload |
+|--------|-------------------------------|-------|----------------------------|
+| `checkExistanceById` | `(String id)` | `hasPermittionForActionInCollection(…, READ)` | `Boolean` |
+| `fetchById` | `(String id)` | `hasPermittionForActionInCollection(…, READ)` | `Service_Model` |
+| `place` | `(Service_Model serviceToPlace)` | `hasPermittionForActionInCollection(…, WRITE)` | `String` |
+| `replaceById` | `(Service_Model serviceToReplace)` | `hasPermittionForActionInCollection(…, WRITE)` | `String` |
+| `removeById` | `(String id)` | `hasPermittionForActionInCollection(…, DELETE)` | `String` |
+
+No owned-resource or list methods exist for services — a service manages its
+own document only through the generic collection permissions above.
+
+## `Configs_Service` (`@Service`)
+
+Backs `Configs_Controller` (`/infra-plane/configs`). Collection:
+`CONFIGS_COLLECTION_NAME`.
+
+| Method | Signature (after credentials) | Guard | `ProcessingResult` payload |
+|--------|-------------------------------|-------|----------------------------|
+| `checkExistanceById` | `(String id)` | `hasPermittionForActionInCollection(…, READ)` | `Boolean` |
+| `fetchById` | `(String id)` | `hasPermittionForActionInCollection(…, READ)` | `Config_Model` |
+| `place` | `(Config_Model newConfig)` | `hasPermittionForActionInCollection(…, WRITE)` | `String` |
+| `replaceById` | `(Config_Model configToUpdate)` | `hasPermittionForActionInCollection(…, WRITE)` | `String` |
+| `removeById` | `(String id)` | `hasPermittionForActionInCollection(…, DELETE)` | `String` |
+| `fetchOwnedById` | `(String id)` | `hasAccessForConfig(requestMakerId, authHashKey, id)` — service authorized + bidirectional ownership (`service.ownedConfigs` ∋ id ∧ `config.owners` ∋ serviceId) + `config.isActive` | `Config_Model` |
+| `fetchOwnedList` | `()` | `isServiceAuthorized` only; result filtered per item to `config.isActive` ∧ `approveConfigOwnerShip` | `List<Config_Model>` |
+
+`fetchOwnedList` iterates `QuickEntitiesAccess.fetchService(requestMakerId)
+.getOwnedConfigs()`, resolves each config through the `SavedConfigs`-backed
+read path, and returns only items that are active **and** pass the
+bidirectional ownership check.
+
+## `ServiceReports_Service` (`@Service`)
+
+Backs `ServiceReports_Controller` (`/infra-plane/service-reports`).
+Collection: `SERVICES_REPORTS_COLLECTION_NAME`.
+
+| Method | Signature (after credentials) | Guard | `ProcessingResult` payload |
+|--------|-------------------------------|-------|----------------------------|
+| `checkExistanceById` | `(String id)` | `hasPermittionForActionInCollection(…, READ)` | `Boolean` |
+| `fetchById` | `(String id)` | `hasPermittionForActionInCollection(…, READ)` | `ServiceReport_Model` |
+| `place` | `(ServiceReport_Model serviceReportToPlace)` | `hasPermittionForActionInCollection(…, WRITE)` | `String` |
+| `replaceById` | `(ServiceReport_Model serviceReportToReplace)` | `hasPermittionForActionInCollection(…, WRITE)` | `String` |
+| `removeById` | `(String id)` | `hasPermittionForActionInCollection(…, DELETE)` | `String` |
+| `fetchOwnedById` | `(String id)` | `hasAccessForServiceReport(…, READ)` — service authorized + ownership via `service.ownedServiceReports` ∧ `report.owners` + `report.isActive` + per-report `READ` permission | `ServiceReport_Model`; denial returns `LogStatus.WARNING` (not `SECURITY`) |
+| `fetchOwnedList` | `(String requestMarketId, String authHashKey)` | `isServiceAuthorized`, then per-item `isActive` ∧ `approveServiceReportOwnerShip` filter — **but the method always falls through to `ProcessingResult.error(LogStatus.SECURITY, "Access denied.")`**, even when authorized (known quirk, also documented in [endpoints.md](endpoints.md)) | `List<ServiceReport_Model>` — never actually returned |
+| `replaceContentOfOwnedById` | `(String id, Map<String, Object> content)` | `hasAccessForServiceReport(…, WRITE)`; fetches the report via `QuickEntitiesAccess`, sets `content`, then `replaceById` | `String` |
+
+Note the parameter name in source is `requestMarketId` (sic) on
+`fetchOwnedList` — the identifier is kept as-is.
+
+## `Tokens_Service` (`@Service`)
+
+Backs `Tokens_Controller` (`/infra-plane/tokens`). Collection:
+`TOKENS_COLLECTION_NAME`.
+
+| Method | Signature (after credentials) | Guard | `ProcessingResult` payload |
+|--------|-------------------------------|-------|----------------------------|
+| `checkExistanceById` | `(String id)` | `hasPermittionForActionInCollection(…, READ)` | `Boolean` |
+| `fetchById` | `(String id)` | `hasPermittionForActionInCollection(…, READ)` | `Token_Model` |
+| `place` | `(Token_Model newToken)` | `hasPermittionForActionInCollection(…, WRITE)` | `String` |
+| `replaceById` | `(Token_Model tokenToUpdate)` | `hasPermittionForActionInCollection(…, WRITE)` | `String` — note the repository returns `success=false`/`INFO` on success (quirk in [repositories.md](repositories.md)) |
+| `removeById` | `(String id)` | `hasPermittionForActionInCollection(…, DELETE)` | `String` |
+| `approveAccessToEndPoint` | `(String requestedEndPoint, String tokenOwnerId, String tokenId)` | `isAuthorizedTokenUsage` — request-maker authorized + token ownership (`tokenOwner`'s service owns the token ∧ `token.owners` ∋ owner) + `token.isActive` + `token.allowedServices[requestMakerId].allowedEndPoints` ∋ `requestedEndPoint` | `Boolean` (`true` = approved); denial returns `error(SECURITY, "Access denied.", false)` |
+
+`approveAccessToEndPoint` does not touch the tokens collection — it is a pure
+authorization probe used by callers to validate a token before using it
+elsewhere.
+
+## `Universal_Service` (`@Service`)
+
+Backs `Universal_Controller` (`/infra-plane/universal`). Unlike the fixed
+services it has **no** `dataBaseName`/`collectionName` fields — the namespace
+arrives as method arguments and is forwarded to both the
+`SecurityController` check and the repository.
+
+| Method | Signature (after credentials) | Guard | `ProcessingResult` payload |
+|--------|-------------------------------|-------|----------------------------|
+| `chekExistanceById` | `(String dataBaseName, String collectionName, String id)` | `hasPermittionForActionInCollection(…, READ)` on the **caller-supplied** namespace | `Boolean` — method name contains the source typo `chek` (kept as-is) |
+| `checkExistanceManyById` | `(String dataBaseName, String collectionName, List<String> ids)` | same, `READ` | `HashMap<String, Boolean>` |
+| `fetchById` | `(String dataBaseName, String collectionName, String id)` | same, `READ` | `Document` |
+| `fetchManyById` | `(String dataBaseName, String collectionName, List<String> ids)` | same, `READ` | `List<Document>` |
+| `place` | `(String dataBaseName, String collectionName, Document document)` | same, `WRITE` | `String` |
+| `placeMany` | `(String dataBaseName, String collectionName, List<Document> documents)` | same, `WRITE` | `String` |
+| `replaceById` | `(String dataBaseName, String collectionName, Document document)` | same, `WRITE` | `String` |
+| `replaceManyById` | `(String dataBaseName, String collectionName, List<Document> documents)` | same, `WRITE` | `String` |
+| `removeById` | `(String dataBaseName, String collectionName, String id)` | same, `DELETE` | `String` |
+| `removeManyById` | `(String dataBaseName, String collectionName, List<String> ids)` | same, `DELETE` | `String` |
+
+The permission check is identical in shape to the fixed services, but
+`ValidateAction.serviceToCollection` resolves the permission against the
+**request-supplied** `dataBase`/`collection` pair inside the caller's
+`Service_Model.dataBases` map — the service document must explicitly grant
+`READ`/`WRITE`/`DELETE` on that namespace. See
+[security-controller.md](../components/security-controller.md) for the check
+chain and the `Universal_Controller` "TEMPORALLY NO SECURE LAYERS" caveat.
+
+## Call flow
+
+```mermaid
+flowchart TD
+    C["@RestController<br/>binds headers/params/body"] --> H["AuthHashSupport.hashAuthClearKey<br/>→ authHashKey (SHA-256 hex)"]
+    H --> S["@Service method<br/>(requestMakerId, authHashKey, args…)"]
+    S --> G{"SecurityController guard"}
+    G -->|"collection CRUD"| P1["hasPermittionForActionInCollection<br/>isServiceAuthorized + ValidateAction.serviceToCollection"]
+    G -->|"owned resource"| P2["hasAccessForConfig /<br/>hasAccessForServiceReport"]
+    G -->|"token probe"| P3["isAuthorizedTokenUsage"]
+    G -->|"owned list"| P4["isServiceAuthorized +<br/>per-item ownership/isActive filter"]
+    P1 & P2 & P3 & P4 -->|"false"| D["ProcessingResult.error(SECURITY, 'Access denied.')"]
+    P1 & P2 & P3 & P4 -->|"true"| R["*_RepositoryInt method<br/>(or QuickEntitiesAccess for owned lists)"]
+    R --> M[("MongoDB collection")]
+```
+
+## Related
+
+- [repositories.md](repositories.md) — the contracts invoked after
+  authorization succeeds.
+- [endpoints.md](endpoints.md) — which HTTP route reaches which service method.
+- [security-controller.md](../components/security-controller.md) — the guard
+  implementations (`hasAccessForConfig`, `isAuthorizedTokenUsage`, …).
+- [Request flow](../../architecture/request-flow.md) — the end-to-end path.
+
+---
+
+**Last verified:** 2.0.0-beta-01 — 2026-12-18

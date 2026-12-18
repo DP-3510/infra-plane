@@ -6,7 +6,7 @@ import org.springframework.stereotype.Service;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
-import io.github.dp3510.infra_plane.additional_modules.configs.MongoDBConfgurations;
+import io.github.dp3510.infra_plane.modules.MongoDBModule;
 import io.github.dp3510.infra_plane.repositories.implementations.Services_RepositoryImpl;
 import io.github.dp3510.infra_plane.models.service.Permissions_Model;
 import io.github.dp3510.infra_plane.models.service.Service_Model;
@@ -17,8 +17,8 @@ public class Services_Service {
     // VARIABLES
     private final Services_RepositoryImpl servicesRepository;
     
-    public final String dataBaseName = MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME;
-    public final String collectionName = MongoDBConfgurations.SERVICES_COLLECTION_NAME;
+    public final String dataBaseName = MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME;
+    public final String collectionName = MongoDBModule.SERVICES_COLLECTION_NAME;
 
     // CONSTRUCTORS
     public Services_Service(

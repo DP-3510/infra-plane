@@ -14,12 +14,12 @@ import org.springframework.web.bind.annotation.RestController;
 // core
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 // own
-import io.github.dp3510.infra_plane.additional_modules.configs.EndPointConfigurations;
+import io.github.dp3510.infra_plane.modules.EndPointModule;
 import io.github.dp3510.infra_plane.services.Universal_Service;
 import io.github.dp3510.infra_plane.tools.AuthHashSupport;
 
 @RestController
-@RequestMapping(EndPointConfigurations.ROOT_END_POINT + EndPointConfigurations.UNIVERSAL_ROOT_ENDPOINT)
+@RequestMapping(EndPointModule.ROOT_END_POINT + EndPointModule.UNIVERSAL_ROOT_ENDPOINT)
 public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
     // VARIABLES
     private final Universal_Service universalService;
@@ -29,7 +29,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
     }
 
     // READ
-    @PostMapping(EndPointConfigurations.UNIVERSAL_EXIST_BY_ID_END_POINT)
+    @PostMapping(EndPointModule.UNIVERSAL_EXIST_BY_ID_END_POINT)
     public ProcessingResult<Boolean> chekExistanceById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
@@ -43,7 +43,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
 
         return universalService.chekExistanceById(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, id);
     }
-    @PostMapping(EndPointConfigurations.UNIVERSAL_EXIST_MANY_BY_ID_END_POINT)
+    @PostMapping(EndPointModule.UNIVERSAL_EXIST_MANY_BY_ID_END_POINT)
     public ProcessingResult<HashMap<String, Boolean>> checkExistanceManyById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
@@ -59,7 +59,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
     }
 
 
-    @PostMapping(EndPointConfigurations.UNIVERSAL_FETCH_BY_ID_END_POINT)
+    @PostMapping(EndPointModule.UNIVERSAL_FETCH_BY_ID_END_POINT)
     public ProcessingResult<Document> fetchById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
@@ -73,7 +73,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
 
         return universalService.fetchById(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, id);
     }
-    @PostMapping(EndPointConfigurations.UNIVERSAL_FETCH_MANY_BY_ID_END_POINT)
+    @PostMapping(EndPointModule.UNIVERSAL_FETCH_MANY_BY_ID_END_POINT)
     public ProcessingResult<List<Document>> fetchManyById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
@@ -89,7 +89,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
     }
 
     // WRITE
-    @PostMapping(EndPointConfigurations.UNIVERSAL_PLACE_END_POINT)
+    @PostMapping(EndPointModule.UNIVERSAL_PLACE_END_POINT)
     public ProcessingResult<String> place(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
@@ -103,7 +103,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
 
         return universalService.place(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, document);
     }
-    @PostMapping(EndPointConfigurations.UNIVERSAL_PLACE_MANY_END_POINT)
+    @PostMapping(EndPointModule.UNIVERSAL_PLACE_MANY_END_POINT)
     public ProcessingResult<String> placeMany(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
@@ -118,7 +118,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         return universalService.placeMany(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, documents);
     }
 
-    @PutMapping(EndPointConfigurations.UNIVERSAL_REPLACE_BY_ID_END_POINT)
+    @PutMapping(EndPointModule.UNIVERSAL_REPLACE_BY_ID_END_POINT)
     public ProcessingResult<String> replaceById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
@@ -132,7 +132,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
 
         return universalService.replaceById(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, document);
     }
-    @PutMapping(EndPointConfigurations.UNIVERSAL_REPLACE_MANY_BY_ID_END_POINT)
+    @PutMapping(EndPointModule.UNIVERSAL_REPLACE_MANY_BY_ID_END_POINT)
     public ProcessingResult<String> replaceManyById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
@@ -148,7 +148,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
     }
 
     // DELETE
-    @PostMapping(EndPointConfigurations.UNIVERSAL_REMOVE_BY_ID_END_POINT)
+    @PostMapping(EndPointModule.UNIVERSAL_REMOVE_BY_ID_END_POINT)
     public ProcessingResult<String> removeById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
@@ -162,7 +162,7 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
 
         return universalService.removeById(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, id);
     }
-    @PostMapping(EndPointConfigurations.UNIVERSAL_REMOVE_MANY_BY_ID_END_POINT)
+    @PostMapping(EndPointModule.UNIVERSAL_REMOVE_MANY_BY_ID_END_POINT)
     public ProcessingResult<String> removeManyById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,

@@ -1,19 +1,38 @@
 # Changelog
 
 All notable changes to this project are documented here. The format is based on
-Keep a Changelog, and this is a private product line: versions are internal
-snapshots until a release decision is made.
+Keep a Changelog, and the project uses semantic versioning once published.
 
-## [Unreleased]
+## [2.0.0-beta-01] - Unreleased
 
-### Added
+### Breaking
 
-- Repository documentation and community files aligned with the DP-3510 core
-  layout (README, CONTRIBUTING, SECURITY, RELEASING, STYLE_GUIDE, issue and PR
-  templates, CI workflow).
-
-### Removed
-
+- Version bumped to `2.0.0-beta-01-SNAPSHOT`; the `1.5.x` line is superseded and no
+  backward compatibility is provided.
+- Core dependency bumped from `io.github.dp-3510:core:1.5.1-beta-01-SNAPSHOT` to
+  `io.github.dp-3510:core:2.0.0-beta-01-SNAPSHOT`. The core 2.0 API removed
+  deprecated classes instead of keeping them, so this service does not run on the
+  core 1.5.x line.
+- Core `configs` concept renamed to `modules` end to end: `core.configs.*` became
+  `core.modules.*Module`, composition-root classes moved to `core.core`,
+  `SecretManager` became the `LxSecretStoreInt` contract, data-load controller
+  methods return `ProcessingResult<Boolean>`, and the rebuild command is
+  `$ rb-modules` (was `$ rb-config`). Thirteen core-owned environment variables
+  gained module prefixes or were renamed (for example `APP_NAME` →
+  `MAIN_MODULE_APP_NAME`, `APP_PORT` → `MAIN_MODULE_APP_PORT`, `CORE_AUTO_START` →
+  `MAIN_MODULE_CORE_AUTO_START`, `IS_APP_ACTIVE` → `MAIN_MODULE_IS_APP_ACTIVE`,
+  `INFO_OUT_PUT` → `DEBUGGING_MODULE_INFO_OUT_PUT`); see the core
+  [migration guide](https://github.com/DP-3510/core/blob/main/docs/2.0.0/migration.md)
+  for the full table.
+- File logging now uses a two-level session tree
+  `<base>/<app-session>/current-run → yyyy.MM.dd-NN` for every application. The
+  previous flat log layout is no longer produced; external log shippers keyed on
+  the old layout must be updated.
+- infra-plane's own `*Configurations` classes were renamed to `*Module`
+  (`MongoDBModule`, `InfraPlanePerformanceModule`, `EndPointModule`), the
+  `additional_modules/` package tree was dissolved into SDK-style top-level
+  packages (`main/`, `modules/`, `builders/env/modules/`, `loaders/`, `setters/`,
+  `commands/`), and the typo `MongoDBConfgurations` is gone.
 - **BREAKING REST CHANGE:** all five `GET .../fetch-all` endpoints were removed
   as unbounded reads. The removed routes are:
   `GET /infra-plane/services/fetch-all`,
@@ -24,5 +43,33 @@ snapshots until a release decision is made.
   vertical surface was deleted with them: controller `fetchAll` methods,
   service `fetchAll` methods, repository-interface declarations, repository
   implementations, and the `*_FETCH_ALL_END_POINT` constants in infra-plane and
-  in `infra-plane-integration-sdk`. Clients must migrate to per-id
-  (`fetch-by-id` / `fetch-many-by-id`) or scoped (`fetch-owned-*`) reads.
+  in `infra-plane-integration-sdk`. Replacement reads depend on the surface:
+  `/services` and `/tokens` keep only `fetch-by-id`; `/configs` and
+  `/service-reports` keep `fetch-by-id` plus the scoped `fetch-owned-by-id` and
+  `/fetch-owned-list` reads; `/universal` keeps `fetch-by-id` and adds batch
+  reads through `fetch-many-by-id` (POST). There is no general batch-read
+  replacement for the removed `fetch-all` routes on `/services`, `/configs`,
+  `/tokens`, or `/service-reports`.
+
+### Added
+
+- Adoption of the core 2.0 operational surface through the shared bootstrap:
+  `$ env`, `$ env-var`, `$ env-edit`, `$ rb-modules`, `$ log-sessions`,
+  `$ log-audit`, `$ exe-stats`, `$ exe-status`, `$ prf-stats`, and `$ gc` commands;
+  `PERF_*` performance tuning variables; session-tree file logging; and the
+  `BuilderRegistry`/`ModuleFactoryRegistry` registration mechanism for
+  infra-plane's environment builders.
+- Maven release machinery mirroring the core repository: enforcer rules,
+  `-Xlint:all -Werror` compilation, pinned plugin versions, JaCoCo coverage,
+  Central Publishing metadata, a `release` profile producing sources and Javadoc
+  artifacts, and a filtered `infra-plane-version.properties` so the pom and
+  runtime versions cannot drift.
+- Documentation under `docs/2.0.0/` covering arguments, usage, integration,
+  components, and the REST API reference.
+- Repository documentation and community files aligned with the DP-3510 core
+  layout (README, CONTRIBUTING, SECURITY, RELEASING, STYLE_GUIDE, issue and PR
+  templates, CI workflow).
+
+### Changed
+
+- Relicensed from GPLv2 to the Apache License, Version 2.0.

@@ -6,7 +6,7 @@ import org.springframework.stereotype.Service;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
-import io.github.dp3510.infra_plane.additional_modules.configs.MongoDBConfgurations;
+import io.github.dp3510.infra_plane.modules.MongoDBModule;
 import io.github.dp3510.infra_plane.repositories.implementations.Tokens_RepositoryImpl;
 import io.github.dp3510.infra_plane.models.token.Token_Model;
 import io.github.dp3510.infra_plane.models.service.Permissions_Model;
@@ -17,8 +17,8 @@ public class Tokens_Service {
     // VARIABLES
     private final Tokens_RepositoryImpl tokensRepository;
     
-    public final String dataBaseName = MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME;
-    public final String collectionName = MongoDBConfgurations.TOKENS_COLLECTION_NAME;
+    public final String dataBaseName = MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME;
+    public final String collectionName = MongoDBModule.TOKENS_COLLECTION_NAME;
     
     // CONSTRUCTORS
     public Tokens_Service(

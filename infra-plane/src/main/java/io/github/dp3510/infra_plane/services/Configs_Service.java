@@ -8,7 +8,7 @@ import org.springframework.stereotype.Service;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
-import io.github.dp3510.infra_plane.additional_modules.configs.MongoDBConfgurations;
+import io.github.dp3510.infra_plane.modules.MongoDBModule;
 import io.github.dp3510.infra_plane.models.config.Config_Model;
 import io.github.dp3510.infra_plane.models.service.Permissions_Model;
 import io.github.dp3510.infra_plane.repositories.implementations.Configs_RepositoryImpl;
@@ -20,8 +20,8 @@ public class Configs_Service {
     // VARIABLES
     private final Configs_RepositoryImpl configsRepository;
     
-    public final String dataBaseName = MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME;
-    public final String collectionName = MongoDBConfgurations.CONFIGS_COLLECTION_NAME;
+    public final String dataBaseName = MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME;
+    public final String collectionName = MongoDBModule.CONFIGS_COLLECTION_NAME;
 
     // CONSTRUCTORS
     public Configs_Service(

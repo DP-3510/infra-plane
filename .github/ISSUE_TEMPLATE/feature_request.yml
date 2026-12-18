@@ -1,5 +1,5 @@
 name: Feature request
-description: Propose a core improvement
+description: Propose an infra-plane improvement
 title: "[Feature]: "
 labels: [enhancement]
 body:
@@ -9,11 +9,11 @@ body:
         Describe the problem first and the proposed design second. Do not include secrets,
         credentials, private keys, tokens, passwords, production data, or private local paths.
   - type: input
-    id: core_version
+    id: infra_plane_version
     attributes:
-      label: Target core version
+      label: Target infra-plane version
       description: Version or development line the request targets.
-      placeholder: 1.5.1-beta-01-SNAPSHOT
+      placeholder: 2.0.0-beta-01-SNAPSHOT
     validations:
       required: true
   - type: input
@@ -33,11 +33,11 @@ body:
     validations:
       required: false
   - type: input
-    id: core_line
+    id: infra_plane_line
     attributes:
-      label: Core coordinate and package line
+      label: infra-plane coordinate and package line
       description: Identify the Maven coordinates and Java package root affected by the request.
-      placeholder: io.github.dp-3510:core:1.5.1-beta-01-SNAPSHOT / io.github.dp3510.core
+      placeholder: io.github.dp-3510:infra-plane:2.0.0-beta-01-SNAPSHOT / io.github.dp3510.infra_plane
     validations:
       required: false
   - type: textarea
@@ -93,7 +93,7 @@ body:
     attributes:
       label: Relevant configuration keys
       description: List only relevant configuration/environment key names. Never include values for passwords, tokens, secrets, private keys, or credentials.
-      placeholder: CORE_AUTO_START, FILE_LOGGING_ENABLED
+      placeholder: MONGO_DB_USE, MONGO_DB_HOST
     validations:
       required: false
   - type: textarea

@@ -1,6 +1,65 @@
 # infra-plane docker assets
 
-Container images and deployment environment templates for the DP-3510
-ecosystem are maintained in the `docker-images` repository. This directory
-keeps repository-local docker notes and examples; do not commit built images,
-secrets, or environment files with real values.
+Container images and production deployment definitions for the DP-3510
+ecosystem are maintained in the **`docker-images`** repository — that repo owns
+the real, release-built images and environment overlays. This directory keeps
+repository-local docker assets only: deployable-app compose templates and
+environment examples that mirror the code, plus notes. Do not commit built
+images, secrets, or environment files with real values.
+
+## `java-21/` — service deployment template
+
+`docker/java-21/` is a `docker compose` template for running the infra-plane
+fat jar (`infra-plane-2.0.0-beta-01-SNAPSHOT.jar`, produced by
+`mvn -f infra-plane/pom.xml clean verify` → spring-boot repackage) on
+`eclipse-temurin:21-jre`.
+
+Usage:
+
+```bash
+cd docker/java-21
+cp .env.example .env                      # fill in host paths/ports/uid/gid
+for f in infra-plane-env/*.env.example; do
+  cp "$f" "${f%.example}"
+done                                       # edit the *.env copies as needed
+docker compose -f docker-compose.yml up -d
+```
+
+Layout:
+
+- `docker-compose.yml` — single `infra-plane` service: `eclipse-temurin:21-jre`,
+  `user: "${UID}:${GID}"`, `tty`/`stdin_open` (the terminal module is
+  interactive), `env_file` list, `app` + `logs` volume mounts, optional port
+  mapping and external-network static IPv4, entrypoint
+  `java ${JAVA_OPTS} -jar ${APP_DATA_PATH}/${JAR_NAME}`.
+- `.env.example` — compose-level template variables (host paths, ports,
+  uid/gid, `JAR_NAME`).
+- `infra-plane-env/*.env.example` — application environment variable groups.
+  Every variable is verified against `infra-plane/src/main` loaders/builders
+  or core `builders/env/modules/*` at core `646502d`; full per-variable
+  documentation lives in `docs/2.0.0/arguments/` (infra-plane-owned families)
+  and the core `docs/2.0.0/arguments/` tree (core-owned families).
+
+Env groups and their gating:
+
+| File | Variables | Notes |
+|------|-----------|-------|
+| `main.env` | `MAIN_MODULE_*`, `SERVER_PORT` | `MAIN_MODULE_CORE_AUTO_START` (default `false`) gates the Phase-2 core modules (Vault/Network/Clients); with `false` the REST API binds via embedded Tomcat `server.port` (8080) |
+| `mongodb.env` | `MONGO_DB_USE`, `MONGO_DB_HOST`, `MONGO_DB_PORT`, `MONGO_DB_AUTH` | `MONGO_DB_USE` has no default; `true` makes the whole MongoDB group (this + `collections.env`) required |
+| `collections.env` | `INFRASTRUCTURE_DATA_BASE_NAME`, `*_COLLECTION_NAME` ×4 | required when `MONGO_DB_USE=true` |
+| `secrets.env` | `MONGO_DB_AUTH_*`, `ADDITIONAL_VAULT_SECRET_*` | `char[]` secrets, cleared post-boot; vault coordinates required when `VAULT_USE=true` + `MONGO_DB_AUTH=true` |
+| `vault.env` | `VAULT_USE`, `VAULT_PROTOCOL`, `VAULT_HOST`, `VAULT_PORT` | Phase-2 only — ignored unless `MAIN_MODULE_CORE_AUTO_START=true` |
+| `infra-plane.env` | `INFRA_PLANE_SAVED_ENTITIES_*`, `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` | optional, all-or-nothing fallback to defaults |
+| `file-logging.env` | `FILE_LOGGING_*` | `FILE_LOGGING_BASE_DIRECTORY` should point inside the mounted logs volume |
+| `execution.env` | `EXECUTION_MODULE_*` | core execution engine — always built; saved-entities workloads run through it |
+| `perf.env` | `PERF_*`, `PERFORMANCE_MODULE_*` | performance tuning + stats logging — always built |
+
+Core-owned families not listed above (`DEBUGGING_MODULE_*`, `ROOT_PROTECTION_*`,
+network `SSL_*`/`KEY_STORE_*`/`TRUST_STORE_*`, clients `*_HTTP_CLIENT_*` /
+`HTTP_REQUESTS_*`) are documented in the core repository's
+`docker/java-21/core-env/` examples and `docs/2.0.0/arguments/` tree; add them
+to a local `env_file` override when needed.
+
+Related examples: `expl/environment/` holds scenario-level env examples
+(minimal Mongo, auth, vault, file logging, performance); `expl/` documents the
+operator-facing usage of the same variables.

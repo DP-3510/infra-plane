@@ -6,29 +6,28 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.ComponentScan;
 // core
+import io.github.dp3510.core.core.CoreBootstrapModule;
+import io.github.dp3510.core.core.ModuleManager;
+import io.github.dp3510.core.interfaces.environment.LxEnvironmentInt;
+import io.github.dp3510.core.interfaces.environment.LxSecretStoreInt;
+import io.github.dp3510.core.lifecycle.ShutdownControllerModule;
+import io.github.dp3510.core.terminal.TerminalModule;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
-import io.github.dp3510.core.tools.Environment;
-import io.github.dp3510.core.lifecycle.ShutdownController;
-import io.github.dp3510.core.main.CoreBootstrap;
-import io.github.dp3510.core.main.ModuleManager;
-import io.github.dp3510.core.secrets.SecretManager;
-import io.github.dp3510.core.terminal.Terminal;
 // own
-import io.github.dp3510.infra_plane.additional_modules.L2AppStarterImpl;
+import io.github.dp3510.infra_plane.main.L2AppStarterImpl;
+import io.github.dp3510.infra_plane.tools.InfraPlaneVersion;
 
 @ComponentScan(basePackages = {"io.github.dp3510.infra_plane", "io.github.dp3510.core"})
 @SpringBootApplication
 public class Main {
 
-    private static final String APP_VERSION = "1.5.1-beta-01-SNAPSHOT";
-
     public static void main(String[] args) {
         try {
-            Environment environment = ModuleManager.getEnvironment();
+            LxEnvironmentInt environment = ModuleManager.getEnvironment();
 
-            ProcessingResult<Boolean> coreStartResult = CoreBootstrap.builder()
-                .appVersion(APP_VERSION)
+            ProcessingResult<Boolean> coreStartResult = CoreBootstrapModule.builder()
+                .appVersion(InfraPlaneVersion.get())
                 .environment(environment)
                 .startTerminal(false)
                 .build()
@@ -36,7 +35,7 @@ public class Main {
 
             if (!coreStartResult.getSuccess()) {
                 ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to start core layer.");
-                ShutdownController.shutdown(1);
+                ShutdownControllerModule.shutdown(1);
                 return;
             }
 
@@ -47,25 +46,25 @@ public class Main {
 
             if (!l2StartResult.getSuccess()) {
                 ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to start L2 application layer.");
-                ShutdownController.shutdown(1);
+                ShutdownControllerModule.shutdown(1);
                 return;
             }
 
             springBootStart(args);
             clearSecrets();
 
-            Terminal terminal = ModuleManager.getTerminal();
+            TerminalModule terminal = ModuleManager.getTerminal();
             if (terminal == null) {
                 ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, TERMINAL module is null.");
-                ShutdownController.shutdown(1);
+                ShutdownControllerModule.shutdown(1);
                 return;
             }
 
             terminal.start();
         }
         catch (Exception e) {
-            ProcessingResult.error(LogStatus.EXCEPTION, "Failed to start up [" + ModuleManager.getMainConfigurations().APP_NAME + "]", e);
-            ShutdownController.shutdown(1);
+            ProcessingResult.error(LogStatus.EXCEPTION, "Failed to start up [" + ModuleManager.getMainModule().APP_NAME + "]", e);
+            ShutdownControllerModule.shutdown(1);
         }
     }
 
@@ -84,7 +83,7 @@ public class Main {
     }
 
     private static void clearSecrets() {
-        SecretManager secretManager = ModuleManager.getSecretManager();
+        LxSecretStoreInt secretManager = ModuleManager.getSecretManager();
 
         secretManager.remove("MONGO_DB_AUTH_DATA_BASE");
         secretManager.remove("MONGO_DB_AUTH_USER");

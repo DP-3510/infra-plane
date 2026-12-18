@@ -1,0 +1,56 @@
+### infra-plane REST API — request examples
+#
+# This file is a copy-adaptable HTTP request collection for the infra-plane
+# REST surface (VS Code "REST Client" / .http format; curl equivalents are in
+# integration-expectations.md). It is NOT a runnable script: replace
+# {{baseUrl}}, {{requestMakerId}}, and {{authClearKey}} with operator values.
+#
+# Prerequisites:
+# - The service is running (see ../environment/*.env.example scenarios).
+# - The caller identity (Request-Maker-Id) exists as a Service_Model document
+#   and its authHashKey matches SHA-256(Auth-Clear-Key) — see
+#   ../integration-expectations.md and ../../docs/api/interfaces/endpoints.md.
+#
+# Response envelope: every secured endpoint returns HTTP 200 with a JSON
+# ProcessingResult body (success/message/data). Application failures are
+# success=false payloads, not HTTP error codes.
+
+@baseUrl = http://localhost:8080
+@requestMakerId = example-service
+@authClearKey = REPLACE_ME_CLEAR_KEY
+@serviceId = example-service-id
+
+### 1. Health/status — unauthenticated, plain text (no headers required)
+GET {{baseUrl}}/infra-plane/status
+
+### 2. Check whether a service exists — READ permission on services collection
+GET {{baseUrl}}/infra-plane/services/exist-by-id?id={{serviceId}}
+Request-Maker-Id: {{requestMakerId}}
+Auth-Clear-Key: {{authClearKey}}
+
+### 3. Fetch a service by id — READ permission on services collection
+GET {{baseUrl}}/infra-plane/services/fetch-by-id?id={{serviceId}}
+Request-Maker-Id: {{requestMakerId}}
+Auth-Clear-Key: {{authClearKey}}
+
+### 4. List configs owned by the caller — service authorization + ownership filter
+GET {{baseUrl}}/infra-plane/configs/fetch-owned-list
+Request-Maker-Id: {{requestMakerId}}
+Auth-Clear-Key: {{authClearKey}}
+
+### 5. Check whether a config exists — READ permission on configs collection
+GET {{baseUrl}}/infra-plane/configs/exist-by-id?id=example-config-id
+Request-Maker-Id: {{requestMakerId}}
+Auth-Clear-Key: {{authClearKey}}
+
+### 6. Universal collection probe — arbitrary namespace read
+# Universal endpoints take dataBaseName/collectionName as QUERY params and the
+# body is a raw JSON string id (not a Document). The caller's service document
+# must grant READ on that namespace. See
+# ../../docs/api/interfaces/endpoints.md for the full universal contract.
+POST {{baseUrl}}/infra-plane/universal/exist-by-id?dataBaseName=infra_plane&collectionName=services
+Request-Maker-Id: {{requestMakerId}}
+Auth-Clear-Key: {{authClearKey}}
+Content-Type: application/json
+
+"example-document-id"

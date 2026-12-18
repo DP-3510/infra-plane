@@ -1,0 +1,16 @@
+{
+  "name": "infra-plane-docs-checks",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Documentation validation tooling for DP-3510/infra-plane (copy-adapted from DP-3510/core doc-05 suite, core-2.0-release tools-01).",
+  "scripts": {
+    "check": "./check-docs.sh"
+  },
+  "devDependencies": {
+    "@mermaid-js/mermaid-cli": "12.2.0",
+    "markdownlint-cli2": "0.24.2"
+  },
+  "overrides": {
+    "katex": "^0.18.10"
+  }
+}

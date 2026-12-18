@@ -20,17 +20,36 @@ import org.springframework.stereotype.Repository;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
-import io.github.dp3510.infra_plane.additional_modules.configs.InfraPlanePerformanceConfigurations;
-import io.github.dp3510.infra_plane.additional_modules.setters.MongoDBSetter;
+import io.github.dp3510.infra_plane.modules.InfraPlanePerformanceModule;
+import io.github.dp3510.infra_plane.setters.MongoDBSetter;
 import io.github.dp3510.infra_plane.repositories.interfaces.Universal_RepositoryInt;
 import io.github.dp3510.infra_plane.tools.BatchingSupport;
 
 @Repository
 public class Universal_RepositoryImpl implements Universal_RepositoryInt{
-    
+
+    // DESIGN NOTE (feat-02c): the five chunked "many" ops below stay
+    // synchronous request-scoped loops and are deliberately NOT execution
+    // engine workloads. These methods serve Universal_Controller REST
+    // endpoints whose callers block on the ProcessingResult payload
+    // (existence map, fetched documents, deleted count) — WorkloadRunResult
+    // carries no payload, so engine dispatch would need per-run side
+    // channels, and runWorkloadSync's bounded drain
+    // (EXECUTION_MODULE_SHUTDOWN_DRAIN_MS) returns "outcome unknown"
+    // while large batches are still running — strictly worse than the
+    // synchronous contract, especially for the write ops where an
+    // ambiguous response invites unsafe client retries. Engine
+    // serialization (ENGINE_LOCK pattern) would also collapse all
+    // universal REST traffic into one global lock shared with the
+    // saved-entity runs, and HTTP request abort cannot reach a
+    // cancellation token without new plumbing. BatchingSupport.chunkRanges
+    // + INFRA_PLANE_UNIVERSAL_BATCH_SIZE is the correct batching layer
+    // here: it bounds per-request memory and per-chunk latency while the
+    // request thread keeps full synchronous semantics.
+
     // VARIABLES
     private final MongoDBSetter.MongoCollectionFactory FACTORY;
-    private volatile InfraPlanePerformanceConfigurations performanceConfig;
+    private volatile InfraPlanePerformanceModule performanceConfig;
     
     // CONSTRUCTORS
     public Universal_RepositoryImpl(
@@ -362,19 +381,19 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
     }
 
     // OTHER
-    // resolves the infra-plane-performance-config module once and caches it;
-    // resolve() is never called per request because ModuleManager.getAdditionalModules
-    // logs on every call
-    private InfraPlanePerformanceConfigurations performanceConfig(
+    // resolves the infra-plane performance module once and caches it;
+    // resolve() is never called per request because the typed module lookup
+    // goes through ModuleManager.getModule
+    private InfraPlanePerformanceModule performanceConfig(
     ) {
         try {
             if (this.performanceConfig == null)
-                this.performanceConfig = InfraPlanePerformanceConfigurations.resolve();
+                this.performanceConfig = InfraPlanePerformanceModule.resolve();
 
             return this.performanceConfig;
         }
         catch (Exception e) {
-            return new InfraPlanePerformanceConfigurations();
+            return new InfraPlanePerformanceModule();
         }
     }
 }

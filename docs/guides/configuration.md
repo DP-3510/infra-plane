@@ -1,0 +1,123 @@
+# Configuration guide
+
+How infra-plane configuration is organized: which environment variables this
+repository owns, which core-owned families are in effect at runtime, and how
+to change values without redeploying where possible.
+
+The canonical per-variable reference is
+[../reference/configuration/README.md](../reference/configuration/README.md) —
+this page is the task-oriented overview; it does not duplicate the tables.
+
+## Loading order
+
+`Main.main` (`Main.java:25-69`) loads configuration in this order:
+
+1. **Core bootstrap** — `CoreBootstrapModule` builds core env modules from a
+   snapshot of `System.getenv()`. Phase-1 builders always run; Phase-2
+   builders (`vault-module`, `network-module`, `clients-module`) run only
+   when `MAIN_MODULE_CORE_AUTO_START=true`.
+2. **L2 env data** — `L2DataLoadController.loadEnvData()` runs
+   `MongoDBModule_EnvLoader` (fatal on failure) and
+   `InfraPlanePerformanceModuleBuilder` (non-fatal: a failed build logs the
+   error and bootstrap continues on `InfraPlanePerformanceModule` defaults).
+3. **L2 env secrets** — `MongoDBSecrets_EnvLoader`, skipped when Vault is
+   enabled or `MONGO_DB_AUTH=false`.
+4. **L2 remote secrets** — `AdditionalVaultSecrets_EnvLoader` then
+   `AdditionalSecrets_Loader` fetch `MONGO_DB_AUTH_*` from Vault when
+   `VAULT_USE=true`.
+5. Spring Boot starts; `Main.clearSecrets()` wipes the loaded secret values
+   from the in-memory store.
+
+## Infra-plane-owned variables (17)
+
+All parsed inside this repository; full tables with types, defaults, and
+`file:line` sources live in the
+[configuration reference](../reference/configuration/README.md):
+
+| Family | Variables | Notes |
+|--------|-----------|-------|
+| MongoDB connection | `MONGO_DB_USE`, `MONGO_DB_HOST`, `MONGO_DB_PORT`, `MONGO_DB_AUTH` | `MONGO_DB_USE` required, no default; the other three required when `true`; all-or-nothing group |
+| Database & collection names | `INFRASTRUCTURE_DATA_BASE_NAME`, `SERVICES_COLLECTION_NAME`, `CONFIGS_COLLECTION_NAME`, `SERVICES_REPORTS_COLLECTION_NAME`, `TOKENS_COLLECTION_NAME` | required when `MONGO_DB_USE=true`; consumed by `MongoCollectionFactory` |
+| Secrets | `MONGO_DB_AUTH_DATA_BASE`, `MONGO_DB_AUTH_USER`, `MONGO_DB_AUTH_PWD`, `ADDITIONAL_VAULT_SECRET_PATH`, `ADDITIONAL_VAULT_SECRET_TOKEN` | `char[]` end-to-end, never `String`, never logged; env or Vault source selected by core's `VAULT_USE` |
+| Performance | `INFRA_PLANE_SAVED_ENTITIES_IDLE_TTL_MS` (default `600000`), `INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE` (default `10000`, `-1` = unlimited), `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` (default `1000`, must be `>= 1`) | optional, all-or-nothing; parsed by `InfraPlanePerformanceModuleBuilder`, registered under builder key `infra-plane-performance` |
+
+Per-variable pages for the 2.0.0 release line:
+[../2.0.0/arguments/](../2.0.0/arguments/README.md).
+
+## Core-owned families in effect
+
+infra-plane boots on `io.github.dp-3510:core:2.0.0-beta-01-SNAPSHOT`, so the
+core variable families below are parsed by core builders — infra-plane does
+not re-declare them. Core documents **122 variables**; the pointer table with
+per-family counts and core-doc links is in the
+[configuration reference](../reference/configuration/README.md#core-owned-variable-families-pointer-table).
+
+**Phase 1 — always parsed** (81 variables):
+
+- `MAIN_MODULE_*` (`APP_NAME`, `CORE_AUTO_START`, `IS_APP_ACTIVE`)
+- `DEBUGGING_MODULE_*`
+- `FILE_LOGGING_*` (17 vars; `FILE_LOGGING_BASE_DIRECTORY` required when
+  `FILE_LOGGING_ENABLED=true`)
+- `PERFORMANCE_MODULE_*`, `PERF_*` (35 vars)
+- `EXECUTION_MODULE_*` (13 vars — backs the execution engine that runs the
+  `$ rl-*`/`$ pg-*` workloads)
+- `ROOT_PROTECTION_*`
+
+**Phase 2 — parsed only when `MAIN_MODULE_CORE_AUTO_START=true`** (37
+variables + 4 core secrets):
+
+- Network/SSL: `MAIN_MODULE_APP_PORT` (default `8080`), `SSL_ENABLED`,
+  `SSL_CONTEXT_NAME`, `TLS_VERSION`, `mTLS_ENABLED`, `KEY_STORE_*`,
+  `TRUST_STORE_*`
+- `VAULT_*` (4 vars)
+- HTTP clients: `BUILD_*_HTTP_CLIENT`, `*_HTTP_CLIENT_*`,
+  `HTTP_REQUESTS_*`, `HTTP_RESPONSE_*_BODY_BYTES`,
+  `HTTP_BODY_READER_POOL_SIZE` (23 vars)
+- Core secrets: `KEY_STORE_PWD`, `TRUST_STORE_PWD`, `NTW_VAULT_SECRET_PATH`,
+  `NTW_VAULT_SECRET_TOKEN`
+
+Because infra-plane never sets `MAIN_MODULE_CORE_AUTO_START`, Phase 2 is off
+unless you set it. Consequences worth knowing:
+
+- the REST API binds Spring Boot's `server.port` (default `8080`), not
+  `MAIN_MODULE_APP_PORT`, until Phase 2 is enabled;
+- `GET /infra-plane/status` needs `NetworkModule` (Phase 2) for its port
+  line — see [getting-started.md](getting-started.md#phase-2-core-modules-recommended-for-a-full-surface);
+- `VAULT_USE=true` additionally requires the Phase-2 Vault module **and**
+  infra-plane's `ADDITIONAL_VAULT_SECRET_*` coordinates.
+
+Core's own loading contract — builder phases, `LxEnvironmentInt` parse
+semantics, secret `char[]` handling — is documented in the core repository at
+`core/docs/reference/configuration/README.md`.
+
+## Changing configuration at runtime
+
+- **Inspect**: `$ env`, `$ env-var`, `$ env-edit` (core built-ins — see
+  [../operations/terminal.md](../operations/terminal.md)).
+- **Rebuild modules**: `$ rb-modules` rebuilds core's module set from the
+  current environment snapshot. **Limitation**: it iterates only core's fixed
+  module-key lists (`ModuleBuilderControllerModule` BASIC + ADDITIONAL
+  keys), so it **cannot rebuild the `infra-plane-performance` module** —
+  `INFRA_PLANE_*` values are read once at bootstrap and a failed
+  `INFRA_PLANE_*` parse silently falls back to all defaults. Redeploy to
+  change them.
+- **MongoDB connection values** are static: `MongoDBModule` is populated once
+  by `MongoDBModule_EnvLoader`; changing `MONGO_DB_*` at runtime is not
+  supported — redeploy with new environment values.
+
+## Secrets handling
+
+- All five infra-plane secret variables are `char[]` end-to-end
+  (`parseCharArray` → `LxSecretStoreInt` → `use(...)` consumers); they never
+  appear as `String`, in logs, or in exceptions.
+- Source selection: `VAULT_USE=false` → `MONGO_DB_AUTH_*` from the
+  environment (`MongoDBSecrets_EnvLoader`); `VAULT_USE=true` → fetched from
+  Vault by `AdditionalSecrets_Loader` using the `ADDITIONAL_VAULT_SECRET_*`
+  coordinates, which are removed from the store after the fetch.
+- Post-boot wipe: `Main.clearSecrets()` removes `MONGO_DB_AUTH_DATA_BASE`,
+  `MONGO_DB_AUTH_USER`, `MONGO_DB_AUTH_PWD`, `KEY_STORE_PWD`, and
+  `TRUST_STORE_PWD` from the secret store (`Main.java:85-94`).
+
+---
+
+**Last verified:** 2.0.0-beta-01 — 2026-12-18

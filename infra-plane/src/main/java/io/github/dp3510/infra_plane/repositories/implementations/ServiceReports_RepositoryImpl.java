@@ -1,21 +1,20 @@
 package io.github.dp3510.infra_plane.repositories.implementations;
 // java
-import java.util.Map;
 // mvn
 import com.mongodb.client.MongoCollection;
 import org.bson.Document;
 import org.springframework.stereotype.Repository;
 import static com.mongodb.client.model.Filters.eq;
 
-import io.github.dp3510.core.main.ModuleManager;
+import io.github.dp3510.core.core.ModuleManager;
 // core
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
-import io.github.dp3510.infra_plane.additional_modules.configs.MongoDBConfgurations;
+import io.github.dp3510.infra_plane.modules.MongoDBModule;
 import io.github.dp3510.infra_plane.repositories.interfaces.ServiceReports_RepositoryInt;
 import io.github.dp3510.infra_plane.tools.saved_entities.SavedServiceReports;
-import io.github.dp3510.infra_plane.additional_modules.setters.MongoDBSetter;
+import io.github.dp3510.infra_plane.setters.MongoDBSetter;
 import io.github.dp3510.infra_plane.models.service_report.ServiceReport_Model;
 
 
@@ -24,10 +23,11 @@ public class ServiceReports_RepositoryImpl implements ServiceReports_RepositoryI
     // VARIABLES
     private final MongoCollection<Document> COLLECTION;
     // CONSTRUCTORS
+    @SuppressWarnings("this-escape")
     public ServiceReports_RepositoryImpl(
         MongoDBSetter.MongoCollectionFactory factory
     ) {
-        this.COLLECTION = factory.getCollection(MongoDBConfgurations.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBConfgurations.SERVICES_REPORTS_COLLECTION_NAME).getData();
+        this.COLLECTION = factory.getCollection(MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME).getData();
         if (!ModuleManager.addModule(ServiceReports_RepositoryInt.class, this))
             ProcessingResult.error(LogStatus.ERROR, "Failed to register SERVICE_REPORTS_REPOSITORY typed module.");
     }
@@ -69,7 +69,7 @@ public class ServiceReports_RepositoryImpl implements ServiceReports_RepositoryI
             serviceReport.setIsActive(serviceReportDocument.getBoolean("isActive"));
 
             serviceReport.setOwners(serviceReportDocument.getList("owners", String.class));
-            serviceReport.setContent(serviceReportDocument.get("content", Map.class));
+            serviceReport.setContent(serviceReportDocument.get("content", Document.class));
 
             return ProcessingResult.success(LogStatus.INFO, "Service report fethced by id successfully.", serviceReport);
         }

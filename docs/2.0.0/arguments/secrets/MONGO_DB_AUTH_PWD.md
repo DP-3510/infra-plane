@@ -1,0 +1,62 @@
+# MONGO_DB_AUTH_PWD
+
+## Name
+
+`MONGO_DB_AUTH_PWD`
+
+## Type
+
+**Secret (char[])** — non-empty MongoDB password, stored in `SecretManagerModule` and never
+logged.
+
+## Category
+
+Secrets (MongoDB authentication)
+
+## Required when
+
+Required when `MONGO_DB_USE=true` and `MONGO_DB_AUTH=true`. The source depends on Vault:
+
+- `VAULT_USE=false` — supplied as an environment variable and loaded by
+  `MongoDBSecrets_EnvLoader`.
+- `VAULT_USE=true` — **not** read from the environment; fetched from Vault by
+  `AdditionalSecrets_Loader` (the loader skips the environment path entirely when Vault is
+  enabled, and does not overwrite secrets that already exist).
+
+Removed from the secret store after a successful boot (`Main.clearSecrets`).
+
+## Default
+
+None — secrets never have defaults.
+
+## Purpose
+
+MongoDB password passed as `char[]` to `MongoCredential.createCredential(...)` when the
+`MongoClient` bean is built (`MongoDBSetter.mongoClient()` → `buildMongoCredential()`). The
+credential is created only when `MONGO_DB_AUTH=true` and all three `MONGO_DB_AUTH_*` secrets
+are present.
+
+## Example
+
+```bash
+export MONGO_DB_AUTH_PWD=change-me
+```
+
+## Used by
+
+| Class | Method |
+|-------|--------|
+| `MongoDBSecrets_EnvLoader` | `tryToLoad()` — env source, via `LxEnvironmentInt.parseCharArray` |
+| `AdditionalSecrets_Loader` | `putSecrets()` — Vault source, key `"MONGO_DB_AUTH_PWD"` in the `/data/data` response node |
+| `MongoDBSetter` | `buildMongoCredential()` — via `LxSecretStoreInt.use(...)` |
+| `Main` | `clearSecrets()` — removed after Spring Boot start |
+
+## Stored in
+
+`SecretManagerModule` under key `"MONGO_DB_AUTH_PWD"` (until cleared post-boot).
+
+## Related variables
+
+- [MONGO_DB_AUTH_DATA_BASE.md](MONGO_DB_AUTH_DATA_BASE.md), [MONGO_DB_AUTH_USER.md](MONGO_DB_AUTH_USER.md)
+- [ADDITIONAL_VAULT_SECRET_PATH.md](ADDITIONAL_VAULT_SECRET_PATH.md), [ADDITIONAL_VAULT_SECRET_TOKEN.md](ADDITIONAL_VAULT_SECRET_TOKEN.md)
+- `../mongodb/MONGO_DB_USE.md`, `../mongodb/MONGO_DB_AUTH.md`

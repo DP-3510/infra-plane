@@ -13,11 +13,11 @@ body:
         Do not use this public form for a suspected security vulnerability. Follow `SECURITY.md`
         and use GitHub private vulnerability reporting instead.
   - type: input
-    id: core_version
+    id: infra_plane_version
     attributes:
-      label: Core version
+      label: infra-plane version
       description: Maven version, commit SHA, or both.
-      placeholder: 1.5.1-beta-01-SNAPSHOT
+      placeholder: 2.0.0-beta-01-SNAPSHOT
     validations:
       required: true
   - type: input
@@ -37,11 +37,11 @@ body:
     validations:
       required: true
   - type: input
-    id: core_line
+    id: infra_plane_line
     attributes:
-      label: Core coordinate and package line
+      label: infra-plane coordinate and package line
       description: Identify the Maven coordinates and Java package root used by the application.
-      placeholder: io.github.dp-3510:core:1.5.1-beta-01-SNAPSHOT / io.github.dp3510.core
+      placeholder: io.github.dp-3510:infra-plane:2.0.0-beta-01-SNAPSHOT / io.github.dp3510.infra_plane
     validations:
       required: true
   - type: dropdown
@@ -74,7 +74,7 @@ body:
     attributes:
       label: Relevant configuration keys
       description: List only relevant configuration/environment key names. Never include values for passwords, tokens, secrets, private keys, or credentials.
-      placeholder: FILE_LOGGING_ENABLED, FILE_LOGGING_MODE, SSL_ENABLED
+      placeholder: MONGO_DB_USE, MONGO_DB_HOST, FILE_LOGGING_ENABLED
     validations:
       required: false
   - type: textarea

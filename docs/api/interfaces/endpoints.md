@@ -1,0 +1,245 @@
+# REST endpoint reference
+
+Complete enumeration of every HTTP endpoint served by infra-plane, verified
+against `io.github.dp3510.infra_plane.controllers.*` and the
+`io.github.dp3510.infra_plane.modules.EndPointModule` path constants. There are
+**37 mapped endpoints across 6 controllers** (the plan estimate of ~43 was
+high; the grep-verified count is 37).
+
+**Source:** `io.github.dp3510.infra_plane.controllers`,
+`io.github.dp3510.infra_plane.modules.EndPointModule`,
+`io.github.dp3510.infra_plane.services`, `io.github.dp3510.infra_plane.security`
+**Audience:** SDK consumers, integrators, operators
+**Transport:** embedded Spring Boot web server on core's network port
+(`MAIN_MODULE_APP_PORT`, default `8080`); no servlet context path — all routes
+are mounted under the `/infra-plane` base path
+(`EndPointModule.ROOT_END_POINT`). TLS/mTLS settings come from core
+`NetworkModule`.
+
+## Conventions shared by every endpoint
+
+### Authentication headers
+
+Every controller except `Base_Controller` requires the same two headers on
+every call:
+
+| Header | Meaning |
+|--------|---------|
+| `Request-Maker-Id` | id of the calling service (resolved via `QuickEntitiesAccess.fetchService` → `SecurityController.isServiceAuthorized`) |
+| `Auth-Clear-Key` | the caller's clear credential; the controller SHA-256-hashes it via `AuthHashSupport.hashAuthClearKey` (core `Parse.toSha256`, lowercase hex) and only the resulting `authHashKey` reaches the service layer |
+
+Two endpoints carry extra credential material:
+
+- `GET /infra-plane/tokens/approve-access-to-end-point` additionally requires
+  headers `Token-Owner` and `Id` plus query param `endPoint`. The `Id` header
+  value is itself SHA-256-hashed by `AuthHashSupport.hashHeaderValue` before
+  use (`Tokens_Controller.java`).
+- All `/infra-plane/tokens/*` endpoints take the target id in an `id` **header**,
+  not a query param — a quirk of `Tokens_Controller` inconsistent with the
+  `?id=` convention used everywhere else.
+
+`Base_Controller` (`GET /infra-plane/status`) takes no headers and performs no
+authorization; it returns a plain `String` body, not a `ProcessingResult`.
+
+### Response envelope
+
+All secured endpoints return `io.github.dp3510.core.tools.debugging.ProcessingResult<T>`
+serialized as the JSON response body with HTTP status `200` — there is no
+`@ResponseStatus` or exception mapping, so application-level failures are
+`success=false` payloads, not HTTP error codes. The serialized object carries
+`success`, `createdAt`, `logStatus`, `message`, `log`, `stackTrace`, and `data`
+fields (`ProcessingResult` getters). `logStatus` values seen on this surface:
+`INFO` (success), `SECURITY` (authorization denial — `"Access denied."`),
+`WARNING`, `ERROR` (bad input, e.g. empty `Auth-Clear-Key`), `EXCEPTION`
+(caught throwable).
+
+HTTP-level errors still come from the servlet container: `400` for a missing
+required header/query param or malformed request body, `404` for unmapped
+paths, `405` for a wrong method on a mapped path.
+
+### Required permissions
+
+Authorization happens in the `@Service` layer before any repository call; a
+denial returns `ProcessingResult.error(LogStatus.SECURITY, "Access denied.")`
+(with one documented exception noted below). Permission names refer to
+`Permissions_Model.READ` / `WRITE` / `DELETE` checked through
+`SecurityController`:
+
+- **Collection CRUD** — `hasPermittionForActionInCollection(requestMakerId,
+  authHashKey, dataBaseName, collectionName, <action>)` against the service's
+  fixed collection (`MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME` + the
+  per-resource collection env var).
+- **Owned-resource access** — `hasAccessForConfig` /
+  `hasAccessForServiceReport` (service authorization + ownership approval +
+  target `isActive`).
+- **Owned lists** — `isServiceAuthorized` plus per-item ownership/`isActive`
+  filtering via `QuickEntitiesAccess`.
+- **Token usage** — `isAuthorizedTokenUsage` (service authorization + token
+  ownership + token `isActive` + endpoint listed in the token's
+  `allowedServices[requestMakerId].allowedEndPoints`).
+
+## Endpoint groups
+
+```mermaid
+flowchart LR
+    subgraph Base
+        B1["GET /infra-plane/status<br/>unauthenticated, plain String"]
+    end
+    subgraph Services["/infra-plane/services — Services_Controller"]
+        S1["GET exist-by-id / fetch-by-id"]
+        S2["POST place / PUT replace-by-id"]
+        S3["DELETE remove-by-id"]
+    end
+    subgraph Configs["/infra-plane/configs — Configs_Controller"]
+        C1["GET exist-by-id / fetch-by-id / fetch-owned-*"]
+        C2["POST place / PUT replace-by-id"]
+        C3["DELETE remove-by-id"]
+    end
+    subgraph Reports["/infra-plane/service-reports — ServiceReports_Controller"]
+        R1["GET exist-by-id / fetch-by-id / fetch-owned-*"]
+        R2["POST place / PUT replace-by-id / PUT replace-content-by-id"]
+        R3["DELETE remove-by-id"]
+    end
+    subgraph Tokens["/infra-plane/tokens — Tokens_Controller"]
+        T1["GET exist-by-id / fetch-by-id / approve-access-to-end-point<br/>(id via header)"]
+        T2["POST place / PUT replace-by-id"]
+        T3["DELETE remove-by-id"]
+    end
+    subgraph Universal["/infra-plane/universal — Universal_Controller"]
+        U1["POST exist/fetch (+many variants)"]
+        U2["POST place(+many) / PUT replace(+many)-by-id"]
+        U3["POST remove(+many)-by-id"]
+    end
+```
+
+## Base controller
+
+`Base_Controller` — `@RequestMapping("/infra-plane")`. Source:
+`controllers/Base_Controller.java`, `services/Base_Service.java`.
+
+| Method | Path | Params | Body | Response | Permission |
+|--------|------|--------|------|----------|------------|
+| GET | `/infra-plane/status` | — | — | `String` (plain text: core version, app name, port) | none |
+
+## Services controller
+
+`Services_Controller` — `@RequestMapping("/infra-plane/services")`. Source:
+`controllers/Services_Controller.java`, `services/Services_Service.java`.
+Collection: `SERVICES_COLLECTION_NAME` in `INFRASTRUCTURE_DATA_BASE_NAME`.
+
+| Method | Path | Params | Body | Response (`ProcessingResult<…>`) | Permission |
+|--------|------|--------|------|-----------------------------------|------------|
+| GET | `/infra-plane/services/exist-by-id` | `id` (query) | — | `Boolean` | READ on services collection |
+| GET | `/infra-plane/services/fetch-by-id` | `id` (query) | — | `Service_Model` | READ on services collection |
+| POST | `/infra-plane/services/place` | — | `Service_Model` JSON | `String` (placed id) | WRITE on services collection |
+| PUT | `/infra-plane/services/replace-by-id` | — | `Service_Model` JSON | `String` | WRITE on services collection |
+| DELETE | `/infra-plane/services/remove-by-id` | `id` (query) | — | `String` | DELETE on services collection |
+
+## Configs controller
+
+`Configs_Controller` — `@RequestMapping("/infra-plane/configs")`. Source:
+`controllers/Configs_Controller.java`, `services/Configs_Service.java`.
+Collection: `CONFIGS_COLLECTION_NAME` in `INFRASTRUCTURE_DATA_BASE_NAME`.
+
+| Method | Path | Params | Body | Response (`ProcessingResult<…>`) | Permission |
+|--------|------|--------|------|-----------------------------------|------------|
+| GET | `/infra-plane/configs/exist-by-id` | `id` (query) | — | `Boolean` | READ on configs collection |
+| GET | `/infra-plane/configs/fetch-by-id` | `id` (query) | — | `Config_Model` | READ on configs collection |
+| POST | `/infra-plane/configs/place` | — | `Config_Model` JSON | `String` | WRITE on configs collection |
+| PUT | `/infra-plane/configs/replace-by-id` | — | `Config_Model` JSON | `String` | WRITE on configs collection |
+| DELETE | `/infra-plane/configs/remove-by-id` | `id` (query) | — | `String` | DELETE on configs collection |
+| GET | `/infra-plane/configs/fetch-owned-by-id` | `id` (query) | — | `Config_Model` | `hasAccessForConfig` — service authorized + caller owns the config + config `isActive` |
+| GET | `/infra-plane/configs/fetch-owned-list` | — | — | `List<Config_Model>` | `isServiceAuthorized`; response filtered to configs the caller owns and that are `isActive` |
+
+## Service reports controller
+
+`ServiceReports_Controller` —
+`@RequestMapping("/infra-plane/service-reports")`. Source:
+`controllers/ServiceReports_Controller.java`,
+`services/ServiceReports_Service.java`. Collection:
+`SERVICES_REPORTS_COLLECTION_NAME` in `INFRASTRUCTURE_DATA_BASE_NAME`.
+
+| Method | Path | Params | Body | Response (`ProcessingResult<…>`) | Permission |
+|--------|------|--------|------|-----------------------------------|------------|
+| GET | `/infra-plane/service-reports/exist-by-id` | `id` (query) | — | `Boolean` | READ on service-reports collection |
+| GET | `/infra-plane/service-reports/fetch-by-id` | `id` (query) | — | `ServiceReport_Model` | READ on service-reports collection |
+| POST | `/infra-plane/service-reports/place` | — | `ServiceReport_Model` JSON | `String` | WRITE on service-reports collection |
+| PUT | `/infra-plane/service-reports/replace-by-id` | — | `ServiceReport_Model` JSON | `String` | WRITE on service-reports collection |
+| DELETE | `/infra-plane/service-reports/remove-by-id` | `id` (query) | — | `String` | DELETE on service-reports collection |
+| GET | `/infra-plane/service-reports/fetch-owned-by-id` | `id` (query) | — | `ServiceReport_Model` | `hasAccessForServiceReport` READ — service authorized + ownership + report `isActive`; denial logged as `WARNING` (`ServiceReports_Service.java`) |
+| GET | `/infra-plane/service-reports/fetch-owned-list` | — | — | `List<ServiceReport_Model>` | `isServiceAuthorized` + per-item ownership/`isActive` filter — see known quirk below |
+| PUT | `/infra-plane/service-reports/replace-content-by-id` | `id` (query) | `Map<String, Object>` JSON (new `content`) | `String` | `hasAccessForServiceReport` WRITE |
+
+**Known quirk — `fetch-owned-list`:** in `ServiceReports_Service.fetchOwnedList`
+the authorized branch builds the filtered list but never returns it; control
+always falls through to
+`ProcessingResult.error(LogStatus.SECURITY, "Access denied.")`
+(`ServiceReports_Service.java:135-155`). The endpoint currently returns an
+error payload even for authorized callers. Documented as-is; the full
+treatment lives in the [security model](../../service/security-model.md).
+
+## Tokens controller
+
+`Tokens_Controller` — `@RequestMapping("/infra-plane/tokens")`. Source:
+`controllers/Tokens_Controller.java`, `services/Tokens_Service.java`. Collection:
+`TOKENS_COLLECTION_NAME` in `INFRASTRUCTURE_DATA_BASE_NAME`. Unlike every other
+controller, the target `id` travels in an `id` **header**, not a query param.
+
+| Method | Path | Params | Body | Response (`ProcessingResult<…>`) | Permission |
+|--------|------|--------|------|-----------------------------------|------------|
+| GET | `/infra-plane/tokens/exist-by-id` | header `id` | — | `Boolean` | READ on tokens collection |
+| GET | `/infra-plane/tokens/fetch-by-id` | header `id` | — | `Token_Model` | READ on tokens collection |
+| POST | `/infra-plane/tokens/place` | — | `Token_Model` JSON | `String` | WRITE on tokens collection |
+| PUT | `/infra-plane/tokens/replace-by-id` | — | `Token_Model` JSON | `String` | WRITE on tokens collection |
+| DELETE | `/infra-plane/tokens/remove-by-id` | header `id` | — | `String` | DELETE on tokens collection |
+| GET | `/infra-plane/tokens/approve-access-to-end-point` | headers `Token-Owner`, `Id` (SHA-256-hashed server-side); query `endPoint` | — | `Boolean` (`true` = approved) | `isAuthorizedTokenUsage` — service authorized + token ownership + token `isActive` + `endPoint` present in the token's allowed-endpoints for the caller |
+
+## Universal controller
+
+`Universal_Controller` — `@RequestMapping("/infra-plane/universal")`. Source:
+`controllers/Universal_Controller.java`, `services/Universal_Service.java`,
+`repositories/implementations/Universal_RepositoryImpl.java`. Unlike the fixed
+collections above, every call carries caller-supplied `dataBaseName` and
+`collectionName` query params targeting an arbitrary MongoDB namespace, and all
+verbs that elsewhere are GET/DELETE are `POST` here (bulk-safe design); bodies
+carry raw `org.bson.Document` JSON or plain id strings.
+
+> **Security caveat:** the controller source carries the comment
+> `// TEMPORALLY NO SECURE LAYERS` (`Universal_Controller.java:23`). In practice
+> every operation still routes through
+> `SecurityController.hasPermittionForActionInCollection` against the
+> caller-supplied `dataBaseName`/`collectionName`, so the caller's service
+> document must grant the matching permission on that namespace. Full treatment
+> of the granular-access model is owned by the
+> [security model](../../service/security-model.md).
+
+Write bodies (`place`, `place-many`, `replace-by-id`, `replace-many-by-id`)
+must contain an `_id` field; bulk variants are chunked by
+`INFRA_PLANE_UNIVERSAL_BATCH_SIZE` (default `1000`).
+
+| Method | Path | Params | Body | Response (`ProcessingResult<…>`) | Permission |
+|--------|------|--------|------|-----------------------------------|------------|
+| POST | `/infra-plane/universal/exist-by-id` | `dataBaseName`, `collectionName` (query) | `String` id (raw JSON string) | `Boolean` | READ on the named collection |
+| POST | `/infra-plane/universal/exist-many-by-id` | `dataBaseName`, `collectionName` (query) | `List<String>` ids | `HashMap<String, Boolean>` (id → exists) | READ on the named collection |
+| POST | `/infra-plane/universal/fetch-by-id` | `dataBaseName`, `collectionName` (query) | `String` id | `Document` | READ on the named collection |
+| POST | `/infra-plane/universal/fetch-many-by-id` | `dataBaseName`, `collectionName` (query) | `List<String>` ids | `List<Document>` | READ on the named collection |
+| POST | `/infra-plane/universal/place` | `dataBaseName`, `collectionName` (query) | `Document` (must contain `_id`) | `String` | WRITE on the named collection |
+| POST | `/infra-plane/universal/place-many` | `dataBaseName`, `collectionName` (query) | `List<Document>` | `String` | WRITE on the named collection |
+| PUT | `/infra-plane/universal/replace-by-id` | `dataBaseName`, `collectionName` (query) | `Document` (must contain `_id`) | `String` | WRITE on the named collection |
+| PUT | `/infra-plane/universal/replace-many-by-id` | `dataBaseName`, `collectionName` (query) | `List<Document>` | `String` | WRITE on the named collection |
+| POST | `/infra-plane/universal/remove-by-id` | `dataBaseName`, `collectionName` (query) | `String` id | `String` | DELETE on the named collection |
+| POST | `/infra-plane/universal/remove-many-by-id` | `dataBaseName`, `collectionName` (query) | `List<String>` ids | `String` | DELETE on the named collection |
+
+## Related
+
+- [Request flow](../../architecture/request-flow.md) — the shared
+  controller → auth-hash → service → `SecurityController` → repository →
+  MongoDB path every endpoint above takes.
+- [Data models](../../service/data-models.md) — BSON shapes of the documents
+  returned by `fetch-*` endpoints and accepted by `place`/`replace-*` bodies.
+- [Security model](../../service/security-model.md) — granular access, token
+  usage chain, permission matrix.
+
+---
+
+**Last verified:** 2.0.0-beta-01 — 2026-12-18
