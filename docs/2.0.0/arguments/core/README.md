@@ -21,6 +21,8 @@ they are documented in the core repository.
 | `PERF_*` | `PerformanceTuningModule` | `core/docs/2.0.0/arguments/perf-module/` |
 | `EXECUTION_MODULE_*` | `ExecutionModule` | `core/docs/2.0.0/arguments/execution/` |
 | `ROOT_PROTECTION_MODE`, `ROOT_PROTECTION_MAX_ACTIVE_TOKENS` | `RootProtectionModule` | `core/docs/2.0.0/arguments/root-protection/` |
+| `SECURITY_TOKEN_SECRET_LENGTH_CHARS`, `SECURITY_TOKEN_ID_GENERATION_ATTEMPTS` | `SecurityModule` | `core/docs/2.0.0/arguments/security/` |
+| `TERMINAL_PROGRESS_*` (8 vars) | `ProgressModule` | `core/docs/2.0.0/arguments/progress/` |
 | `SSL_ENABLED`, `SSL_CONTEXT_NAME`, `TLS_VERSION`, `mTLS_ENABLED`, `KEY_STORE_*`, `TRUST_STORE_*`, `KEY_STORE_ALIAS` | `NetworkModule` | `core/docs/2.0.0/arguments/network/` |
 | `VAULT_USE`, `VAULT_PROTOCOL`, `VAULT_HOST`, `VAULT_PORT` | `VaultModule` | `core/docs/2.0.0/arguments/vault/` |
 | `BUILD_*_HTTP_CLIENT`, `*_HTTP_CLIENT_*` (incl. `*_HTTP_CLIENT_FALLBACK_ENABLED`, `TRUST_EVERY_ONE_HTTP_CLIENT_OVERRIDE`), `HTTP_REQUESTS_TIME_OUT_MS`, `HTTP_RESPONSE_MAX_BODY_BYTES`, `HTTP_RESPONSE_AGGREGATE_MAX_BODY_BYTES`, `HTTP_REQUESTS_RETRY_DELAY_MS`, `HTTP_REQUESTS_RETRY_BACKOFF_BASE_MS`, `HTTP_REQUESTS_RETRY_BACKOFF_MAX_MS`, `HTTP_REQUESTS_RETRY_JITTER_MS`, `HTTP_REQUESTS_RETRYABLE_FAILURE_STAGES`, `HTTP_REQUESTS_RETRY_NON_IDEMPOTENT_METHODS`, `HTTP_BODY_READER_POOL_SIZE`, `HTTP_BODY_READER_QUEUE_CAPACITY`, `HTTP_BODY_READER_WAIT_ENABLED`, `HTTP_BODY_READER_WAIT_MILLIS` | `ClientsModule` | `core/docs/2.0.0/arguments/clients/` |
@@ -50,5 +52,14 @@ Notes specific to infra-plane:
   `HTTP_REQUESTS_RETRY_NON_IDEMPOTENT_METHODS=true`; the `HTTP_BODY_READER_*` family
   bounds the shared response-body reader pool, and `HTTP_BODY_READER_WAIT_ENABLED=true`
   adds a bounded queue wait (`HTTP_BODY_READER_WAIT_MILLIS`) before rejection.
+- Byte-size suffixes: `HTTP_RESPONSE_MAX_BODY_BYTES`,
+  `HTTP_RESPONSE_AGGREGATE_MAX_BODY_BYTES`, and the `PERF_*_WARNING_BYTES` knobs
+  (`PERF_NON_HEAP_WARNING_BYTES`, `PERF_DIRECT_MEMORY_WARNING_BYTES`,
+  `PERF_ALLOCATION_RATE_WARNING_BYTES_PER_SEC`) accept `KB`/`MB`/`GB` decimal-1000
+  suffixes via core `Parse.toBytes`.
+- `SECURITY_TOKEN_*` tunes core's `TokenManagerModule`/`TokenSecretModule`
+  defaults (used by core's `registry-unlock` privileged channel); infra-plane's own
+  `Tokens_Service` is unaffected. `TERMINAL_PROGRESS_*` tunes core's terminal
+  progress-bar rendering only.
 - The full core index, including per-variable pages, defaults and required-when rules, is
   `core/docs/2.0.0/arguments/README.md`.

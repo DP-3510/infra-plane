@@ -8,7 +8,7 @@
 This page is the consolidated index of **every environment variable infra-plane
 reads**: the **17 variables owned by this repository** (documented in full below,
 each verified against its `LxEnvironmentInt.parse*` call site) plus **pointers to
-the 127 core-owned variables** that are in effect because infra-plane boots on
+the 137 core-owned variables** that are in effect because infra-plane boots on
 `io.github.dp-3510:core:2.0.0-beta-01-SNAPSHOT` (`infra-plane/pom.xml`). Core
 variables are documented once, in the core repository — this page does not
 duplicate them.
@@ -144,11 +144,11 @@ non-fatal: `L2DataLoadController` logs the builder error and continues boot on
 
 These families belong to core `2.0.0-beta-01-SNAPSHOT` and are parsed by core's
 `builders/env/modules/*Builder.java` + `loaders/env/secrets/*LoaderModule.java`.
-Core documents **127 variables** in total (counted from the core
+Core documents **137 variables** in total (counted from the core
 `builders/env/modules/*Builder.java` + `loaders/env/secrets/*LoaderModule.java`
-call sites at core `6ad3f52`; the maintained index is
-`core/docs/reference/configuration/README.md`: 3 + 9 + 17 + 2 + 35 + 15 + 2 =
-83 Phase-1 variables; 10 + 4 + 26 = 40 Phase-2 variables; 4 secret variables).
+call sites at core `9a6d653`; the maintained index is
+`core/docs/reference/configuration/README.md`: 3 + 9 + 17 + 2 + 35 + 15 + 2 + 2 + 8 =
+93 Phase-1 variables; 10 + 4 + 26 = 40 Phase-2 variables; 4 secret variables).
 
 | Family | Count | Phase / required when | Core docs (repo-relative to `DP-3510/core`) |
 |--------|-------|------------------------|--------------------------------------------|
@@ -159,6 +159,8 @@ call sites at core `6ad3f52`; the maintained index is
 | `PERF_*` | 35 | Phase 1, always | `core/docs/reference/configuration/variables/perf-module/` |
 | `EXECUTION_MODULE_*` (incl. `PERMIT_WAIT_*`, `METRICS_*`, `CANCELLATION_ABANDON_TIMEOUT_MS`) | 15 | Phase 1, always | `core/docs/reference/configuration/variables/execution/` |
 | `ROOT_PROTECTION_*` | 2 | Phase 1, always | `core/docs/reference/configuration/variables/root-protection/` |
+| `SECURITY_TOKEN_*` (`SECRET_LENGTH_CHARS`, `ID_GENERATION_ATTEMPTS`) | 2 | Phase 1, always | `core/docs/reference/configuration/variables/security/` |
+| `TERMINAL_PROGRESS_*` | 8 | Phase 1, always | `core/docs/reference/configuration/variables/progress/` |
 | Network/SSL: `MAIN_MODULE_APP_PORT`, `SSL_ENABLED`, `SSL_CONTEXT_NAME`, `TLS_VERSION`, `mTLS_ENABLED`, `KEY_STORE_*`, `TRUST_STORE_*` | 10 | Phase 2 (`MAIN_MODULE_CORE_AUTO_START=true`); store vars required when `SSL_ENABLED=true` | `core/docs/reference/configuration/variables/network/` + `variables/main/MAIN_MODULE_APP_PORT.md` |
 | `VAULT_*` | 4 | Phase 2; `VAULT_HOST` required when `VAULT_USE=true` | `core/docs/reference/configuration/variables/vault/` |
 | HTTP clients: `BUILD_*_HTTP_CLIENT`, `*_HTTP_CLIENT_*`, `HTTP_REQUESTS_*` (retry/backoff/jitter/stages/non-idempotent), `HTTP_RESPONSE_*_BODY_BYTES`, `HTTP_BODY_READER_*` (pool/queue/wait backpressure) | 26 | Phase 2 | `core/docs/reference/configuration/variables/clients/` |

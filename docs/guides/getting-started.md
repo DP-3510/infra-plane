@@ -37,7 +37,7 @@ infra-plane/target/infra-plane-2.0.0-beta-01-SNAPSHOT.jar
 
 Configuration is environment-variable driven. The only **required** group is
 the MongoDB group: `MONGO_DB_USE` has no default and must parse as a boolean;
-when it is `true`, all nine dependent variables are required together
+when it is `true`, all eight dependent variables are required together
 (all-or-nothing — `MongoDBModule_EnvLoader.tryToLoad`,
 `loaders/env/MongoDBModule_EnvLoader.java:39-92`):
 
@@ -68,7 +68,8 @@ Per-variable pages for the 2.0.0 line live under
 ### Phase-2 core modules (recommended for a full surface)
 
 Core boots in two phases. Phase-1 modules (main, debugging, file-logging,
-performance, execution, root-protection) always build; Phase-2 modules
+performance, performance-tuning, execution, root-protection, security,
+progress) always build; Phase-2 modules
 (`network-module`, `vault-module`, `clients-module`) build **only when
 `MAIN_MODULE_CORE_AUTO_START=true`** — the default is `false`
 (`MainModuleBuilder`, core `builders/env/modules/MainModuleBuilder.java:28`).
@@ -158,7 +159,7 @@ followed by the `INFRA-PLANE commands` section (`$ ls-*`, `$ rl-*`,
 - **`Failed to load MONGO_DB_USE configuration.`** — `MONGO_DB_USE` is unset
   or not a valid boolean; it has no default.
 - **`Failed to load one or more MongoDB configurations.`** — with
-  `MONGO_DB_USE=true`, one of the nine dependent variables is missing or
+  `MONGO_DB_USE=true`, one of the eight dependent variables is missing or
   unparseable; the group is all-or-nothing
   (`MongoDBModule_EnvLoader.java:91`).
 - **`MongoDB configurations loading was skipped because MongoDB usage is

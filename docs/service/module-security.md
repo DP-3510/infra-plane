@@ -123,7 +123,10 @@ deliberately **not** taken:
    composition root without infra-plane registering types), and HTTP
    authorization remains `SecurityController`'s domain. Core's built-in
    `registry-unlock` privileged channel is composition-root-only and
-   irrelevant to this service.
+   irrelevant to this service. The `SECURITY_TOKEN_SECRET_LENGTH_CHARS` /
+   `SECURITY_TOKEN_ID_GENERATION_ATTEMPTS` env vars only tune core's
+   `TokenManagerModule` defaults used by that channel; infra-plane's own
+   `Tokens_Service` (MongoDB-backed token entities) is unaffected.
 
 Also evaluated and rejected at module granularity: `MongoDBModule` and
 `EndPointModule` — both are static holders/constant classes (env fields +

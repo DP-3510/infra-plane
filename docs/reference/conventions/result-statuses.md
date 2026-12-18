@@ -27,9 +27,9 @@ propagate `ProcessingResult.error(...)` upward on failure — see
 | `CORE` | Core lifecycle milestone | **Not used in infra-plane** — `grep -rn "LogStatus.CORE" infra-plane/src` → 0 hits. Core lifecycle milestones (`<=== L0 CORE STARTED ===>`, bootstrap/shutdown boundaries) are emitted by core itself; infra-plane's own milestones use `MESSAGE` (`<=== L2 ADDITIONAL-INFRA-PLANE STARTED ===>`) | n/a |
 
 Occurrence counts of `LogStatus.<STATUS>` literals across
-`infra-plane/src/main/java` (grep, 2026-12-18, post feat-02b execution-engine
-migration): `ERROR` 152, `EXCEPTION` 123, `WARNING` 51, `SECURITY` 49,
-`INFO` 84, `MESSAGE` 4, `CORE` 0.
+`infra-plane/src/main/java` (grep, 2026-12-18, post feat-05 jcstress + fix-01
+Saved* synchronization): `ERROR` 155, `EXCEPTION` 129, `WARNING` 51,
+`SECURITY` 49, `INFO` 88, `MESSAGE` 4, `CORE` 0.
 
 ## WARNING split — as applied here
 

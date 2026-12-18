@@ -64,8 +64,8 @@ Keep a Changelog, and the project uses semantic versioning once published.
   Central Publishing metadata, a `release` profile producing sources and Javadoc
   artifacts, and a filtered `infra-plane-version.properties` so the pom and
   runtime versions cannot drift.
-- Documentation under `docs/2.0.0/` covering arguments, usage, integration,
-  components, and the REST API reference.
+- Documentation under `docs/2.0.0/` covering arguments, usage (REST contract,
+  migration, platform support), components, and the version-scoped guides.
 - Repository documentation and community files aligned with the DP-3510 core
   layout (README, CONTRIBUTING, SECURITY, RELEASING, STYLE_GUIDE, issue and PR
   templates, CI workflow).

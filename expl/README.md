@@ -164,7 +164,9 @@ token only in the private copy. Read
 example: `FILE_LOGGING_ENABLED=true` below `./logs`, mode `ALL_IN_ONE`, and
 the core-event, terminal-capture, and execution-task-log toggles spelled out
 (`FILE_LOGGING_CORE_EVENT_*`, `FILE_LOGGING_TERMINAL_*`,
-`FILE_LOGGING_TASK_*`). It keeps `MAIN_MODULE_CORE_AUTO_START=false`, so it is
+`FILE_LOGGING_TASK_*`), plus the Phase-1 `SECURITY_TOKEN_*` and
+`TERMINAL_PROGRESS_*` core knobs at their shipped defaults. It keeps
+`MAIN_MODULE_CORE_AUTO_START=false`, so it is
 a Phase-1-only scenario — the REST API then listens on Spring's default port
 and `/infra-plane/status` is unavailable; merge it with a MongoDB scenario
 file for a fully working deployment.

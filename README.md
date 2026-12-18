@@ -86,15 +86,19 @@ live under `docker/java-21/`.
 ## REST API
 
 The REST surface is unchanged for `1.5.x`-era clients except for the removed
-`fetch-all` endpoints. The full endpoint reference, including request/response
-shapes and wire compatibility notes, is in
+`fetch-all` endpoints. The canonical per-endpoint reference — method, path,
+headers, body, response payload, and required permission for all 37 endpoints —
+is the evergreen
+[`docs/api/interfaces/endpoints.md`](docs/api/interfaces/endpoints.md); the
+release-line contract summary for `2.0.0-beta-01-SNAPSHOT` (base path, port
+rules, auth headers, response envelope, endpoint groups) is in
 [`docs/2.0.0/usage/rest-api.md`](docs/2.0.0/usage/rest-api.md).
 
 ## Security notes
 
 - MongoDB credentials are environment- or Vault-provided secrets; never commit real
   values. See [SECURITY.md](SECURITY.md) for reporting and supported-version policy.
-- `Universal_Controller` carries a "TEMPORARILY NO SECURE LAYERS" marker; review its
+- `Universal_Controller` carries a "TEMPORALLY NO SECURE LAYERS" marker; review its
   authorization behavior before exposing it to untrusted networks.
 - File logging can write operational output to disk; choose a log directory with
   correct permissions and avoid enabling output types that would expose sensitive

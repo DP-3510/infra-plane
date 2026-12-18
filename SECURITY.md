@@ -63,7 +63,7 @@ remediation.
 - The interactive terminal can take ownership of process console streams and offers
   entity reload and purge commands that mutate stored data. Enable it only where that
   lifecycle is intended and protect the process environment accordingly.
-- `Universal_Controller` is marked "TEMPORARILY NO SECURE LAYERS"; review its
+- `Universal_Controller` is marked "TEMPORALLY NO SECURE LAYERS"; review its
   authorization behavior before exposing it to untrusted networks.
 - File logging can write operational output to disk. Choose a log directory with
   correct permissions and avoid enabling output types that would expose sensitive
