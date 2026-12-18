@@ -177,8 +177,9 @@ the file names, and the per-status output toggles.
 
 ### `environment/execution-module.env.example`
 
-[This file](environment/execution-module.env.example) documents the fifteen
-`EXECUTION_MODULE_*` knobs of core's execution engine — the engine behind the
+[This file](environment/execution-module.env.example) documents the sixteen
+`EXECUTION_MODULE_*` variables of core's execution engine — fifteen tuning
+knobs plus the `EXECUTION_MODULE_IS_CUSTOM` opt-out flag — the engine behind the
 `$ rl-*`/`$ pg-*` saved-entities terminal commands. Every knob is commented
 with its shipped default; the file is a reference template, not a required
 configuration. The execution module is Phase-1, so these variables apply with
