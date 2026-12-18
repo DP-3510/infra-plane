@@ -23,6 +23,7 @@ families) and the core `docs/2.0.0/arguments/` tree (core-owned families).
 | `debugging/` | `mongo-auth/` base plus maximum diagnostics: all `DEBUGGING_MODULE_*_OUT_PUT` console toggles on, `FILE_LOGGING_MODE=MIXED` with every `FILE_LOGGING_*_OUT_PUT` on (INFO included), per-task logs, terminal capture, tuned `TERMINAL_PROGRESS_*`, execution metrics at 15s, perf stats at 15s | Interactive troubleshooting and bug reproduction — NOT for production (INFO-level noise, terminal capture) |
 | `performance/` | `mongo-auth/` base plus throughput tuning: unconstrained `PERF_*` CPU/worker ceilings (0 = no cap), wider heap bands (75/90), adaptive policy engine on, faster monitor sampling, larger `INFRA_PLANE_*` caches/batch, raised `EXECUTION_MODULE_*` ceilings with bounded permit wait, file logging for the metrics sinks | High-throughput batch workloads on adequately sized hosts |
 | `execution/` | `mongo-auth/` base plus all 16 `EXECUTION_MODULE_*` knobs tuned for throughput/reliability (`RETRY_ONCE` failure policy (bounded single retry), 16-way concurrency, 4096 queue, bounded permit wait, metrics on) and file logging with per-task logs enabled — the observable surface for task runs | Deployments dominated by execution-engine workloads (schedules, saved-entities reload/purge) |
+| `dev-trust-all/` | `vault/` base plus the insecure trust-all HTTP client BUILT and its fallback ON (`BUILD_TRUST_EVERY_ONE_HTTP_CLIENT=true` + `TRUST_EVERY_ONE_HTTP_CLIENT_OVERRIDE=true` SEC-001 double opt-in + `TRUST_EVERY_ONE_HTTP_CLIENT_FALLBACK_ENABLED=true`) so TLS-verification failures on the Vault fetch retry through the trust-all client | Development stages only — self-signed/dev Vault endpoints; NEVER production (disables certificate validation) |
 
 No separate `observability/` preset is provided: its intended contents
 (file logging + perf stats + execution metrics + terminal progress) are
@@ -53,6 +54,8 @@ Compose-level variables (`APP_ROOT_PATH`, `APP_NET_PORT`, `UID`/`GID`, `JAR_NAME
 - **`mongo-auth/` and `full/`:** `secrets.env` — replace the three
   `REPLACE_ME_MONGO_AUTH_*` values with the real MongoDB auth database, user,
   and password.
+- **`dev-trust-all/`:** same edits as `vault/` plus be aware the trust-all
+  client disables TLS certificate validation on outbound calls — dev only.
 - **`vault/`:** `vault.env` — set `VAULT_HOST`/`VAULT_PORT` (and
   `VAULT_PROTOCOL` if not https); `secrets.env` — set
   `ADDITIONAL_VAULT_SECRET_PATH` (must contain the KV-v2 `/data/` segment) and
