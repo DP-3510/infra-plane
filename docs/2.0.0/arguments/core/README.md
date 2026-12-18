@@ -20,16 +20,21 @@ they are documented in the core repository.
 | `PERFORMANCE_MODULE_*` | performance stats logging | `core/docs/2.0.0/arguments/performance/` |
 | `PERF_*` | `PerformanceTuningModule` | `core/docs/2.0.0/arguments/perf-module/` |
 | `EXECUTION_MODULE_*` | `ExecutionModule` | `core/docs/2.0.0/arguments/execution/` |
-| `ROOT_PROTECTION_MODE`, `ROOT_PROTECTION_MAX_ACTIVE_TOKENS` | `RootProtectionModule` | `core/docs/2.0.0/arguments/root-protection/` |
-| `SECURITY_TOKEN_SECRET_LENGTH_CHARS`, `SECURITY_TOKEN_ID_GENERATION_ATTEMPTS` | `SecurityModule` | `core/docs/2.0.0/arguments/security/` |
-| `TERMINAL_PROGRESS_*` (8 vars) | `ProgressModule` | `core/docs/2.0.0/arguments/progress/` |
-| `SSL_ENABLED`, `SSL_CONTEXT_NAME`, `TLS_VERSION`, `mTLS_ENABLED`, `KEY_STORE_*`, `TRUST_STORE_*`, `KEY_STORE_ALIAS` | `NetworkModule` | `core/docs/2.0.0/arguments/network/` |
-| `VAULT_USE`, `VAULT_PROTOCOL`, `VAULT_HOST`, `VAULT_PORT` | `VaultModule` | `core/docs/2.0.0/arguments/vault/` |
-| `BUILD_*_HTTP_CLIENT`, `*_HTTP_CLIENT_*` (incl. `*_HTTP_CLIENT_FALLBACK_ENABLED`, `TRUST_EVERY_ONE_HTTP_CLIENT_OVERRIDE`), `HTTP_REQUESTS_TIME_OUT_MS`, `HTTP_RESPONSE_MAX_BODY_BYTES`, `HTTP_RESPONSE_AGGREGATE_MAX_BODY_BYTES`, `HTTP_REQUESTS_RETRY_DELAY_MS`, `HTTP_REQUESTS_RETRY_BACKOFF_BASE_MS`, `HTTP_REQUESTS_RETRY_BACKOFF_MAX_MS`, `HTTP_REQUESTS_RETRY_JITTER_MS`, `HTTP_REQUESTS_RETRYABLE_FAILURE_STAGES`, `HTTP_REQUESTS_RETRY_NON_IDEMPOTENT_METHODS`, `HTTP_BODY_READER_POOL_SIZE`, `HTTP_BODY_READER_QUEUE_CAPACITY`, `HTTP_BODY_READER_WAIT_ENABLED`, `HTTP_BODY_READER_WAIT_MILLIS` | `ClientsModule` | `core/docs/2.0.0/arguments/clients/` |
+| `ROOT_PROTECTION_MODE`, `ROOT_PROTECTION_MAX_ACTIVE_TOKENS`, `ROOT_PROTECTION_IS_CUSTOM` | `RootProtectionModule` | `core/docs/2.0.0/arguments/root-protection/` |
+| `SECURITY_TOKEN_SECRET_LENGTH_CHARS`, `SECURITY_TOKEN_ID_GENERATION_ATTEMPTS`, `SECURITY_MODULE_IS_CUSTOM` | `SecurityModule` | `core/docs/2.0.0/arguments/security/` |
+| `TERMINAL_PROGRESS_*` (9 vars) | `ProgressModule` | `core/docs/2.0.0/arguments/progress/` |
+| `SSL_ENABLED`, `SSL_CONTEXT_NAME`, `TLS_VERSION`, `mTLS_ENABLED`, `KEY_STORE_*`, `TRUST_STORE_*`, `KEY_STORE_ALIAS`, `NETWORK_MODULE_IS_CUSTOM` | `NetworkModule` | `core/docs/2.0.0/arguments/network/` |
+| `VAULT_USE`, `VAULT_PROTOCOL`, `VAULT_HOST`, `VAULT_PORT`, `VAULT_MODULE_IS_CUSTOM` | `VaultModule` | `core/docs/2.0.0/arguments/vault/` |
+| `BUILD_*_HTTP_CLIENT`, `*_HTTP_CLIENT_*` (incl. `*_HTTP_CLIENT_FALLBACK_ENABLED`, `TRUST_EVERY_ONE_HTTP_CLIENT_OVERRIDE`), `HTTP_REQUESTS_TIME_OUT_MS`, `HTTP_RESPONSE_MAX_BODY_BYTES`, `HTTP_RESPONSE_AGGREGATE_MAX_BODY_BYTES`, `HTTP_REQUESTS_RETRY_DELAY_MS`, `HTTP_REQUESTS_RETRY_BACKOFF_BASE_MS`, `HTTP_REQUESTS_RETRY_BACKOFF_MAX_MS`, `HTTP_REQUESTS_RETRY_JITTER_MS`, `HTTP_REQUESTS_RETRYABLE_FAILURE_STAGES`, `HTTP_REQUESTS_RETRY_NON_IDEMPOTENT_METHODS`, `HTTP_BODY_READER_POOL_SIZE`, `HTTP_BODY_READER_QUEUE_CAPACITY`, `HTTP_BODY_READER_WAIT_ENABLED`, `HTTP_BODY_READER_WAIT_MILLIS`, `CLIENTS_MODULE_IS_CUSTOM` | `ClientsModule` | `core/docs/2.0.0/arguments/clients/` |
 | `KEY_STORE_PWD`, `TRUST_STORE_PWD`, `NTW_VAULT_SECRET_PATH`, `NTW_VAULT_SECRET_TOKEN` | core secrets (`SecretManagerModule`) | `core/docs/2.0.0/arguments/secrets/` |
 
 Notes specific to infra-plane:
 
+- Each of the 12 core module builders also parses a `<PREFIX>_IS_CUSTOM` boolean
+  (e.g. `VAULT_MODULE_IS_CUSTOM`, `NETWORK_MODULE_IS_CUSTOM`). All default to
+  `true`; setting one to `false` makes that module ignore every custom env var of
+  its family and build with pure defaults — see
+  `core/docs/2.0.0/arguments/<module>/…_IS_CUSTOM.md`.
 - `MAIN_MODULE_APP_PORT` (`core/docs/2.0.0/arguments/main/MAIN_MODULE_APP_PORT.md`) is the
   port the infra-plane REST API binds to (default `8080`) **only when
   `MAIN_MODULE_CORE_AUTO_START=true`** builds the core network module. With the default

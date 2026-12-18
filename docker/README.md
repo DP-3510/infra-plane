@@ -36,7 +36,7 @@ Layout:
   uid/gid, `JAR_NAME`).
 - `infra-plane-env/*.env.example` — application environment variable groups.
   Every variable is verified against `infra-plane/src/main` loaders/builders
-  or core `builders/env/modules/*` at core `9a6d653`; full per-variable
+  or core `builders/env/modules/*` at core `9ed22a4`; full per-variable
   documentation lives in `docs/2.0.0/arguments/` (infra-plane-owned families)
   and the core `docs/2.0.0/arguments/` tree (core-owned families).
 
@@ -44,11 +44,11 @@ Env groups and their gating:
 
 | File | Variables | Notes |
 |------|-----------|-------|
-| `main.env` | `MAIN_MODULE_*`, `SERVER_PORT`, `SECURITY_TOKEN_*` (commented) | `MAIN_MODULE_CORE_AUTO_START` (default `false`) gates the Phase-2 core modules (Vault/Network/Clients); with `false` the REST API binds via embedded Tomcat `server.port` (8080); `SECURITY_TOKEN_*` are optional core SecurityModule knobs |
+| `main.env` | `MAIN_MODULE_*`, `SERVER_PORT`, `SECURITY_*` (commented) | `MAIN_MODULE_CORE_AUTO_START` (default `false`) gates the Phase-2 core modules (Vault/Network/Clients); with `false` the REST API binds via embedded Tomcat `server.port` (8080); `SECURITY_*` (`SECURITY_TOKEN_*` knobs + `SECURITY_MODULE_IS_CUSTOM` flag) are optional core SecurityModule settings |
 | `mongodb.env` | `MONGO_DB_USE`, `MONGO_DB_HOST`, `MONGO_DB_PORT`, `MONGO_DB_AUTH` | `MONGO_DB_USE` has no default; `true` makes the whole MongoDB group (this + `collections.env`) required |
 | `collections.env` | `INFRASTRUCTURE_DATA_BASE_NAME`, `*_COLLECTION_NAME` ×4 | required when `MONGO_DB_USE=true` |
 | `secrets.env` | `MONGO_DB_AUTH_*`, `ADDITIONAL_VAULT_SECRET_*` | `char[]` secrets, cleared post-boot; vault coordinates required when `VAULT_USE=true` + `MONGO_DB_AUTH=true` |
-| `vault.env` | `VAULT_USE`, `VAULT_PROTOCOL`, `VAULT_HOST`, `VAULT_PORT` | Phase-2 only — ignored unless `MAIN_MODULE_CORE_AUTO_START=true` |
+| `vault.env` | `VAULT_*`, `HTTP_REQUESTS_*`/`HTTP_RESPONSE_*`/`HTTP_BODY_READER_*`/`CLIENTS_MODULE_IS_CUSTOM` (client-policy vars commented) | Phase-2 only — ignored unless `MAIN_MODULE_CORE_AUTO_START=true`; the commented client-policy block tunes core's shared HTTP client used by the Vault fetch |
 | `infra-plane.env` | `INFRA_PLANE_SAVED_ENTITIES_*`, `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` | optional, all-or-nothing fallback to defaults |
 | `file-logging.env` | `FILE_LOGGING_*`, `TERMINAL_PROGRESS_*` (commented) | `FILE_LOGGING_BASE_DIRECTORY` should point inside the mounted logs volume; `TERMINAL_PROGRESS_*` tunes the core progress UI mirrored by terminal capture |
 | `execution.env` | `EXECUTION_MODULE_*` | core execution engine — always built; saved-entities workloads run through it |
