@@ -32,10 +32,11 @@ deployment configuration.
 5. `vault.example.invalid` is a reserved example host, not a real Vault
    server. `REPLACE_ME` and angle-bracket values are placeholders, not usable
    credentials or paths.
-6. The trust-all HTTP client is insecure and opt-in only
-   (`BUILD_TRUST_EVERY_ONE_HTTP_CLIENT=true`). Prefer the default secure JDK
-   client or a protected secret deployment mechanism; do not use the trust-all
-   fallback in production.
+6. The trust-all HTTP client is insecure and opt-in only. Core requires a
+   double opt-in: `BUILD_TRUST_EVERY_ONE_HTTP_CLIENT=true` plus
+   `TRUST_EVERY_ONE_HTTP_CLIENT_OVERRIDE=true` (SEC-001). Prefer the default
+   secure JDK client or a protected secret deployment mechanism; do not use
+   the trust-all fallback in production.
 7. The current artifact is a development snapshot. Until an approved release
    exists, build and install the stack locally instead of assuming that Maven
    Central can resolve it.
@@ -144,7 +145,11 @@ credential scenario: `VAULT_USE=true`, `MONGO_DB_AUTH=true`, and the
 `ADDITIONAL_VAULT_SECRET_PATH`/`ADDITIONAL_VAULT_SECRET_TOKEN` coordinates
 that make `AdditionalSecrets_Loader` fetch `MONGO_DB_AUTH_*` from Vault KV v2.
 `MAIN_MODULE_CORE_AUTO_START=true` is mandatory here — `VaultModule` and the
-HTTP clients are Phase-2 modules. `SSL_ENABLED=false` is intentional and
+HTTP clients are Phase-2 modules. The file also documents the outbound HTTP
+request-policy knobs the Vault fetch runs under (`HTTP_REQUESTS_*` retry
+family, `HTTP_RESPONSE_*_BODY_BYTES` caps, `HTTP_BODY_READER_*` pool
+backpressure), all commented at their shipped defaults.
+`SSL_ENABLED=false` is intentional and
 `NTW_VAULT_SECRET_*` is absent because those variables belong to the
 server-TLS secret path only.
 
@@ -170,7 +175,7 @@ the file names, and the per-status output toggles.
 
 ### `environment/execution-module.env.example`
 
-[This file](environment/execution-module.env.example) documents the thirteen
+[This file](environment/execution-module.env.example) documents the fifteen
 `EXECUTION_MODULE_*` knobs of core's execution engine — the engine behind the
 `$ rl-*`/`$ pg-*` saved-entities terminal commands. Every knob is commented
 with its shipped default; the file is a reference template, not a required

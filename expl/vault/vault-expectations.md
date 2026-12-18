@@ -51,8 +51,10 @@ infra-plane does not invent fallback credentials.
 2. the built default secure JDK HTTP client, when present;
 3. the trust-all HTTP client only when it was explicitly built.
 
-The trust-all fallback is insecure and opt-in only
-(`BUILD_TRUST_EVERY_ONE_HTTP_CLIENT=true`). It trusts any certificate and must
+The trust-all fallback is insecure and opt-in only. Core requires a double
+opt-in: `BUILD_TRUST_EVERY_ONE_HTTP_CLIENT=true` plus
+`TRUST_EVERY_ONE_HTTP_CLIENT_OVERRIDE=true` (SEC-001 — the insecure client is
+never built on the first flag alone). It trusts any certificate and must
 not be used in production; prefer adding the Vault server CA to the truststore
 or relying on the default JDK truststore for publicly trusted Vault endpoints.
 
