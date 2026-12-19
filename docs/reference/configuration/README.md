@@ -38,8 +38,10 @@ boots in this order:
 4. **L2 remote secrets** — `loadRemoteSecrets()` runs
    `AdditionalVaultSecrets_EnvLoader` (env coordinates for the Vault path) then
    `AdditionalSecrets_Loader` (fetches `MONGO_DB_AUTH_*` from Vault).
-5. Spring Boot starts, then `Main.clearSecrets()` removes the loaded secret
-   values from `LxSecretStoreInt` (`Main.java:85-94`).
+5. `SpringRuntimeModule.launchInitial` starts the Spring Boot context and
+   captures it in the `"spring-runtime"` holder; `SpringRuntimeModule.clearSecrets()`
+   then removes the loaded secret values from `LxSecretStoreInt`
+   (`modules/SpringRuntimeModule.java`).
 
 Core's own loading contract (builder phases, `LxEnvironmentInt` semantics,
 `$ env*`/`$ rb-modules` runtime editing) is documented in
@@ -134,10 +136,12 @@ non-fatal: `L2DataLoadController` logs the builder error and continues boot on
 - `VAULT_USE`, `VAULT_PROTOCOL`, `VAULT_HOST`, `VAULT_PORT` are **core-owned**
   (Phase 2, see pointer table) — infra-plane reads `VaultModule.VAULT_USE` but
   does not parse them.
-- Post-boot cleanup: `Main.clearSecrets()` (`Main.java:85-94`) removes
+- Post-launch cleanup: `SpringRuntimeModule.clearSecrets()`
+  (`modules/SpringRuntimeModule.java`) removes
   `MONGO_DB_AUTH_DATA_BASE`, `MONGO_DB_AUTH_USER`, `MONGO_DB_AUTH_PWD`,
   `KEY_STORE_PWD`, and `TRUST_STORE_PWD` from the secret store after Spring Boot
-  starts. The `ADDITIONAL_VAULT_*` coordinates are already gone —
+  starts — and again after every `$ spring-start` relaunch, which reseeds the
+  secrets first. The `ADDITIONAL_VAULT_*` coordinates are already gone —
   `AdditionalSecrets_Loader` removes them itself.
 
 ## Core-owned variable families (pointer table)

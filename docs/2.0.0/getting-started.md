@@ -14,8 +14,9 @@ provides:
   environment family;
 - secrets loading from the environment or, when Vault is enabled, from a remote Vault
   server (`ADDITIONAL_VAULT_*` family);
-- an interactive terminal with core commands plus `$ ls-*`, `$ rl-*`, and `$ pg-*`
-  saved-entity commands;
+- an interactive terminal with core commands plus `$ ls-*`, `$ rl-*`, `$ pg-*`
+  saved-entity commands and `$ spring-start`/`$ spring-stop` for runtime
+  control of the embedded web layer;
 - optional in-memory `Saved*` entity caches tuned by the `INFRA_PLANE_*` performance
   variables.
 
@@ -98,9 +99,10 @@ The `INFRA_PLANE_*` performance variables are optional and all-or-nothing; see
 java -jar infra-plane/target/infra-plane-2.0.0-beta-01-SNAPSHOT.jar
 ```
 
-Startup order: core bootstrap → terminal init → L2 data load (`MongoDBModule`
-config, environment secrets, remote Vault secrets) → command registration →
-Spring Boot → post-boot secret wipe → interactive terminal. A successful boot
+Startup order: core bootstrap → non-daemon terminal init → L2 data load
+(`MongoDBModule` config, environment secrets, remote Vault secrets) → command
+registration → Spring Boot context captured in the `spring-runtime` holder
+module → post-boot secret wipe → interactive terminal. A successful boot
 logs `<=== L2 ADDITIONAL-INFRA-PLANE STARTED ===>` and
 `<=== L2 ADDITIONAL-INFRA-PLANE LAYER LOGS ENDS HERE ===>` milestones.
 
@@ -127,8 +129,10 @@ $ help
 
 `$ help` lists the registered commands: the core command surface plus infra-plane's
 `$ ls-services`, `$ ls-configs`, `$ ls-reports`, `$ ls-tokens`, `$ ls-entities`,
-`$ rl-*` (reload saved entities from MongoDB into the RAM caches), and `$ pg-*`
-(purge saved entities).
+`$ rl-*` (reload saved entities from MongoDB into the RAM caches), `$ pg-*`
+(purge saved entities), and the "Spring lifecycle" group `$ spring-stop` /
+`$ spring-start` (gracefully stop and relaunch the embedded web layer at
+runtime).
 
 The REST contract for this line — base path, auth headers, response envelope,
 and the endpoint groups — is in [usage/rest-api.md](usage/rest-api.md); the
@@ -160,7 +164,8 @@ export ADDITIONAL_VAULT_SECRET_TOKEN=REPLACE_ME
 In Vault mode the secret document must contain the keys `MONGO_DB_AUTH_DATA_BASE`,
 `MONGO_DB_AUTH_USER`, and `MONGO_DB_AUTH_PWD`. After Spring Boot starts, infra-plane
 clears `MONGO_DB_AUTH_*`, `KEY_STORE_PWD`, and `TRUST_STORE_PWD` from the in-memory secret
-store (`Main.clearSecrets`).
+store (`SpringRuntimeModule.clearSecrets`, invoked by `Main` after launch and
+again by `$ spring-start` after every relaunch).
 
 Environment templates live under `expl/environment/`; copy a `.example` file, fill real
 values locally, and never commit secrets.

@@ -47,7 +47,9 @@ docker compose up -d
 
 The REST API is published on `${APP_NET_PORT}:${CONTAINER_PORT}` (8080:8080
 by default). The container keeps an interactive TTY for the `$` command
-loop; the API works without one.
+loop; the API works without one. `$ spring-stop` / `$ spring-start` bounce
+the embedded web layer at runtime (graceful close, then relaunch with
+secret reseed) without recreating the container.
 
 ## Profile-specific notes
 

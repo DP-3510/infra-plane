@@ -23,7 +23,7 @@ Required when `MONGO_DB_USE=true` and `MONGO_DB_AUTH=true`. The source depends o
   `AdditionalSecrets_Loader` (the loader skips the environment path entirely when Vault is
   enabled, and does not overwrite secrets that already exist).
 
-Removed from the secret store after a successful boot (`Main.clearSecrets`).
+Removed from the secret store after a successful boot (`SpringRuntimeModule.clearSecrets`).
 
 ## Default
 
@@ -48,7 +48,7 @@ export MONGO_DB_AUTH_DATA_BASE=admin
 | `MongoDBSecrets_EnvLoader` | `tryToLoad()` — env source, via `LxEnvironmentInt.parseCharArray` |
 | `AdditionalSecrets_Loader` | `putSecrets()` — Vault source, key `"MONGO_DB_AUTH_DATA_BASE"` in the `/data/data` response node |
 | `MongoDBSetter` | `buildMongoCredential()` — via `LxSecretStoreInt.use(...)` |
-| `Main` | `clearSecrets()` — removed after Spring Boot start |
+| `SpringRuntimeModule` | `clearSecrets()` — removed after Spring Boot start and after every `$ spring-start` relaunch |
 
 ## Stored in
 

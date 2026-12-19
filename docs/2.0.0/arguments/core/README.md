@@ -49,7 +49,8 @@ Notes specific to infra-plane:
   source to the Vault source — see [../secrets/MONGO_DB_AUTH_DATA_BASE.md](../secrets/MONGO_DB_AUTH_DATA_BASE.md)
   and the `ADDITIONAL_VAULT_SECRET_*` pages in the same group.
 - Core secret values (`KEY_STORE_PWD`, `TRUST_STORE_PWD`, `NTW_VAULT_SECRET_*`) are cleared
-  post-boot together with the infra-plane `MONGO_DB_AUTH_*` secrets by `Main.clearSecrets`.
+  post-boot together with the infra-plane `MONGO_DB_AUTH_*` secrets by
+  `SpringRuntimeModule.clearSecrets`.
 - `EXECUTION_MODULE_*` also covers the opt-in `EXECUTION_MODULE_PERMIT_WAIT_ENABLED` /
   `EXECUTION_MODULE_PERMIT_WAIT_MILLIS` bounded permit-acquisition wait (disabled by
   default) and the `EXECUTION_MODULE_METRICS_*` knobs; `FILE_LOGGING_*` and `PERF_*`
