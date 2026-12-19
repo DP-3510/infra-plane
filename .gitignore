@@ -40,6 +40,12 @@ target/
 *.env.*
 !*.env.example
 
+# Deploy presets ship filled .env files on purpose (REPLACE_ME placeholders
+# only — never real secrets); they must be committed, not ignored.
+!docker/env-presets/**
+!docker/production-*/**
+!docker/development/**
+
 # Local pipeline planning artifacts
 plan/
 

@@ -1,0 +1,15 @@
+# infra-plane.env — infra-plane performance/cache tuning
+
+Consumed by `InfraPlanePerformanceModuleBuilder`; registered in the core
+`BuilderRegistry` under the `infra-plane-performance` key.
+
+| Variable | Value | Why |
+|---|---|---|
+| `INFRA_PLANE_SAVED_ENTITIES_IDLE_TTL_MS` | `900000` | Idle TTL for the `Saved*` entity caches — 15 min vs the 600000 ms (10 min) builder default; slightly longer so dev sessions with pauses do not constantly re-fetch entities. |
+| `INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE` | `5000` | Max entries per `Saved*` cache (`-1` = unlimited); below the 10000 builder default to keep memory predictable on the dev container's 2 g heap. |
+| `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` | `500` | Chunk size for the universal repository's chunked many-operations (must be >= 1); below the 1000 builder default so individual MongoDB round-trips stay short while iterating. |
+
+**All-or-nothing:** the three variables form one group — if any value fails
+to parse or is out of range, ALL knobs fall back to builder defaults (the
+failure is non-fatal; the service still boots). Keep the set complete and
+valid.
