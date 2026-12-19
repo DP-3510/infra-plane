@@ -54,7 +54,9 @@ infra-plane does not invent fallback credentials.
 The trust-all fallback is insecure and opt-in only. Core requires a double
 opt-in: `BUILD_TRUST_EVERY_ONE_HTTP_CLIENT=true` plus
 `TRUST_EVERY_ONE_HTTP_CLIENT_OVERRIDE=true` (SEC-001 — the insecure client is
-never built on the first flag alone). It trusts any certificate and must
+never built on the first flag alone). Since core `1f940de` the OkHttp-backed
+client bypasses BOTH certificate-chain validation AND HTTPS hostname/SAN
+verification — it accepts any certificate presented by any hostname. It must
 not be used in production; prefer adding the Vault server CA to the truststore
 or relying on the default JDK truststore for publicly trusted Vault endpoints.
 

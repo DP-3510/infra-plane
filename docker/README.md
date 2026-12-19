@@ -40,7 +40,7 @@ Layout:
   uid/gid, `JAR_NAME`).
 - `infra-plane-env/*.env.example` — application environment variable groups.
   Every variable is verified against `infra-plane/src/main` loaders/builders
-  or core `builders/env/modules/*` at core `db1d491`; full per-variable
+  or core `builders/env/modules/*` at core `1f940de`; full per-variable
   documentation lives in `docs/2.0.0/arguments/` (infra-plane-owned families)
   and the core `docs/2.0.0/arguments/` tree (core-owned families). Each
   template also has a `*.filled.env.example` sibling that sets every
@@ -52,13 +52,15 @@ Env groups and their gating:
 
 | File | Variables | Notes |
 |------|-----------|-------|
-| `main.env` | `MAIN_MODULE_*`, `SERVER_PORT`, `SECURITY_*` (commented) | `MAIN_MODULE_CORE_AUTO_START` (default `false`) gates the Phase-2 core modules (Vault/Network/Clients); with `false` the REST API binds via embedded Tomcat `server.port` (8080); `SECURITY_*` (`SECURITY_TOKEN_*` knobs + `SECURITY_MODULE_IS_CUSTOM` flag) are optional core SecurityModule settings |
+| `main.env` | `MAIN_MODULE_*`, `SERVER_PORT`, `SECURITY_*`, `ROOT_PROTECTION_*` (commented) | `MAIN_MODULE_CORE_AUTO_START` (default `false`) gates the Phase-2 core modules (Vault/Network/Clients); with `false` the REST API binds via embedded Tomcat `server.port` (8080); `SECURITY_*` (`SECURITY_TOKEN_*` knobs + `SECURITY_MODULE_IS_CUSTOM` flag) and `ROOT_PROTECTION_*` are optional core knobs for always-built basic modules |
 | `mongodb.env` | `MONGO_DB_USE`, `MONGO_DB_HOST`, `MONGO_DB_PORT`, `MONGO_DB_AUTH` | `MONGO_DB_USE` has no default; `true` makes the whole MongoDB group (this + `collections.env`) required |
 | `collections.env` | `INFRASTRUCTURE_DATA_BASE_NAME`, `*_COLLECTION_NAME` ×4 | required when `MONGO_DB_USE=true` |
-| `secrets.env` | `MONGO_DB_AUTH_*`, `ADDITIONAL_VAULT_SECRET_*` | `char[]` secrets, cleared post-boot; vault coordinates required when `VAULT_USE=true` + `MONGO_DB_AUTH=true` |
-| `vault.env` | `VAULT_*`, `HTTP_REQUESTS_*`/`HTTP_RESPONSE_*`/`HTTP_BODY_READER_*`/`CLIENTS_MODULE_IS_CUSTOM` (client-policy vars commented) | Phase-2 only — ignored unless `MAIN_MODULE_CORE_AUTO_START=true`; the commented client-policy block tunes core's shared HTTP client used by the Vault fetch |
+| `secrets.env` | `MONGO_DB_AUTH_*`, `ADDITIONAL_VAULT_SECRET_*`, core `KEY_STORE_PWD`/`TRUST_STORE_PWD`/`NTW_VAULT_SECRET_*` (commented) | `char[]` secrets, cleared post-boot; vault coordinates required when `VAULT_USE=true` + `MONGO_DB_AUTH=true`; the commented core secrets are consumed only when `SSL_ENABLED=true` (see `network.env`) |
+| `vault.env` | `VAULT_*`, commented client-policy subset | Phase-2 only — ignored unless `MAIN_MODULE_CORE_AUTO_START=true`; the commented block documents the client knobs most relevant to the Vault fetch — the full client family lives in `clients.env` |
+| `network.env` | `NETWORK_MODULE_*`, `SSL_*`, `mTLS_*`, `KEY_STORE_*`, `TRUST_STORE_*` | Phase-2 only — ignored unless `MAIN_MODULE_CORE_AUTO_START=true`; server-side TLS/mTLS stay off by default and need real PKCS12 stores plus the `secrets.env` passwords when enabled; the listen port stays `MAIN_MODULE_APP_PORT` in `main.env` |
+| `clients.env` | `CLIENTS_MODULE_*`, `*_HTTP_CLIENT_*`, `HTTP_REQUESTS_*`/`HTTP_RESPONSE_*`/`HTTP_BODY_READER_*` | Phase-2 only — the shared outbound HTTP client pool (Vault fetch, remote config/report); the SEC-001 trust-all client stays doubly disabled (`BUILD_*` + `OVERRIDE` both required) and would bypass certificate-chain AND hostname/SAN verification if ever enabled |
 | `infra-plane.env` | `INFRA_PLANE_SAVED_ENTITIES_*`, `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` | optional, all-or-nothing fallback to defaults |
-| `file-logging.env` | `FILE_LOGGING_*`, `TERMINAL_PROGRESS_*` (commented) | `FILE_LOGGING_BASE_DIRECTORY` should point inside the mounted logs volume; `TERMINAL_PROGRESS_*` tunes the core progress UI mirrored by terminal capture |
+| `file-logging.env` | `FILE_LOGGING_*`, `DEBUGGING_MODULE_*`, `TERMINAL_PROGRESS_*` (latter two commented) | `FILE_LOGGING_BASE_DIRECTORY` should point inside the mounted logs volume; `DEBUGGING_MODULE_*` console toggles and `TERMINAL_PROGRESS_*` are optional core knobs for always-built basic modules |
 | `execution.env` | `EXECUTION_MODULE_*` | core execution engine — always built; saved-entities workloads run through it |
 | `perf.env` | `PERF_*`, `PERFORMANCE_MODULE_*` | performance tuning + stats logging — always built |
 
@@ -67,11 +69,15 @@ documented variable set to a concrete custom value) listed next to its
 template in `infra-plane-env/`; treat the filled files as reviewed reference
 examples only — secrets must never carry real values.
 
-Core-owned families not listed above (`DEBUGGING_MODULE_*`, `ROOT_PROTECTION_*`,
-network `SSL_*`/`KEY_STORE_*`/`TRUST_STORE_*`, clients `*_HTTP_CLIENT_*` /
-`HTTP_REQUESTS_*`) are documented in the core repository's
-`docker/java-21/core-env/` examples and `docs/2.0.0/arguments/` tree; add them
-to a local `env_file` override when needed.
+The env groups above cover the full core-owned env surface
+(`MAIN_MODULE_*`, `SECURITY_*`, `ROOT_PROTECTION_*`, `DEBUGGING_MODULE_*`,
+`FILE_LOGGING_*`, `TERMINAL_PROGRESS_*`, `NETWORK_MODULE_*`/`SSL_*`/`mTLS_*`/
+`KEY_STORE_*`/`TRUST_STORE_*`, the `*_HTTP_CLIENT_*`/`HTTP_REQUESTS_*`/
+`HTTP_RESPONSE_*`/`HTTP_BODY_READER_*` client family, `VAULT_*`,
+`EXECUTION_MODULE_*`, `PERF_*`/`PERFORMANCE_MODULE_*`, and the core secret
+keys). Per-variable semantics — types, defaults, and validation gates — are
+documented in the core repository's `docs/2.0.0/arguments/` tree; consult it
+before changing a value.
 
 Related examples: `expl/environment/` holds scenario-level env examples
 (minimal Mongo, auth, vault, file logging, performance); `expl/` documents the
@@ -81,9 +87,13 @@ operator-facing usage of the same variables.
 
 `docker/env-presets/` holds ready-to-use scenario presets for fast deployment:
 each subdirectory (`minimal`, `mongo-auth`, `vault`, `full`, `secured`,
-`debugging`, `performance`, `execution`, `dev-trust-all`) contains the nine
-`.env` files matching the `java-21` compose `env_file` entries, pre-filled for
-that need. Deploy by copying the files over `java-21/infra-plane-env/`:
+`debugging`, `performance`, `execution`, `dev-trust-all`) contains nine
+`.env` files in the `java-21` `infra-plane-env/` naming layout — the preset
+surface intentionally stays at nine files: presets that need the client
+policy fold it into `vault.env` and presets that need root protection fold
+it into `main.env`, while `network.env`/`clients.env` have no preset
+counterpart — pre-filled for that need. Deploy by copying the files over
+`java-21/infra-plane-env/`:
 
 ```bash
 cd docker/java-21
@@ -93,7 +103,8 @@ docker compose up -d
 
 See `env-presets/README.md` for the scenario table, per-preset edit checklist,
 and secrets warnings. `dev-trust-all` builds core's insecure trust-all HTTP
-client — development only, never production.
+client — development only, never production: it bypasses both
+certificate-chain and HTTPS hostname/SAN verification on outbound calls.
 
 ## `production-*/`, `development/` — full deployment presets
 
