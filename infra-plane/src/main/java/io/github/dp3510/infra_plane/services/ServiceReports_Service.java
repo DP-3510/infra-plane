@@ -21,10 +21,7 @@ import io.github.dp3510.infra_plane.tools.QuickEntitiesAccess;
 public class ServiceReports_Service {
     // VARIABLES
     private final ServiceReports_RepositoryImpl serviceReportsRepository;
-    
-    public final String dataBaseName = MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME;
-    public final String collectionName = MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME;
-    
+
     // CONSTRUCTORS
     public ServiceReports_Service(
         ServiceReports_RepositoryImpl serviceReportsRepository
@@ -39,7 +36,7 @@ public class ServiceReports_Service {
         String id
     ) {
         try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME, Permissions_Model.READ))
                 return serviceReportsRepository.checkExistanceById(id);
             
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
@@ -55,7 +52,7 @@ public class ServiceReports_Service {
         String id
     ) {
         try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME, Permissions_Model.READ))
                 return serviceReportsRepository.fetchById(id);
             
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
@@ -73,7 +70,7 @@ public class ServiceReports_Service {
         ServiceReport_Model serviceReportToPlace
     ) {
         try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME, Permissions_Model.WRITE))
                 return serviceReportsRepository.place(serviceReportToPlace);
             
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
@@ -88,7 +85,7 @@ public class ServiceReports_Service {
         ServiceReport_Model serviceReportToReplace
     ) {
         try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME, Permissions_Model.WRITE))
                 return serviceReportsRepository.replaceById(serviceReportToReplace);
             
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
@@ -105,7 +102,7 @@ public class ServiceReports_Service {
         String id
     ) {
         try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.DELETE))
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME, Permissions_Model.DELETE))
                 return serviceReportsRepository.removeById(id);
             
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");

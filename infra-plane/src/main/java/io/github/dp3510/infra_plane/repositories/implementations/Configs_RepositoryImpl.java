@@ -20,14 +20,14 @@ import io.github.dp3510.infra_plane.tools.saved_entities.SavedConfigs;
 @Repository
 public class Configs_RepositoryImpl implements Configs_RepositoryInt {
     // VARIABLES
-    private final MongoCollection<Document> COLLECTION;
+    private final MongoDBSetter.MongoCollectionFactory FACTORY;
 
     // CONSTRUCTORS
     @SuppressWarnings("this-escape")
     public Configs_RepositoryImpl(
         MongoDBSetter.MongoCollectionFactory factory
     ) {
-        this.COLLECTION = factory.getCollection(MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.CONFIGS_COLLECTION_NAME).getData();
+        this.FACTORY = factory;
         if (!ModuleManager.addModule(Configs_RepositoryInt.class, this))
             ProcessingResult.error(LogStatus.ERROR, "Failed to register CONFIGS_REPOSITORY typed module.");
     }
@@ -38,10 +38,14 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
         String id
     ) {
         try {
+            ProcessingResult<MongoCollection<Document>> collectionResult = collection();
+            if (!collectionResult.getSuccess())
+                return ProcessingResult.error(collectionResult.getLog());
+
             if (id == null || id.isEmpty())
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.");
 
-            if (COLLECTION.find(eq("_id", id)).first() == null)
+            if (collectionResult.getData().find(eq("_id", id)).first() == null)
                 return ProcessingResult.success(LogStatus.INFO, "Config existance checked by id successfully.", false);
             else
                 return ProcessingResult.success(LogStatus.INFO, "Config existance checked by id successfully.", true);
@@ -56,10 +60,14 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
         String id
     ) {
         try {
+            ProcessingResult<MongoCollection<Document>> collectionResult = collection();
+            if (!collectionResult.getSuccess())
+                return ProcessingResult.error(collectionResult.getLog());
+
             if (id == null || id.isEmpty())
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.");
 
-            Document configDocument = COLLECTION.find(eq("_id", id)).first();
+            Document configDocument = collectionResult.getData().find(eq("_id", id)).first();
             if (configDocument == null)
                 return ProcessingResult.error(LogStatus.WARNING, "Config by id [" + id + "] doesn`t exist.");
 
@@ -84,13 +92,17 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
         Config_Model configToPlace
     ) {
         try {
+            ProcessingResult<MongoCollection<Document>> collectionResult = collection();
+            if (!collectionResult.getSuccess())
+                return ProcessingResult.error(collectionResult.getLog());
+
             if (configToPlace == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [configToPlace] is null.");
             else {
                 ProcessingResult<Boolean> validationResult = configToPlace.validate();
                 if (!validationResult.getSuccess()) return ProcessingResult.error(validationResult.getLog());
             }
 
-            if (COLLECTION.find(eq("_id", configToPlace.getId())).first() != null)
+            if (collectionResult.getData().find(eq("_id", configToPlace.getId())).first() != null)
                 return ProcessingResult.error(LogStatus.WARNING, "Config with id [" + configToPlace.getId() + "] alredy exist.");
 
             Document configDocument = new Document();
@@ -101,7 +113,7 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
             configDocument.append("owners", configToPlace.getOwners());
             configDocument.append("content", configToPlace.getContent());
 
-            COLLECTION.insertOne(configDocument);
+            collectionResult.getData().insertOne(configDocument);
             SavedConfigs.update(configToPlace.getId(), configToPlace);
 
             return ProcessingResult.success(LogStatus.INFO, "New config placed successfully.");
@@ -116,13 +128,17 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
         Config_Model configToReplace
     ) {
         try {
+            ProcessingResult<MongoCollection<Document>> collectionResult = collection();
+            if (!collectionResult.getSuccess())
+                return ProcessingResult.error(collectionResult.getLog());
+
             if (configToReplace == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [configToReplace] is null.");
             else {
                 ProcessingResult<Boolean> validationResult = configToReplace.validate();
                 if (!validationResult.getSuccess()) return ProcessingResult.error(validationResult.getLog());
             }
 
-            if (COLLECTION.find(eq("_id", configToReplace.getId())).first() == null)
+            if (collectionResult.getData().find(eq("_id", configToReplace.getId())).first() == null)
                 return ProcessingResult.error(LogStatus.WARNING, "Config with id [" + configToReplace.getId() + "] doesn`t exist.");
 
             Document configDocument = new Document();
@@ -133,7 +149,7 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
             configDocument.append("owners", configToReplace.getOwners());
             configDocument.append("content", configToReplace.getContent());
 
-            COLLECTION.replaceOne(eq("_id", configToReplace.getId()), configDocument);
+            collectionResult.getData().replaceOne(eq("_id", configToReplace.getId()), configDocument);
             SavedConfigs.update(configToReplace.getId(), configToReplace);
 
             return ProcessingResult.success(LogStatus.INFO, "Config replaced by id successfully.");
@@ -149,19 +165,37 @@ public class Configs_RepositoryImpl implements Configs_RepositoryInt {
         String id
     ) {
         try {
+            ProcessingResult<MongoCollection<Document>> collectionResult = collection();
+            if (!collectionResult.getSuccess())
+                return ProcessingResult.error(collectionResult.getLog());
+
             if (id == null || id.isEmpty())
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.");
 
-            if (COLLECTION.find(eq("_id", id)).first() == null)
+            if (collectionResult.getData().find(eq("_id", id)).first() == null)
                 return ProcessingResult.error(LogStatus.WARNING, "Config by id [" + id + "] doesn`t exist.");
 
-            COLLECTION.deleteOne(eq("_id", id));
+            collectionResult.getData().deleteOne(eq("_id", id));
             SavedConfigs.delete(id);
 
             return ProcessingResult.success(LogStatus.INFO, "Config removed by id successfully.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while removing config by id [" + id + "]", e);
+        }
+    }
+
+    // OTHER
+    private ProcessingResult<MongoCollection<Document>> collection(
+    ) {
+        try {
+            if (MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME == null || MongoDBModule.CONFIGS_COLLECTION_NAME == null)
+                return ProcessingResult.error(LogStatus.ERROR, "MongoDB configurations are not loaded.");
+
+            return FACTORY.getCollection(MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.CONFIGS_COLLECTION_NAME);
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while resolving config collection", e);
         }
     }
 }

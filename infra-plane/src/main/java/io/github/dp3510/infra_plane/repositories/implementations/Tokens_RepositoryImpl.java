@@ -26,14 +26,14 @@ import io.github.dp3510.infra_plane.tools.saved_entities.SavedTokens;
 @Repository
 public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
     // VARIABLES
-    private static MongoCollection<Document> COLLECTION;
+    private final MongoDBSetter.MongoCollectionFactory FACTORY;
 
     // CONSTRUCTORS
     @SuppressWarnings("this-escape")
     public Tokens_RepositoryImpl(
         MongoDBSetter.MongoCollectionFactory factory
     ) {
-        COLLECTION = factory.getCollection(MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.TOKENS_COLLECTION_NAME).getData();
+        this.FACTORY = factory;
         if (!ModuleManager.addModule(Tokens_RepositoryInt.class, this))
             ProcessingResult.error(LogStatus.ERROR, "Failed to register TOKENS_REPOSITORY typed module.");
     }
@@ -44,10 +44,14 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
         String id
     ) {
         try {
+            ProcessingResult<MongoCollection<Document>> collectionResult = collection();
+            if (!collectionResult.getSuccess())
+                return ProcessingResult.error(collectionResult.getLog());
+
             if (id == null || id.isEmpty())
                 return ProcessingResult.error(LogStatus.ERROR, "Varaible [id] is null or empty.");
 
-            if (COLLECTION.find(eq("_id", id)).first() == null)
+            if (collectionResult.getData().find(eq("_id", id)).first() == null)
                 return ProcessingResult.success(LogStatus.INFO, "Token existance checked by id successfully.", false);
             else
                 return ProcessingResult.success(LogStatus.INFO, "Token existance checked by id successfully.", true);
@@ -62,10 +66,14 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
         String id
     ) {
         try {
+            ProcessingResult<MongoCollection<Document>> collectionResult = collection();
+            if (!collectionResult.getSuccess())
+                return ProcessingResult.error(collectionResult.getLog());
+
             if (id == null)
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null.");
 
-            Document tokenDocument = COLLECTION.find(eq("_id", id)).first();
+            Document tokenDocument = collectionResult.getData().find(eq("_id", id)).first();
             if(tokenDocument == null)
                 return ProcessingResult.error(LogStatus.WARNING, "Token with id [" + id + "] doesn`t exist.");
 
@@ -104,6 +112,10 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
         Token_Model tokenToPlace
     ) {
         try {
+            ProcessingResult<MongoCollection<Document>> collectionResult = collection();
+            if (!collectionResult.getSuccess())
+                return ProcessingResult.error(collectionResult.getLog());
+
             if (tokenToPlace == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [tokenToPlace] is null.");
             else {
                 ProcessingResult<Boolean> validationResult = tokenToPlace.validate();
@@ -131,7 +143,7 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
             }
             tokenDocument.append("allowedServices", allowedServicesDocument);
 
-            COLLECTION.insertOne(tokenDocument);
+            collectionResult.getData().insertOne(tokenDocument);
             SavedTokens.update(tokenToPlace.getId(), tokenToPlace);
 
             return ProcessingResult.success(LogStatus.INFO, "New token placed successfully");
@@ -146,6 +158,10 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
         Token_Model tokenToReplace
     ) {
         try {
+            ProcessingResult<MongoCollection<Document>> collectionResult = collection();
+            if (!collectionResult.getSuccess())
+                return ProcessingResult.error(collectionResult.getLog());
+
             if (tokenToReplace == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [tokenToReplace] is null.");
             else {
                 ProcessingResult<Boolean> validationResult = tokenToReplace.validate();
@@ -173,7 +189,7 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
             }
             tokenDocument.append("allowedServices", allowedServicesDocument);
 
-            COLLECTION.replaceOne(eq("_id", tokenToReplace.getId()), tokenDocument);
+            collectionResult.getData().replaceOne(eq("_id", tokenToReplace.getId()), tokenDocument);
             SavedTokens.update(tokenToReplace.getId(), tokenToReplace);
 
             return ProcessingResult.error(LogStatus.INFO, "Token replaced by id successfully.");
@@ -189,16 +205,34 @@ public class Tokens_RepositoryImpl implements Tokens_RepositoryInt {
         String id
     ) {
         try {
+            ProcessingResult<MongoCollection<Document>> collectionResult = collection();
+            if (!collectionResult.getSuccess())
+                return ProcessingResult.error(collectionResult.getLog());
+
             if (id == null || id.isEmpty())
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.");
 
-            COLLECTION.deleteOne(eq("_id", id));
+            collectionResult.getData().deleteOne(eq("_id", id));
             SavedTokens.delete(id);
 
             return ProcessingResult.success(LogStatus.INFO, "Token removed by id.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while removing token by id", e);
+        }
+    }
+
+    // OTHER
+    private ProcessingResult<MongoCollection<Document>> collection(
+    ) {
+        try {
+            if (MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME == null || MongoDBModule.TOKENS_COLLECTION_NAME == null)
+                return ProcessingResult.error(LogStatus.ERROR, "MongoDB configurations are not loaded.");
+
+            return FACTORY.getCollection(MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.TOKENS_COLLECTION_NAME);
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while resolving token collection", e);
         }
     }
 }
