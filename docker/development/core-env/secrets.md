@@ -7,4 +7,5 @@ commit real values.**
 | Variable | Value | Why |
 |---|---|---|
 | `NTW_VAULT_SECRET_PATH` / `NTW_VAULT_SECRET_TOKEN` | commented | Network-layer Vault document — only parsed in Vault mode. Uncomment together with `VAULT_USE=true` in `vault.env`. |
+| `INFR_VAULT_SECRET_PATH` / `INFR_VAULT_SECRET_TOKEN` | commented | Infrastructure-layer Vault document — same enablement path as the NTW pair (kept for parity with the ecosystem preset convention). |
 | `KEY_STORE_PWD` / `TRUST_STORE_PWD` | `REPLACE_ME` | Environment store passwords — loaded only when Vault is disabled (`VAULT_USE=false`) **and** `SSL_ENABLED=true`; while SSL is off they are not read, so the placeholders are inert. Replace them when enabling server-side TLS. |

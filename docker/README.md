@@ -102,8 +102,8 @@ sibling `.md` explaining why each value was chosen.
 
 | Preset | Profile | When to use |
 |--------|---------|-------------|
-| `production-balanced/` | `-Xmx4g`, full Phase-2 bootstrap, per-type file logging, moderate caches/execution ceilings | Default production host |
-| `production-memory-bound/` | `-Xmx2g`, tighter heap bands (65/80), reduced caches, smaller body-reader pool — execution ceilings unchanged | RAM-constrained hosts |
+| `production-balanced/` | `-Xmx4g`, full Phase-2 bootstrap, `ALL_IN_ONE` file logging, ecosystem-aligned core-env values | Default production host |
+| `production-memory-bound/` | `-Xmx2g`, tighter heap bands (60/80), reduced caches, lower `EXECUTION_MODULE_*` ceilings — aligned with the ecosystem memory-bound preset | RAM-constrained hosts |
 | `development/` | `-Xmx2g`, verbose debug outputs, `ALL_IN_ONE` file logging, terminal capture | Local/dev iteration |
 
 ```bash

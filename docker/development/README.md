@@ -21,7 +21,7 @@ why each value was chosen. `docker-compose.yml` has `docker-compose.md`.
 ```bash
 # 1. Create the host directories (literal paths — `source .env` fails
 #    because .env defines the read-only shell variable UID)
-sudo mkdir -p /opt/infra-plane-dev/{data,logs}
+sudo mkdir -p /opt/infra-plane-dev/{data,logs,tls}
 sudo chown -R 1000:1000 /opt/infra-plane-dev
 
 # 2. Start a MongoDB the container can reach, e.g. on the host:
@@ -59,8 +59,9 @@ docker compose logs -f
   in `app-env/secrets.env`, and (for MongoDB auth via Vault) leave
   `MONGO_DB_AUTH_*` empty — the Vault document supplies them.
 - **TLS/mTLS are off** (`SSL_ENABLED=false`, `mTLS_ENABLED=false`). Store
-  paths point at `/app/data/tls/` — mount real PKCS12 stores there and set
-  the passwords in `core-env/secrets.env` to enable.
+  paths point at `/app/tls/` — the read-only `APP_TLS_PATH` mount; drop
+  real PKCS12 stores into `${APP_ROOT_PATH}/tls` on the host and set the
+  passwords in `core-env/secrets.env` to enable.
 - **`MAIN_MODULE_CORE_AUTO_START=true`** is required — it builds the
   Phase-2 core modules (network/clients/vault) so the REST API binds
   `MAIN_MODULE_APP_PORT=8080`, published as `APP_NET_PORT`.
