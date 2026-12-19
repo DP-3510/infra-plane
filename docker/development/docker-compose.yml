@@ -1,0 +1,47 @@
+# infra-plane container — development preset.
+# Adapted from docker/java-21/docker-compose.yml and the
+# production-balanced preset layout. Every env_file below ships filled
+# values for this preset; edit them in place (never commit real secrets).
+# See each file's sibling .md for why each value was chosen.
+name: infra-plane
+services:
+  infra-plane:
+    image: eclipse-temurin:21-jre
+    container_name: ${CONTAINER_NAME}
+#    restart: unless-stopped
+    user: "${UID}:${GID}"
+    tty: true
+    stdin_open: true
+    env_file:
+      - ./core-env/main.env
+      - ./core-env/debugging.env
+      - ./core-env/network.env
+      - ./core-env/clients.env
+      - ./core-env/vault.env
+      - ./core-env/secrets.env
+      - ./core-env/execution.env
+      - ./core-env/performance.env
+      - ./core-env/progress.env
+      - ./core-env/root-protection.env
+      - ./core-env/security.env
+      - ./app-env/mongodb.env
+      - ./app-env/collections.env
+      - ./app-env/secrets.env
+      - ./app-env/infra-plane.env
+    volumes:
+      - ${APP_ROOT_PATH}/data:${APP_DATA_PATH}
+      - ${APP_ROOT_PATH}/logs:${APP_LOGS_PATH}
+    ports:
+      - ${APP_NET_PORT}:${CONTAINER_PORT}
+#    network_mode: "host"  # optional — useful for reaching a MongoDB on the
+                          # docker host via MONGO_DB_HOST=localhost (see
+                          # app-env/mongodb.env); create the external network
+                          # first if you use the networks block below.
+#    networks:             # optional static IP — set APP_IPV4 in .env first
+#      docker_subnet:
+#        ipv4_address: "${APP_IPV4}"
+    entrypoint: ["sh", "-c", "java ${JAVA_OPTS} -jar ${APP_DATA_PATH}/${JAR_NAME}"]
+
+# networks:                # optional — create the external network first
+#   docker_subnet:
+#     external: true
