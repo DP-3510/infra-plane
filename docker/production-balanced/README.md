@@ -19,7 +19,7 @@ why each value was chosen. `docker-compose.yml` has `docker-compose.md`.
 
 ```bash
 # 1. Create the host directories (see .env for APP_ROOT_PATH)
-sudo mkdir -p /opt/infra-plane/{data,logs}
+sudo mkdir -p /opt/infra-plane/{data,logs,tls}
 sudo chown -R 1000:1000 /opt/infra-plane
 
 # 2. Copy the jar into the data mount
@@ -64,7 +64,7 @@ to the JVM.
 ## Profile-specific notes
 
 - `core-env/execution.md` / `performance.md` — engine and heap tuning.
-- `core-env/debugging.md` — `PER_TYPE` file logging into `/app/logs`.
+- `core-env/debugging.md` — `ALL_IN_ONE` file logging into `/app/logs`.
 - `app-env/infra-plane.md` — `INFRA_PLANE_*` cache/batch tuning.
 - TLS/mTLS and Vault are documented-but-disabled; see `network.env` /
   `vault.env` comments for the enablement path.

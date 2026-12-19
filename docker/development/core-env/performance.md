@@ -3,10 +3,11 @@
 Consumed by `PerformanceTuningModuleBuilder` (`PERF_*`) and
 `PerformanceModuleBuilder` (`PERFORMANCE_MODULE_*`).
 
-**Profile rationale:** Light thresholds for a 2 g heap dev container —
-warnings still fire early enough to notice pressure, cleanup stays on so
-heap stays flat across long dev sessions, and sampling runs fast (1 s
-monitor, 15 s stats line) for visibility.
+**Profile rationale:** Thresholds aligned with the ecosystem
+production-balanced preset (75/90 heap band, adaptive engine on, 32
+workers); the deliberate dev deltas are the fast sampling cadences — 1 s
+monitor and 15 s stats line — so the live metrics line is easy to watch
+while iterating.
 
 | Variable group | Value | Why |
 |---|---|---|
