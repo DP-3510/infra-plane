@@ -27,6 +27,10 @@ services:
         required: false
       - path: ./infra-plane-env/vault.env
         required: false
+      - path: ./infra-plane-env/network.env
+        required: false
+      - path: ./infra-plane-env/clients.env
+        required: false
       - path: ./infra-plane-env/infra-plane.env
         required: false
       - path: ./infra-plane-env/file-logging.env

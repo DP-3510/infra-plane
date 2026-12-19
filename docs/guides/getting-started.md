@@ -116,7 +116,9 @@ mvn -B -ntp -f infra-plane/pom.xml spring-boot:run
 Boot order (`Main.main`, `Main.java:23-74`): core bootstrap
 (`CoreBootstrapModule`, terminal deferred via `startTerminal(false)`)
 → `ModuleManager.initTerminal(false)` (non-daemon terminal thread — keeps
-the JVM alive after `$ spring-stop` kills the Tomcat threads) → L2 starter
+the JVM alive after `$ spring-stop` kills the Tomcat threads; under
+`MAIN_MODULE_FAILSAFE_MODE`/`MAIN_MODULE_NEVER_TERMINATE_MODE` core's
+non-daemon `jvm-liveness-sentinel` thread is a second JVM pin) → L2 starter
 (`L2AppStarterImpl` — env data, env secrets, remote secrets, command
 registration) → `SpringRuntimeModule.launchInitial` → Spring Boot context
 (captured in the `"spring-runtime"` holder module) →
@@ -217,4 +219,4 @@ are handled as `char[]` end-to-end — see
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-19
+**Last verified:** 2.0.0-beta-01 — 2026-12-20

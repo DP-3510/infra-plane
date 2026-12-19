@@ -69,8 +69,11 @@ docker compose logs -f
   keep-alive: on a failed core bootstrap the non-daemon terminal stays
   usable for the operator while the lifecycle remains `FAILED`, and
   `status != 0` shutdowns are suppressed while the bootstrap window is
-  open (core@5eb98ff survivable-shutdown modes; re-read at
-  failure/shutdown time).
+  open (core@1f940de survivable-shutdown modes; re-read at
+  failure/shutdown time). Whenever either survivable flag parses true,
+  core also engages the non-daemon `jvm-liveness-sentinel` thread at
+  bootstrap (30 s poll; exits only on shutdown/interrupt and never
+  initiates shutdown itself).
 - **`$ spring-stop` / `$ spring-start` / `$ spring-restart`** bounce the
   embedded web layer at runtime — graceful context close (in-flight requests
   drain) then a full relaunch with secret reseed (`$ spring-restart` does both

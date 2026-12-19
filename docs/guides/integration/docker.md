@@ -16,10 +16,10 @@ This page describes that template and the requirements it encodes.
   `java ${JAVA_OPTS:-} -jar ${APP_DATA_PATH:-/app/data}/${JAR_NAME:-infra-plane-2.0.0-beta-01-SNAPSHOT.jar}`.
 - `docker/java-21/.env.example` — compose-level variables (host paths,
   ports, uid/gid, `JAR_NAME`).
-- `docker/java-21/infra-plane-env/*.env.example` — nine application
+- `docker/java-21/infra-plane-env/*.env.example` — eleven application
   environment groups, one per variable family: `main`, `mongodb`,
   `collections`, `secrets`, `vault`, `infra-plane`, `file-logging`,
-  `execution`, `perf`. Every variable is verified against the
+  `execution`, `perf`, `network`, `clients`. Every variable is verified against the
   `infra-plane/src/main` loaders/builders or core `builders/env/modules/*`;
   the per-family gating table lives in `docker/README.md`. Each template has
   a `*.filled.env.example` sibling that sets every documented variable to a
@@ -88,4 +88,4 @@ Verified against the boot path and core platform constraints:
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-19
+**Last verified:** 2.0.0-beta-01 — 2026-12-20

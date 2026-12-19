@@ -33,10 +33,16 @@ list before deploying.
    [../../docs/guides/getting-started.md](../../docs/guides/getting-started.md)
    and [../../docs/guides/configuration.md](../../docs/guides/configuration.md).
 5. Environment is supplied through `.env` plus grouped env files mirroring the
-   variable families: main/bootstrap, MongoDB connection, collections,
-   secrets, vault, infra-plane performance, file logging, and execution-module
-   tuning — the same families documented under
-   [../environment/](../environment/).
+   variable families: main/bootstrap (incl. `SECURITY_*` and
+   `ROOT_PROTECTION_*`), MongoDB connection, collections, secrets (incl. the
+   commented core TLS/Vault secret keys), vault, network (`SSL_*`/`mTLS_*`/
+   `KEY_STORE_*`/`TRUST_STORE_*`), clients (the full `*_HTTP_CLIENT_*` /
+   `HTTP_REQUESTS_*` / `HTTP_RESPONSE_*` / `HTTP_BODY_READER_*` family),
+   infra-plane performance, file logging (incl. `DEBUGGING_MODULE_*`
+   console toggles), and execution-module tuning — eleven `env_file` groups
+   in total, covering the full core-owned env surface documented under
+   [../environment/](../environment/) and the core
+   `docs/2.0.0/arguments/` tree.
 6. Operator-created `.env`/`*.env` files are local deployment configuration and
    must never be committed; only `*.env.example` templates are tracked.
 7. Every `infra-plane-env/*.env.example` template has a `*.filled.env.example`
@@ -56,7 +62,8 @@ list before deploying.
   environment secret path — never from committed files.
 - The trust-all HTTP client (`BUILD_TRUST_EVERY_ONE_HTTP_CLIENT=true` plus the
   SEC-001 second opt-in `TRUST_EVERY_ONE_HTTP_CLIENT_OVERRIDE=true`) is a
-  development-only fallback and must stay disabled in production deployments.
+  development-only fallback and must stay disabled in production deployments;
+  it bypasses both certificate-chain and HTTPS hostname/SAN verification.
 
 ## Smoke check after `up`
 

@@ -85,6 +85,24 @@ requires a code change and rebuild; the alternative (`$ spring-stop` blocking
 until in-flight requests finish) has no upper bound beyond whatever the
 context close enforces.
 
+## `jvm-liveness-sentinel` thread under survivable modes
+
+When `MAIN_MODULE_FAILSAFE_MODE` or `MAIN_MODULE_NEVER_TERMINATE_MODE` is
+`true`, core engages a dedicated non-daemon `jvm-liveness-sentinel` thread
+right after `BASIC_STARTED` (`CoreStarterModule` →
+`JvmLivenessSentinelModule`) as a second JVM keep-alive pin alongside the
+terminal thread — it exists so the process stays alive even over an
+all-daemon thread set. It is a design constraint, not a defect: the thread
+never initiates shutdown (no `System.exit`, no shutdown handler), polls the
+core lifecycle state every 30s, and exits on interrupt or once the lifecycle
+reaches `SHUTTING_DOWN`/`TERMINATED`. Expect it in thread dumps
+(`jstack`/`jcmd`) whenever a survivable flag is on.
+`NEVER_TERMINATE_MODE` additionally engages the non-daemon terminal
+keep-alive during core bootstrap; `FAILSAFE_MODE` keeps its keep-alive
+failure-path only and its shutdown suppression goes inert once a normal
+terminal session is established — see
+[../architecture/boot-sequence.md](../architecture/boot-sequence.md).
+
 ## Spring restart reseeds secrets; configuration needs `$ rb-modules`
 
 `$ spring-start`/`$ spring-restart` (`SpringRuntimeModule.start()`/
@@ -157,4 +175,4 @@ repository visibility decisions, and a release workflow execution — see
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-19
+**Last verified:** 2.0.0-beta-01 — 2026-12-20

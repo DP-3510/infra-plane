@@ -18,7 +18,10 @@ are documented in the core repository at
 1. `Main.main` calls `ModuleManager.initTerminal(false)` after core bootstrap
    (`Main.java:42`); the non-daemon terminal thread is what keeps the JVM alive
    after the embedded Tomcat threads exit on `$ spring-stop` (see
-   [Spring lifecycle commands](#spring-lifecycle-commands) below). The
+   [Spring lifecycle commands](#spring-lifecycle-commands) below). Under
+   `MAIN_MODULE_FAILSAFE_MODE`/`MAIN_MODULE_NEVER_TERMINATE_MODE` core's
+   non-daemon `jvm-liveness-sentinel` thread is a second JVM pin — see
+   [boot-sequence.md](../architecture/boot-sequence.md). The
    `TerminalModule` constructor immediately registers
    **all core built-ins** via `new CommandSetterModule().setBuildInCommands(this)`
    (`core/terminal/TerminalModule.java:79`).
@@ -158,7 +161,11 @@ are serialized on one lock inside the holder; the context reference is
 - **What stays alive**: core, the terminal, and every other `$` command keep
   working while Spring is down. The JVM does not exit because
   `Main.main` initializes the terminal with `initTerminal(false)` — a
-  non-daemon terminal thread outlives the Tomcat threads.
+  non-daemon terminal thread outlives the Tomcat threads. When
+  `MAIN_MODULE_FAILSAFE_MODE` or `MAIN_MODULE_NEVER_TERMINATE_MODE` is set,
+  core's `jvm-liveness-sentinel` thread is a second non-daemon pin that
+  keeps the JVM alive even over an all-daemon thread set; it never
+  initiates shutdown itself.
 - **Stale repository cleanup**: on every stop — and on every failed launch —
   the holder unconditionally removes the four typed repository modules
   (`Configs_RepositoryInt`, `Services_RepositoryInt`,
@@ -345,4 +352,4 @@ core layer        : $ clear $ gc $ start $ stop $ interrupt $ terminate
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-19
+**Last verified:** 2.0.0-beta-01 — 2026-12-20

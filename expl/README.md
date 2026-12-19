@@ -34,9 +34,11 @@ deployment configuration.
    credentials or paths.
 6. The trust-all HTTP client is insecure and opt-in only. Core requires a
    double opt-in: `BUILD_TRUST_EVERY_ONE_HTTP_CLIENT=true` plus
-   `TRUST_EVERY_ONE_HTTP_CLIENT_OVERRIDE=true` (SEC-001). Prefer the default
-   secure JDK client or a protected secret deployment mechanism; do not use
-   the trust-all fallback in production.
+   `TRUST_EVERY_ONE_HTTP_CLIENT_OVERRIDE=true` (SEC-001). Since core
+   `1f940de` it bypasses BOTH certificate-chain validation AND HTTPS
+   hostname/SAN verification — it accepts any certificate from any hostname.
+   Prefer the default secure JDK client or a protected secret deployment
+   mechanism; do not use the trust-all fallback in production.
 7. The current artifact is a development snapshot. Until an approved release
    exists, build and install the stack locally instead of assuming that Maven
    Central can resolve it.
