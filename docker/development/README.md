@@ -65,10 +65,11 @@ docker compose logs -f
 - **`MAIN_MODULE_CORE_AUTO_START=true`** is required — it builds the
   Phase-2 core modules (network/clients/vault) so the REST API binds
   `MAIN_MODULE_APP_PORT=8080`, published as `APP_NET_PORT`.
-- **`MAIN_MODULE_FAILSAFE_MODE=true`** is a requested parity/config knob —
-  note that infra-plane `Main` currently still exits on startup failure
-  (`ShutdownControllerModule.shutdown(1)` → `System.exit`), so the
-  failsafe terminal does not stay usable today unless `Main` is changed to
-  preserve it.
+- **`MAIN_MODULE_FAILSAFE_MODE=true`** engages core's bootstrap-failure
+  keep-alive: on a failed core bootstrap the non-daemon terminal stays
+  usable for the operator while the lifecycle remains `FAILED`, and
+  `status != 0` shutdowns are suppressed while the bootstrap window is
+  open (core@5eb98ff survivable-shutdown modes; re-read at
+  failure/shutdown time).
 - Quick env-only presets (no compose) live in `docker/env-presets/` — see
   its `README.md`; the `debugging` preset there matches this verbosity.
