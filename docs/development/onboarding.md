@@ -18,7 +18,7 @@ infra-plane/pom.xml`.
 |-------------|---------|-------------|
 | JDK | Java 21 (`[21,22)` per the Maven enforcer) | `infra-plane/pom.xml` `enforce-build-requirements` |
 | Maven | 3.8 or newer | `infra-plane/pom.xml` `enforce-build-requirements` |
-| MongoDB | reachable instance | runtime requirement — repositories resolve collections during Spring context startup |
+| MongoDB | reachable instance | runtime requirement — repositories resolve collections per call (lazy probe); an unreachable MongoDB boots degraded, not refused |
 | Node.js | 22 | only needed for the documentation checks below |
 
 The core runtime dependency (`io.github.dp-3510:core:2.0.0-beta-01-SNAPSHOT`)
@@ -165,4 +165,4 @@ the `Last verified` footer.
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-19

@@ -1,7 +1,14 @@
 package io.github.dp3510.infra_plane.modules;
 // java
+import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 // mvn
 import org.springframework.context.ConfigurableApplicationContext;
@@ -9,7 +16,9 @@ import org.springframework.context.support.GenericApplicationContext;
 // core
 import io.github.dp3510.core.core.ModuleManager;
 import io.github.dp3510.core.interfaces.environment.LxDataLoadControllerInt;
+import io.github.dp3510.core.interfaces.environment.LxEnvironmentInt;
 import io.github.dp3510.core.interfaces.environment.LxSecretStoreInt;
+import io.github.dp3510.core.loaders.DataLoadControllerModule;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
@@ -17,6 +26,7 @@ import io.github.dp3510.infra_plane.execution.FakeConfigsRepository;
 import io.github.dp3510.infra_plane.execution.FakeServiceReportsRepository;
 import io.github.dp3510.infra_plane.execution.FakeServicesRepository;
 import io.github.dp3510.infra_plane.execution.FakeTokensRepository;
+import io.github.dp3510.infra_plane.loaders.L2DataLoadController;
 import io.github.dp3510.infra_plane.repositories.interfaces.Configs_RepositoryInt;
 import io.github.dp3510.infra_plane.repositories.interfaces.ServiceReports_RepositoryInt;
 import io.github.dp3510.infra_plane.repositories.interfaces.Services_RepositoryInt;
@@ -27,12 +37,17 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // unit tests for the spring runtime lifecycle holder: stop/start
-// transitions, BOTH-layer secret reseed order, stale repository module
-// cleanup, launch-failure retryability, DEFAULT_PROPERTIES pin and
+// transitions, restart/rebuild under the lifecycle lock, env-identity
+// refresh of the data load controllers, rebuildConfigurationModules
+// ordering (envData -> clear -> reseed -> clear) and its failure exits,
+// BOTH-layer secret reseed order, stale repository module cleanup,
+// launch-failure retryability, DEFAULT_PROPERTIES pin and
 // lifecycle-lock serialization. Hand-rolled fakes only — the repo has no
 // Mockito; contexts are plain GenericApplicationContexts (no web server)
 public class SpringRuntimeModuleTest {
@@ -62,6 +77,13 @@ public class SpringRuntimeModuleTest {
     @BeforeEach
     public void setUp() {
         ModuleManager.resetForTests();
+
+        // resetForTests seeds a system LxEnvironmentInt; the holder's
+        // env-identity refresh would then rebuild the real data load
+        // controllers and drop the injected fakes. Removing the
+        // environment module keeps the documented "no env registered ->
+        // injected fakes preserved" path these tests rely on
+        ModuleManager.removeModule(LxEnvironmentInt.class);
 
         this.loadCalls = new CopyOnWriteArrayList<>();
         this.coreDataLoadController = new RecordingDataLoadController("core", this.loadCalls);
@@ -375,7 +397,251 @@ public class SpringRuntimeModuleTest {
         assertFalse(this.springRuntimeModule.isRunning());
     }
 
+    @Test
+    public void concurrentRestartStartStopAndRebuildAreSerialized() throws Exception {
+        this.runner.setRunDelayMillis(5L);
+
+        ProcessingResult<Boolean> initialResult = this.springRuntimeModule.launchInitial(new String[0]);
+        assertTrue(initialResult.getSuccess());
+
+        // restart() composes performStop+performStart under the same
+        // lifecycleLock as start/stop/rebuildConfigurationModules, so a
+        // mixed-actor race must never overlap two runner.run invocations;
+        // the runner's maxConcurrentRuns counter is the serialization
+        // witness (it is only ever called while the lock is held)
+        List<Throwable> errors = new CopyOnWriteArrayList<>();
+        List<Thread> threads = new ArrayList<>();
+        final int threadCount = 8;
+
+        for (int t = 0; t < threadCount; t++) {
+            final int actor = t;
+
+            Thread thread = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        for (int i = 0; i < 3; i++) {
+                            if (actor % 4 == 0)
+                                springRuntimeModule.restart();
+                            else if (actor % 4 == 1)
+                                springRuntimeModule.start();
+                            else if (actor % 4 == 2)
+                                springRuntimeModule.stop();
+                            else
+                                springRuntimeModule.rebuildConfigurationModules();
+                        }
+                    }
+                    catch (Throwable throwable) {
+                        errors.add(throwable);
+                    }
+                }
+            });
+
+            threads.add(thread);
+            thread.start();
+        }
+
+        for (int i = 0; i < threads.size(); i++)
+            threads.get(i).join();
+
+        assertTrue(errors.isEmpty(), "Lifecycle actors threw: " + errors);
+        assertTrue(this.runner.getRunCount() >= 1, "No launch happened during the race.");
+        assertEquals(1, this.runner.getMaxConcurrentRuns(), "Runner invocations were not serialized on the lifecycle lock.");
+
+        // the lifecycle drains to a consistent stopped state
+        ProcessingResult<Boolean> finalStopResult = this.springRuntimeModule.stop();
+        assertTrue(finalStopResult.getSuccess());
+        assertFalse(this.springRuntimeModule.isRunning());
+    }
+
+    // ENV-IDENTITY REFRESH
+    @Test
+    public void envRefreshRebuildsDataLoadControllersOnEnvironmentSwap() throws Exception {
+        RecordingEnvironment envA = new RecordingEnvironment("env-a");
+        RecordingEnvironment envB = new RecordingEnvironment("env-b");
+
+        ModuleManager.setEnvironment(envA);
+
+        // the refresh runs at the top of rebuildConfigurationModules;
+        // the rebuild outcome itself is irrelevant — the controller
+        // swap is the assertion target
+        this.springRuntimeModule.rebuildConfigurationModules();
+
+        Object l2AfterA = dataLoadController(this.springRuntimeModule, "l2DataLoadController");
+        Object coreAfterA = dataLoadController(this.springRuntimeModule, "coreDataLoadController");
+
+        // the injected fakes were replaced by real controllers bound to
+        // env-a: the shared call log stayed empty because neither fake
+        // was invoked anymore
+        assertNotSame(this.l2DataLoadController, l2AfterA);
+        assertNotSame(this.coreDataLoadController, coreAfterA);
+        assertTrue(l2AfterA instanceof L2DataLoadController);
+        assertTrue(coreAfterA instanceof DataLoadControllerModule);
+        assertTrue(this.loadCalls.isEmpty(), "Injected fakes were still invoked after the env refresh: " + this.loadCalls);
+        assertTrue(envA.getInvocationCount() > 0, "env-a was never consulted by the rebuilt controllers.");
+
+        // same-identity: a second rebuild with the unchanged environment
+        // must skip the refresh and keep the same controller instances
+        this.springRuntimeModule.rebuildConfigurationModules();
+
+        assertSame(l2AfterA, dataLoadController(this.springRuntimeModule, "l2DataLoadController"));
+        assertSame(coreAfterA, dataLoadController(this.springRuntimeModule, "coreDataLoadController"));
+
+        // different instance: swapping the registered environment
+        // rebuilds both controllers again, now bound to env-b
+        ModuleManager.setEnvironment(envB);
+        this.springRuntimeModule.rebuildConfigurationModules();
+
+        Object l2AfterB = dataLoadController(this.springRuntimeModule, "l2DataLoadController");
+        Object coreAfterB = dataLoadController(this.springRuntimeModule, "coreDataLoadController");
+
+        assertNotSame(l2AfterA, l2AfterB);
+        assertNotSame(coreAfterA, coreAfterB);
+        assertTrue(envB.getInvocationCount() > 0, "env-b was never consulted by the rebuilt controllers.");
+    }
+
+    // CONFIGURATION REBUILD — ORDERING & FAILURE EXITS
+    @Test
+    public void rebuildConfigurationModulesOrdersEnvDataClearReseedAndTrailingClear() {
+        installRecordingSecretStore();
+        seedSecrets();
+        this.loadCalls.clear();
+
+        // the fake L2 loader drops a real spring secret key during the
+        // reseed so the trailing clearSecrets is observable in the store:
+        // clearSecrets only removes the five fixed keys, so the marker
+        // must be one of them; without the trailing clear it would
+        // survive in the store at steady state
+        this.l2DataLoadController.secretKeyToPutOnEnvSecrets = "MONGO_DB_AUTH_USER";
+
+        ProcessingResult<Boolean> result = this.springRuntimeModule.rebuildConfigurationModules();
+
+        assertTrue(result.getSuccess());
+
+        List<String> expectedCalls = new ArrayList<>();
+        expectedCalls.add("l2:envData");
+
+        for (int i = 0; i < SECRET_KEYS.length; i++)
+            expectedCalls.add("secret:remove:" + SECRET_KEYS[i]);
+
+        expectedCalls.add("core:envSecrets");
+        expectedCalls.add("core:remoteSecrets");
+        expectedCalls.add("l2:envSecrets");
+        expectedCalls.add("secret:put:MONGO_DB_AUTH_USER");
+        expectedCalls.add("l2:remoteSecrets");
+
+        for (int i = 0; i < SECRET_KEYS.length; i++)
+            expectedCalls.add("secret:remove:" + SECRET_KEYS[i]);
+
+        assertEquals(expectedCalls, this.loadCalls);
+
+        // the TRAILING clearSecrets wiped the secret put during the
+        // reseed; the five spring secrets are absent at steady state
+        for (int i = 0; i < SECRET_KEYS.length; i++)
+            assertFalse(ModuleManager.getSecretManager().exist(SECRET_KEYS[i]), "Secret [" + SECRET_KEYS[i] + "] survived the rebuild.");
+    }
+
+    @Test
+    public void rebuildConfigurationModulesOnReseedFailureReturnsHonestErrorWithRecoveryAdvice() {
+        installRecordingSecretStore();
+        seedSecrets();
+        this.loadCalls.clear();
+
+        // the LAST reseed step fails: the maximum honest prefix is
+        // observed and the trailing clear never runs
+        this.l2DataLoadController.failRemoteSecrets = true;
+
+        ProcessingResult<Boolean> result = this.springRuntimeModule.rebuildConfigurationModules();
+
+        assertFalse(result.getSuccess());
+        assertEquals(LogStatus.ERROR, result.getLogStatus());
+        assertTrue(result.getMessage().contains("partially empty"), "Missing honest-state wording: " + result.getMessage());
+        assertTrue(result.getMessage().contains("rb-modules"), "Missing recovery command: " + result.getMessage());
+        assertTrue(result.getMessage().contains("spring-start"), "Missing recovery command: " + result.getMessage());
+
+        List<String> expectedCalls = new ArrayList<>();
+        expectedCalls.add("l2:envData");
+
+        for (int i = 0; i < SECRET_KEYS.length; i++)
+            expectedCalls.add("secret:remove:" + SECRET_KEYS[i]);
+
+        expectedCalls.add("core:envSecrets");
+        expectedCalls.add("core:remoteSecrets");
+        expectedCalls.add("l2:envSecrets");
+        expectedCalls.add("l2:remoteSecrets");
+
+        // no second round of removes: the trailing clearSecrets is
+        // unreachable after a reseed failure
+        assertEquals(expectedCalls, this.loadCalls);
+
+        // the pre-reseed clear already emptied the store — the honest
+        // "partially empty" state the error message describes
+        for (int i = 0; i < SECRET_KEYS.length; i++)
+            assertFalse(ModuleManager.getSecretManager().exist(SECRET_KEYS[i]));
+    }
+
+    @Test
+    public void rebuildConfigurationModulesOnEnvDataFailureAbortsBeforeAnySecretOperation() {
+        RecordingSecretStore secretStore = installRecordingSecretStore();
+        seedSecrets();
+        this.loadCalls.clear();
+
+        this.l2DataLoadController.failEnvData = true;
+
+        ProcessingResult<Boolean> result = this.springRuntimeModule.rebuildConfigurationModules();
+
+        assertFalse(result.getSuccess());
+        assertEquals(LogStatus.ERROR, result.getLogStatus());
+
+        // envData is the first step: its failure aborts before the first
+        // clearSecrets, so the store is untouched and no secret op ran
+        assertEquals(1, this.loadCalls.size());
+        assertEquals("l2:envData", this.loadCalls.get(0));
+
+        for (int i = 0; i < SECRET_KEYS.length; i++)
+            assertTrue(secretStore.exist(SECRET_KEYS[i]), "Secret [" + SECRET_KEYS[i] + "] was cleared despite the envData failure.");
+    }
+
+    @Test
+    public void rebuildConfigurationModulesOnPreReseedClearFailureAbortsBeforeReseed() {
+        RecordingSecretStore secretStore = installRecordingSecretStore();
+        seedSecrets();
+        this.loadCalls.clear();
+
+        // the first remove inside clearSecrets throws: the clear result
+        // is an error and the reseed is never reached
+        secretStore.throwOnRemove = true;
+
+        ProcessingResult<Boolean> result = this.springRuntimeModule.rebuildConfigurationModules();
+
+        assertFalse(result.getSuccess());
+
+        assertEquals(2, this.loadCalls.size());
+        assertEquals("l2:envData", this.loadCalls.get(0));
+        assertEquals("secret:remove:" + SECRET_KEYS[0], this.loadCalls.get(1));
+
+        // the store still holds every seeded secret: the failed clear
+        // removed nothing
+        for (int i = 0; i < SECRET_KEYS.length; i++)
+            assertTrue(secretStore.exist(SECRET_KEYS[i]));
+    }
+
     // TOOLS
+    private RecordingSecretStore installRecordingSecretStore() {
+        RecordingSecretStore secretStore = new RecordingSecretStore(this.loadCalls);
+        assertTrue(ModuleManager.replaceModule(LxSecretStoreInt.class, secretStore));
+        return secretStore;
+    }
+
+    private static Object dataLoadController(
+        SpringRuntimeModule module,
+        String fieldName
+    ) throws Exception {
+        Field field = SpringRuntimeModule.class.getDeclaredField(fieldName);
+        field.setAccessible(true);
+        return field.get(module);
+    }
+
     private static void registerStaleRepositoryModules() {
         ModuleManager.addModule(Configs_RepositoryInt.class, new FakeConfigsRepository());
         ModuleManager.addModule(Services_RepositoryInt.class, new FakeServicesRepository());
@@ -402,8 +668,10 @@ public class SpringRuntimeModuleTest {
 
         private final String layer;
         private final List<String> calls;
+        private boolean failEnvData;
         private boolean failEnvSecrets;
         private boolean failRemoteSecrets;
+        private String secretKeyToPutOnEnvSecrets;
 
         public RecordingDataLoadController(
             String layer,
@@ -416,6 +684,10 @@ public class SpringRuntimeModuleTest {
         @Override
         public ProcessingResult<Boolean> loadEnvData() {
             this.calls.add(this.layer + ":envData");
+
+            if (this.failEnvData)
+                return ProcessingResult.error(LogStatus.ERROR, "Environment data failed to load.");
+
             return ProcessingResult.success(LogStatus.INFO, "Environment data loaded.", true);
         }
 
@@ -432,6 +704,12 @@ public class SpringRuntimeModuleTest {
             if (this.failEnvSecrets)
                 return ProcessingResult.error(LogStatus.ERROR, "Environment secrets failed to load.");
 
+            // optional marker put: simulates a real env secret loader
+            // writing into the store during the reseed so the trailing
+            // clearSecrets is observable in the shared call log
+            if (this.secretKeyToPutOnEnvSecrets != null)
+                ModuleManager.getSecretManager().put(this.secretKeyToPutOnEnvSecrets, "reseeded-secret".toCharArray());
+
             return ProcessingResult.success(LogStatus.INFO, "Environment secrets loaded.", true);
         }
 
@@ -443,6 +721,286 @@ public class SpringRuntimeModuleTest {
                 return ProcessingResult.error(LogStatus.ERROR, "Remote secrets failed to load.");
 
             return ProcessingResult.success(LogStatus.INFO, "Remote secrets loaded.", true);
+        }
+    }
+
+    // records every mutating call into the shared ordered log so the
+    // clear -> reseed -> clear sequence of rebuildConfigurationModules is
+    // assertable end to end; throwOnRemove simulates a failing
+    // clearSecrets step
+    private static class RecordingSecretStore implements LxSecretStoreInt {
+
+        private final List<String> calls;
+        private final Map<String, char[]> secrets = new HashMap<>();
+        private boolean throwOnRemove;
+
+        public RecordingSecretStore(
+            List<String> calls
+        ) {
+            this.calls = calls;
+        }
+
+        @Override
+        public ProcessingResult<Boolean> put(
+            String key,
+            char[] secret
+        ) {
+            this.calls.add("secret:put:" + key);
+            this.secrets.put(key, secret == null ? null : secret.clone());
+            return ProcessingResult.success(LogStatus.INFO, "Secret was stored.", true);
+        }
+
+        @Override
+        public boolean exist(
+            String key
+        ) {
+            return this.secrets.containsKey(key);
+        }
+
+        @Override
+        public ProcessingResult<char[]> get(
+            String key
+        ) {
+            char[] stored = this.secrets.get(key);
+
+            if (stored == null)
+                return ProcessingResult.error(LogStatus.ERROR, "Secret [" + key + "] is absent.");
+
+            return ProcessingResult.success(LogStatus.INFO, "Secret was retrieved.", stored.clone());
+        }
+
+        @Override
+        public ProcessingResult<Boolean> remove(
+            String key
+        ) {
+            this.calls.add("secret:remove:" + key);
+
+            if (this.throwOnRemove)
+                throw new IllegalStateException("fake secret store remove failure.");
+
+            char[] removed = this.secrets.remove(key);
+
+            if (removed != null)
+                Arrays.fill(removed, '\0');
+
+            return ProcessingResult.success(LogStatus.INFO, "Secret was removed.", removed != null);
+        }
+
+        @Override
+        public Set<String> keySet() {
+            return new HashSet<>(this.secrets.keySet());
+        }
+
+        @Override
+        public void clear() {
+            this.secrets.clear();
+        }
+
+        @Override
+        public void use(
+            String key,
+            SecretAction action
+        ) {
+            char[] stored = this.secrets.get(key);
+
+            if (stored == null || action == null)
+                return;
+
+            action.execute(stored.clone());
+        }
+
+        @Override
+        public void useAndClear(
+            String key,
+            SecretAction action
+        ) {
+            use(key, action);
+            this.secrets.remove(key);
+        }
+    }
+
+    // minimal LxEnvironmentInt fake for the env-identity refresh tests:
+    // every lookup is recorded so a rebuilt controller's binding to the
+    // new environment instance is observable; all parses return benign
+    // defaults so the real loaders keep running
+    private static class RecordingEnvironment implements LxEnvironmentInt {
+
+        private final String tag;
+        private final List<String> invocations = new CopyOnWriteArrayList<>();
+
+        public RecordingEnvironment(
+            String tag
+        ) {
+            this.tag = tag;
+        }
+
+        public int getInvocationCount() {
+            return this.invocations.size();
+        }
+
+        private void record(
+            String methodName,
+            String key
+        ) {
+            this.invocations.add(this.tag + ":" + methodName + ":" + key);
+        }
+
+        @Override
+        public String get(
+            String key
+        ) {
+            record("get", key);
+            return null;
+        }
+
+        @Override
+        public boolean isSet(
+            String key
+        ) {
+            record("isSet", key);
+            return false;
+        }
+
+        @Override
+        public ProcessingResult<String> parseString(
+            String key
+        ) {
+            record("parseString", key);
+            return ProcessingResult.success(LogStatus.INFO, "Parsed.", "fake-value");
+        }
+
+        @Override
+        public ProcessingResult<String> parseString(
+            String key,
+            String defaultValue
+        ) {
+            record("parseString", key);
+            return ProcessingResult.success(LogStatus.INFO, "Parsed.", defaultValue);
+        }
+
+        @Override
+        public ProcessingResult<char[]> parseCharArray(
+            String key
+        ) {
+            record("parseCharArray", key);
+            return ProcessingResult.success(LogStatus.INFO, "Parsed.", "fake-secret".toCharArray());
+        }
+
+        @Override
+        public ProcessingResult<Integer> parseInt(
+            String key
+        ) {
+            record("parseInt", key);
+            return ProcessingResult.success(LogStatus.INFO, "Parsed.", Integer.valueOf(0));
+        }
+
+        @Override
+        public ProcessingResult<Integer> parseInt(
+            String key,
+            int defaultValue
+        ) {
+            record("parseInt", key);
+            return ProcessingResult.success(LogStatus.INFO, "Parsed.", Integer.valueOf(defaultValue));
+        }
+
+        @Override
+        public ProcessingResult<Integer> parsePort(
+            String key
+        ) {
+            record("parsePort", key);
+            return ProcessingResult.success(LogStatus.INFO, "Parsed.", Integer.valueOf(0));
+        }
+
+        @Override
+        public ProcessingResult<Integer> parsePort(
+            String key,
+            int defaultValue
+        ) {
+            record("parsePort", key);
+            return ProcessingResult.success(LogStatus.INFO, "Parsed.", Integer.valueOf(defaultValue));
+        }
+
+        @Override
+        public ProcessingResult<Long> parseLong(
+            String key
+        ) {
+            record("parseLong", key);
+            return ProcessingResult.success(LogStatus.INFO, "Parsed.", Long.valueOf(0L));
+        }
+
+        @Override
+        public ProcessingResult<Long> parseLong(
+            String key,
+            long defaultValue
+        ) {
+            record("parseLong", key);
+            return ProcessingResult.success(LogStatus.INFO, "Parsed.", Long.valueOf(defaultValue));
+        }
+
+        @Override
+        public ProcessingResult<Long> parseBytes(
+            String key
+        ) {
+            record("parseBytes", key);
+            return ProcessingResult.success(LogStatus.INFO, "Parsed.", Long.valueOf(0L));
+        }
+
+        @Override
+        public ProcessingResult<Long> parseBytes(
+            String key,
+            long defaultValue
+        ) {
+            record("parseBytes", key);
+            return ProcessingResult.success(LogStatus.INFO, "Parsed.", Long.valueOf(defaultValue));
+        }
+
+        @Override
+        public ProcessingResult<Boolean> parseBoolean(
+            String key
+        ) {
+            record("parseBoolean", key);
+            return ProcessingResult.success(LogStatus.INFO, "Parsed.", Boolean.FALSE);
+        }
+
+        @Override
+        public ProcessingResult<Boolean> parseBoolean(
+            String key,
+            boolean defaultValue
+        ) {
+            record("parseBoolean", key);
+            return ProcessingResult.success(LogStatus.INFO, "Parsed.", Boolean.valueOf(defaultValue));
+        }
+
+        @Override
+        public LxEnvironmentInt with(
+            String key,
+            String value
+        ) {
+            return this;
+        }
+
+        @Override
+        public LxEnvironmentInt withAll(
+            Map<String, String> overrides
+        ) {
+            return this;
+        }
+
+        @Override
+        public Map<String, String> asMap() {
+            return Collections.emptyMap();
+        }
+
+        @Override
+        public boolean isOverridden(
+            String key
+        ) {
+            return false;
+        }
+
+        @Override
+        public Set<String> fetchOverriddenKeys() {
+            return Collections.emptySet();
         }
     }
 

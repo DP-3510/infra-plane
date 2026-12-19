@@ -19,28 +19,47 @@ repositories, `Saved*` caches) into that single registry, so exactly one infra-p
 instance can run per JVM. This matches the deployable-service model; embedding multiple
 isolated instances in one JVM is not supported.
 
-## Static MongoDB configuration holder
+## MongoDB configuration holder (rebuildable, not redeploy-only)
 
-`MongoDBModule` remains a static-field holder populated once at bootstrap by
-`MongoDBModule_EnvLoader`. It was deliberately kept rename-only in this release (no
-builder/POJO conversion). Changing MongoDB connection values at runtime is not supported;
-redeploy with new environment values instead.
+`MongoDBModule` remains a static-field holder populated by
+`MongoDBModule_EnvLoader` (kept rename-only — no builder/POJO conversion).
+It was deliberately kept rename-only in this release. Runtime changes are
+now possible through the command surface: `$ env-edit` + `$ rb-modules`
+re-runs the env loader and fully overwrites the statics, and
+`$ spring-restart` relaunches the context so beans re-resolve. Caveats:
+the fields are not `volatile`; the running `MongoClient` bean is bound at
+context creation, so changed mongo coordinates need `$ rb-modules` followed
+by `$ spring-restart`; and plain `$ spring-start`/`$ spring-restart` reseed
+**secrets only** — they refresh the data-load controllers (so env-edited
+secrets are honored) but do not re-run `loadEnvData`, so non-secret
+configuration still requires `$ rb-modules` first.
 
-## `$ rb-modules` does not cover the infra-plane performance module
+## `$ rb-modules` covers infra-plane modules via an overlay
 
-`InfraPlanePerformanceModuleBuilder` is registered in core's `BuilderRegistry` under the
-kebab-case key `infra-plane-performance`, but core's `$ rb-modules` command iterates only
-its own fixed module-key lists. Rebuilding the infra-plane performance module through that
-command is therefore not available; the `INFRA_PLANE_*` values are read once at bootstrap.
+Core's `$ rb-modules` iterates only its own fixed module-key lists, so the
+`infra-plane-performance` builder key is outside the core rebuild.
+`L1CommandSetter` replaces `$ rb-modules` with
+`InfraPlaneBuildModulesCommand` (`commands/modules/`): the core rebuild runs
+first, then `SpringRuntimeModule.rebuildConfigurationModules()` reloads the
+L2 env data (MongoDBModule statics + `InfraPlanePerformanceModule`), runs
+the secrets clear → reseed → clear cycle, and invalidates every cached
+`InfraPlanePerformanceModule` consumer (`Saved*` static caches + the live
+`Universal_RepositoryImpl` bean). A running context gets a
+`$ spring-restart` advisory for changed mongo coordinates. See
+[../operations/terminal.md](../operations/terminal.md#infra-plane-modules-rebuild--rb-modules-overlay).
 
 ## Secrets lifecycle
 
 `MONGO_DB_AUTH_*`, `KEY_STORE_PWD`, and `TRUST_STORE_PWD` are cleared from the in-memory
 secret store after Spring Boot starts (`SpringRuntimeModule.clearSecrets`, invoked by
-`Main` post-launch and by `$ spring-start` after every relaunch). Vault path/token coordinates
-are removed after the remote fetch. Secrets held as `String` by external systems (Vault
-JSON parsing, TLS APIs) cannot always be erased reliably on the JVM — see the core
-`docs/2.0.0/known-issues.md` for the same constraint.
+`Main` post-launch and by `$ spring-start`/`$ spring-restart` after every relaunch).
+`$ rb-modules` runs a wider clear → reseed → clear cycle so env-edited secret
+values overwrite the fill-if-absent loaders while the secrets-absent steady
+state is preserved; a mid-cycle reseed failure can leave a partially-empty
+store and the command error says so. Vault path/token coordinates are
+removed after the remote fetch. Secrets held as `String` by external systems
+(Vault JSON parsing, TLS APIs) cannot always be erased reliably on the JVM — see
+the core `docs/2.0.0/known-issues.md` for the same constraint.
 
 ## Universal controller security posture
 

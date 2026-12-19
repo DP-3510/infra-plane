@@ -24,29 +24,54 @@ single registry, so exactly one infra-plane instance can run per JVM. This
 matches the deployable-service model; embedding multiple isolated instances
 in one JVM is not supported.
 
-## Static MongoDB configuration holder
+## MongoDB configuration is static-field state, rebuildable via `$ rb-modules`
 
-`MongoDBModule` is a static-field holder populated once at bootstrap by
+`MongoDBModule` is a static-field holder populated by
 `MongoDBModule_EnvLoader` (deliberately kept rename-only — no
-builder/POJO conversion). Changing MongoDB connection values at runtime is
-not supported; redeploy with new environment values.
+builder/POJO conversion). The fields are **not** `volatile`, so cross-thread
+visibility relies on the lifecycle lock and happens-before edges of the
+callers — treat them as effectively immutable between rebuilds. Runtime
+changes are possible but bounded: `$ env-edit` + `$ rb-modules` re-runs the
+env loader and fully overwrites the statics (including the
+`MONGO_DB_USE=false` clear path), and `$ spring-restart` relaunches the
+context so beans re-resolve. Two caveats: the running `MongoClient` bean is
+bound at context creation, so changed mongo coordinates only reach it after
+a context relaunch (`$ rb-modules` prints a `$ spring-restart` advisory);
+and `MONGO_DB_USE=true`-but-client-failed still passes the
+`MONGO_DB_USE && WERE_LOADED` availability guard used by `$ rl-*` and
+`$ mongo-status` — the client probe lives on the factory bean, not the
+statics.
 
-## `MONGO_DB_USE=false` is not a run mode
+## `MONGO_DB_USE=false` runs degraded, not refused
 
 The loader accepts `MONGO_DB_USE=false` (clears the dependent variables and
-skips the group), but `MongoDBModule.WERE_LOADED` still validates `true`, so
-`MongoDBSetter.mongoClient()` builds a `MongoClient` from the cleared
-host/port and the Spring context cannot initialize. Persistence is
-mandatory — see [../guides/getting-started.md](../guides/getting-started.md).
+skips the group; `WERE_LOADED` still ends up `true`). Since the mongo
+hardening, `MongoDBSetter.mongoClient()` returns `null` instead of throwing,
+the `mongoCollectionFactory` bean is built through an `ObjectProvider` with
+a `null` client, and the Spring context **does start** — every repository
+call then fails per-request with a clean `ProcessingResult` error
+("MongoDB configurations are not loaded." / "Mongo client is not
+available."), `$ mongo-status` reports the collection rows as `SKIPPED`,
+and `$ rl-*` reloads refuse up front. Persistence-disabled is therefore a
+degraded run mode, not a supported production mode — see
+[../guides/getting-started.md](../guides/getting-started.md).
 
-## `$ rb-modules` does not cover the infra-plane performance module
+## `$ rb-modules` covers core and infra-plane modules (overlay)
 
-`InfraPlanePerformanceModuleBuilder` is registered in core's
-`BuilderRegistry` under key `infra-plane-performance`, but `$ rb-modules`
-iterates only core's fixed BASIC/ADDITIONAL module-key lists
-(`ModuleBuilderControllerModule`). The infra-plane performance module cannot
-be rebuilt at runtime; `INFRA_PLANE_*` values are read once at bootstrap.
-Details: [terminal.md](terminal.md).
+Core's `$ rb-modules` (`BuildModulesCommand`) iterates only core's fixed
+BASIC/ADDITIONAL module-key lists (`ModuleBuilderControllerModule`), so the
+`infra-plane-performance` builder key is outside the core rebuild.
+`L1CommandSetter` therefore **replaces** `$ rb-modules` with
+`InfraPlaneBuildModulesCommand`
+(`commands/modules/InfraPlaneBuildModulesCommand.java`): the core rebuild
+runs first (delegated verbatim), then
+`SpringRuntimeModule.rebuildConfigurationModules()` reloads the L2 env
+data (`MongoDBModule` statics + `InfraPlanePerformanceModule`), runs the
+secrets clear → reseed → clear cycle, and every cached
+`InfraPlanePerformanceModule` consumer is invalidated. Env-edited values
+take effect on the next rebuild/restart; a running context gets a
+`$ spring-restart` advisory because the `MongoClient` bean is not rebuilt.
+Details: [terminal.md](terminal.md#infra-plane-modules-rebuild--rb-modules-overlay).
 
 ## Graceful-shutdown timeout is a code default, not a knob
 
@@ -60,19 +85,28 @@ requires a code change and rebuild; the alternative (`$ spring-stop` blocking
 until in-flight requests finish) has no upper bound beyond whatever the
 context close enforces.
 
-## Spring restart reseeds secrets but not configuration
+## Spring restart reseeds secrets; configuration needs `$ rb-modules`
 
-`$ spring-start` (`SpringRuntimeModule.start()`) reseeds **secrets only**,
-in boot order: core `DataLoadControllerModule` env+remote
-(`KEY_STORE_PWD`/`TRUST_STORE_PWD`/Vault coordinates) then
-`L2DataLoadController` env+remote (`MONGO_DB_AUTH_*`), followed by
-`clearSecrets()` after the new context launches. It does **not** call
-`loadEnvData`/`loadRemoteData`, so `MongoDBModule` statics, collection names,
-`INFRA_PLANE_*` values, and core module settings (`NetworkModule` SSL/mTLS,
-`MAIN_MODULE_APP_PORT`, Vault endpoints) are identical on every relaunch —
-changing them requires a process restart. Because the env snapshot is
-immutable, env-sourced secrets are identical too; only Vault-fetched values
-can actually differ between stops. Details:
+`$ spring-start`/`$ spring-restart` (`SpringRuntimeModule.start()`/
+`restart()`) reseed **secrets only**, in boot order: core
+`DataLoadControllerModule` env+remote (`KEY_STORE_PWD`/`TRUST_STORE_PWD`/
+Vault coordinates) then `L2DataLoadController` env+remote
+(`MONGO_DB_AUTH_*`), followed by `clearSecrets()` after the new context
+launches. They do **not** call `loadEnvData`/`loadRemoteData`, so
+`MongoDBModule` statics, collection names, and `INFRA_PLANE_*` values are
+not reloaded by a plain restart — rebuild them first with `$ rb-modules`,
+then bounce the context with `$ spring-restart` so changed mongo
+coordinates reach the new `MongoClient`. What **did** change: the holder
+refreshes its two data-load controllers whenever the registered
+`LxEnvironmentInt` instance is replaced (an `$ env-edit`), so env-sourced
+**secrets** edited via `$ env-edit` are honored on the next
+`$ spring-start`/`$ spring-restart`/`$ rb-modules` — the old "env snapshot
+is immutable, env-sourced secrets are identical on every restart" claim no
+longer holds for secrets. Vault-fetched values are still re-fetched on
+every reseed. Core module settings (`NetworkModule` SSL/mTLS,
+`MAIN_MODULE_APP_PORT`, Vault endpoints) remain bootstrap-time values —
+`$ rb-modules` rebuilds core modules but a running context still needs
+`$ spring-restart` to pick them up. Details:
 [../guides/configuration.md](../guides/configuration.md#changing-configuration-at-runtime).
 
 ## `/infra-plane/status` requires core Phase 2
@@ -91,9 +125,14 @@ unaffected — set the flag for a working status endpoint (and for
 the in-memory secret store after Spring Boot starts
 (`SpringRuntimeModule.clearSecrets`, invoked by `Main` post-launch);
 Vault path/token coordinates are removed after the remote fetch. The same
-wipe runs after every `$ spring-start` relaunch — and `$ spring-start`
-itself briefly re-seeds those keys before the new context builds (see the
-"Spring restart reseeds secrets but not configuration" entry above). Secret values are `char[]` end-to-end in
+wipe runs after every `$ spring-start`/`$ spring-restart` relaunch — and
+those commands briefly re-seed those keys before the new context builds
+(see the "Spring restart reseeds secrets" entry above). `$ rb-modules`
+runs a wider cycle — clear → reseed → clear — so env-edited secret values
+overwrite the fill-if-absent loaders while the steady-state invariant
+(secrets absent at rest) is preserved; a reseed failure mid-cycle can
+leave a partially-empty store and the command error says so explicitly.
+Secret values are `char[]` end-to-end in
 infra-plane's own code, but secrets held as `String` by external systems
 (Vault JSON parsing, TLS APIs) cannot always be erased reliably on the JVM —
 the same constraint core documents in its own known-issues page.

@@ -37,7 +37,7 @@ export SERVICES_COLLECTION_NAME=services
 |-------|--------|
 | `MongoDBModule_EnvLoader` | `tryToLoad()` — via `LxEnvironmentInt.parseString()` |
 | `MongoDBModule_EnvLoader` | `validate()` — null check after load |
-| `Services_RepositoryImpl` | constructor — `factory.getCollection(INFRASTRUCTURE_DATA_BASE_NAME, SERVICES_COLLECTION_NAME)` |
+| `Services_RepositoryImpl` | per call — private `collection()` helper resolves `factory.getCollection(INFRASTRUCTURE_DATA_BASE_NAME, SERVICES_COLLECTION_NAME)` lazily |
 | `Services_Service` | service bookkeeping |
 
 ## Stored in

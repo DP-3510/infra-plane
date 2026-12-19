@@ -34,6 +34,13 @@ public class SavedServiceReports {
         return performanceConfig;
     }
 
+    // drops the cached InfraPlanePerformanceModule so the next access
+    // re-resolves the instance registered by the latest rebuild; runs
+    // under the same class monitor as every other static cache method
+    public static synchronized void resetPerformanceConfig() {
+        performanceConfig = null;
+    }
+
     private static synchronized void tryToClear() {
         long idleTtlMs = performanceConfig().getSavedEntitiesIdleTtlMs();
 

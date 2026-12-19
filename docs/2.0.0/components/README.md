@@ -26,7 +26,7 @@ machinery lives in the evergreen tree — linked per group below.
 | `L2DataLoadController` | `loaders` | `LxDataLoadControllerInt`: runs `MongoDBModule_EnvLoader`, registers + builds `InfraPlanePerformanceModule`, runs `MongoDBSecrets_EnvLoader`, `AdditionalVaultSecrets_EnvLoader`, `AdditionalSecrets_Loader` |
 | `MongoDBModule_EnvLoader` / `MongoDBSecrets_EnvLoader` / `AdditionalVaultSecrets_EnvLoader` | `loaders.env` | Env-source loaders for the all-or-nothing `MONGO_DB_*` group and the `MONGO_DB_AUTH_*`/`ADDITIONAL_VAULT_*` secrets |
 | `AdditionalSecrets_Loader` | `loaders.remote` | Remote Vault fetch via core `VaultServerAdapterModule` + `getPreferredHttpClient`; gated on `VAULT_USE && MONGO_DB_AUTH`; removes coordinates after fetch |
-| `L1CommandSetter` | `setters` | Registers the 18 infra-plane terminal commands (`$ help` replace + 5 `ls-*` + 5 `rl-*` + 5 `pg-*` + 2 `spring-*`) |
+| `L1CommandSetter` | `setters` | Registers the 22 infra-plane terminal registrations (20 `placeCommand` + 2 `replaceCommand`: `$ help` → `L1HelpCommand`, `$ rb-modules` → `InfraPlaneBuildModulesCommand` overlay) — 5 `ls-*` + 5 `rl-*` + 5 `pg-*` + 3 `spring-*` + `$ mongo-status` + `$ iperf-stats` |
 | `MongoDBSetter` | `setters` | Spring `@Configuration`: `MongoClient`/`MongoCredential`/SSL context beans (gated on `MongoDBModule.WERE_LOADED`) + `MongoCollectionFactory` existence-checked collection resolution |
 
 ## HTTP layer
@@ -60,7 +60,9 @@ documented field-by-field in [../../service/data-models.md](../../service/data-m
 | List | `$ ls-services`, `$ ls-configs`, `$ ls-reports`, `$ ls-tokens`, `$ ls-entities` | `commands.entities.list` |
 | Reload | `$ rl-services`, `$ rl-configs`, `$ rl-reports`, `$ rl-tokens`, `$ rl-entities` | `commands.entities.reload` |
 | Purge | `$ pg-services`, `$ pg-configs`, `$ pg-reports`, `$ pg-tokens`, `$ pg-entities` | `commands.entities.purge` |
-| Spring lifecycle | `$ spring-stop`, `$ spring-start` | `commands.lifecycle` |
+| Spring lifecycle | `$ spring-stop`, `$ spring-start`, `$ spring-restart` (atomic stop+start under the lifecycle lock) | `commands.lifecycle` |
+| Status | `$ mongo-status` (module statics + client/connection probe + per-collection `EXISTS`/`MISSING`/`UNKNOWN`/`SKIPPED`), `$ iperf-stats` (performance-module knobs) | `commands.status` |
+| Modules | `$ rb-modules` (replaceCommand overlay: core rebuild + env-data/secrets/perf-cache rebuild) | `commands.modules` |
 
 Every `rl-*`/`pg-*` command submits a workload to the core execution engine via
 `execution.SavedEntitiesExecutor` and prints a `WORKLOAD_RUN_ID` row — see

@@ -18,17 +18,17 @@ and the `ModuleManager` touchpoints. The boot order is covered separately in
 |---------|------|-----------|
 | `io.github.dp3510.infra_plane` (root) | Spring Boot entry point | `Main` — `@SpringBootApplication` + `@ComponentScan(basePackages = {"io.github.dp3510.infra_plane", "io.github.dp3510.core"})` |
 | `main/` | L2 starter | `L2AppStarterImpl implements LxAppStarterInt` |
-| `modules/` | Static configuration holders + perf config POJO + spring runtime holder | `MongoDBModule` (public static fields + `WERE_LOADED` flag), `EndPointModule` (`/infra-plane` endpoint path constants), `InfraPlanePerformanceModule` (immutable knobs, `resolve()` via `ModuleManager.getModule`), `SpringRuntimeModule` (the `"spring-runtime"` additional-module holder owning the volatile `ConfigurableApplicationContext` + lifecycle lock; `start()`/`stop()`/`launchInitial()`/`clearSecrets()`), `SpringApplicationRunnerInt` + `SpringBootApplicationRunner` (production runner pinning `DEFAULT_PROPERTIES` graceful-shutdown values) |
+| `modules/` | Static configuration holders + perf config POJO + spring runtime holder | `MongoDBModule` (public static, non-`volatile` fields + `WERE_LOADED` flag), `EndPointModule` (`/infra-plane` endpoint path constants), `InfraPlanePerformanceModule` (immutable knobs, `resolve()` via `ModuleManager.getModule`), `SpringRuntimeModule` (the `"spring-runtime"` additional-module holder owning the volatile `ConfigurableApplicationContext` + lifecycle lock; `start()`/`stop()`/`restart()`/`launchInitial()`/`clearSecrets()`/`rebuildConfigurationModules()`/`getBean`, env-identity refresh of the two data-load controllers), `SpringApplicationRunnerInt` + `SpringBootApplicationRunner` (production runner pinning `DEFAULT_PROPERTIES` graceful-shutdown values) |
 | `builders/env/modules/` | Env-var builder | `InfraPlanePerformanceModuleBuilder implements LxBuildableInt<InfraPlanePerformanceModule>`; parses `INFRA_PLANE_SAVED_ENTITIES_IDLE_TTL_MS`, `INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE`, `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` |
 | `loaders/` | L2 load orchestration | `L2DataLoadController implements LxDataLoadControllerInt` (`loadEnvData`, `loadRemoteData`, `loadEnvSecrets`, `loadRemoteSecrets`) |
 | `loaders/env/` | Environment-variable loaders | `MongoDBModule_EnvLoader` (parses `MONGO_DB_*` + collection names into `MongoDBModule` statics), `MongoDBSecrets_EnvLoader` (`MONGO_DB_AUTH_*` into the secret store), `AdditionalVaultSecrets_EnvLoader` (`ADDITIONAL_VAULT_SECRET_PATH`/`TOKEN`) |
 | `loaders/remote/` | Remote (Vault) secrets | `AdditionalSecrets_Loader` — reads Vault coordinates from the secret store and fetches secrets via core `VaultServerAdapterModule.fetchSecrets` |
 | `setters/` | Boot-time wiring | `L1CommandSetter` (terminal command registration), `MongoDBSetter` (`@Configuration` — `@Bean MongoClient`, `@Bean MongoCollectionFactory`) |
-| `commands/` | Terminal commands | `main/L1HelpCommand` (replaces `$ help`); `entities/list/` (`$ ls-*`), `entities/reload/` (`$ rl-*`), `entities/purge/` (`$ pg-*`), `lifecycle/` (`$ spring-stop`, `$ spring-start` — thin adapters over `SpringRuntimeModule`) — all implement core `LxCommandInt`/`LxNonInteractiveCommandInt` |
+| `commands/` | Terminal commands | `main/L1HelpCommand` (replaces `$ help`); `entities/list/` (`$ ls-*`), `entities/reload/` (`$ rl-*`), `entities/purge/` (`$ pg-*`), `lifecycle/` (`$ spring-stop`, `$ spring-start`, `$ spring-restart` — thin adapters over `SpringRuntimeModule`), `status/` (`$ mongo-status`, `$ iperf-stats`), `modules/` (`InfraPlaneBuildModulesCommand` — `replaceCommand` overlay of core's `$ rb-modules`) — all implement core `LxCommandInt`/`LxNonInteractiveCommandInt` |
 | `controllers/` | REST endpoints | `Base_Controller`, `Services_Controller`, `Configs_Controller`, `Tokens_Controller`, `ServiceReports_Controller`, `Universal_Controller` — all `@RestController` under `EndPointModule.ROOT_END_POINT` (`/infra-plane`) |
 | `services/` | Service + authorization layer | `Services_Service`, `Configs_Service`, `Tokens_Service`, `ServiceReports_Service`, `Universal_Service` — five `@Service` beans; plus unannotated `Base_Service` exposing `static String status()` |
 | `repositories/interfaces/` | Repository contracts | `Services_RepositoryInt`, `Configs_RepositoryInt`, `Tokens_RepositoryInt`, `ServiceReports_RepositoryInt`, `Universal_RepositoryInt` (`X_RepositoryInt` naming, not core's `Lx...Int`) |
-| `repositories/implementations/` | MongoDB persistence | `X_RepositoryImpl` — `@Repository`, constructor-injected `MongoDBSetter.MongoCollectionFactory`, self-register into `ModuleManager` |
+| `repositories/implementations/` | MongoDB persistence | `X_RepositoryImpl` — `@Repository`, constructor-injected `MongoDBSetter.MongoCollectionFactory`, self-register into `ModuleManager`, resolve collections per call via the factory (self-healing; no cached `MongoCollection` field) |
 | `security/` | Authorization | `SecurityController` (static facade), `ValidateAction` (static permission validators) |
 | `models/` | Document POJOs | `service/` (`Service_Model`, `DataBase_Model`, `Collection_Model`, `Permissions_Model` enum `READ/WRITE/DELETE`, `Report_Model`), `config/` (`Config_Model`), `token/` (`Token_Model`, `AllowedEndPoints_Model`), `service_report/` (`ServiceReport_Model`) |
 | `tools/` | Shared helpers | `AuthHashSupport` (SHA-256 via core `Parse.toSha256`), `BatchingSupport` (`chunkRanges` for universal batching), `QuickEntitiesAccess` (read-through cache facade), `InfraPlaneVersion`, `saved_entities/` (`SavedServices`, `SavedConfigs`, `SavedServiceReports`, `SavedTokens`) |
@@ -99,13 +99,18 @@ operate on the `Saved*` stores directly — see
   `MongoClientSettings` from `MongoDBModule` host/port plus core
   `NetworkModule` SSL/mTLS flags; credentials via `secretManager.use` on
   `MONGO_DB_AUTH_*`; keystore/truststore passwords read as `char[]` and wiped
-  with `Arrays.fill`) and `mongoCollectionFactory(MongoClient)`.
+  with `Arrays.fill`; returns `null` — degraded mode, never throws — when
+  mongo is disabled/unloaded, auth secrets are missing, or SSL material
+  fails) and `mongoCollectionFactory(ObjectProvider<MongoClient>)` (a null
+  client yields a null-client factory, so the context still launches).
 - Constructor injection into `private final` fields everywhere; no `@Autowired`.
-- Repositories resolve their `MongoCollection<Document>` in the constructor via
-  `factory.getCollection(MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, <collection name>)`
-  and then call `ModuleManager.addModule(X_RepositoryInt.class, this)` so the
-  same instances are reachable **outside** Spring — `QuickEntitiesAccess` and
-  `SecurityController` fetch them with `ModuleManager.requireModule(X_RepositoryInt.class)`.
+- Repositories keep the factory and resolve their `MongoCollection<Document>`
+  **per call** via `factory.getCollection(MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, <collection name>)`
+  (fixed repos through a `collection()` helper that null-checks the
+  `MongoDBModule` statics first), then call
+  `ModuleManager.addModule(X_RepositoryInt.class, this)` in the constructor so
+  the same instances are reachable **outside** Spring — `QuickEntitiesAccess`
+  and `SecurityController` fetch them with `ModuleManager.requireModule(X_RepositoryInt.class)`.
   This dual registration (Spring bean + typed module) is the bridge between the
   HTTP layer and the static security/cache helpers.
 
@@ -119,7 +124,7 @@ operate on the `Saved*` stores directly — see
 | `getTerminal()` → `TerminalModule` | `L1CommandSetter`, `Main` | command registry (`placeCommand`/`replaceCommand`) and `terminal.start()` |
 | `getTerminalProgressController()` | `L2AppStarterImpl` | `l2-bootstrap` progress session (4 steps) |
 | `getMainModule()` | `Base_Service.status`, `Main` catch block | `APP_NAME`, `CORE_VERSION` |
-| `getBuilderRegistry()` | `L2DataLoadController` | registers `InfraPlanePerformanceModuleBuilder` under key `"infra-plane-performance"` (not reachable via core's `$ rb-modules`, which iterates fixed key lists) |
+| `getBuilderRegistry()` | `L2DataLoadController` | registers `InfraPlanePerformanceModuleBuilder` under key `"infra-plane-performance"` (outside core's fixed `$ rb-modules` key lists — rebuilt instead by the infra-plane `$ rb-modules` overlay's `loadEnvData` pass) |
 | `addModule`/`replaceModule`/`existModule`/`getModule`/`removeModule` (typed) | `L2DataLoadController` (`InfraPlanePerformanceModule.class`), repository constructors (`X_RepositoryInt.class`), `SpringRuntimeModule.removeStaleRepositoryModules` (`removeModule` ×4 on stop/launch-failure) | typed module registry |
 | `requireModule` | `QuickEntitiesAccess` | typed lookup returning `ProcessingResult<T>` |
 | `addAdditionalModule`/`getAdditionalModules` (keyed) | `Main.springBootStart`, `SpringRuntimeModule.get`, the `commands/lifecycle/` commands | `"spring-runtime"` holder registration/fetch |

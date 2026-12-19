@@ -30,9 +30,14 @@ database/collection name variables, and `MongoDBSetter` builds the `MongoClient`
 When `false`, the loader accepts the value, skips the rest of the group and clears
 all dependent `MongoDBModule` fields.
 
-> `MONGO_DB_USE=false` is accepted by the configuration loader, but the repositories
-> still need a `MongoClient` to initialize, so the service cannot stay up with
-> persistence disabled. Treat `MONGO_DB_USE=true` as the supported production mode.
+> `MONGO_DB_USE=false` is accepted by the configuration loader and runs the
+> service in **degraded mode**: `MongoDBSetter.mongoClient()` returns `null`,
+> the `mongoCollectionFactory` bean is built with a null client, the Spring
+> context still launches, and every MongoDB-backed call fails per-request
+> with a clean `ProcessingResult` error (`$ mongo-status` reports the
+> collection rows as `SKIPPED`; `$ rl-*` reloads refuse up front). Treat
+> `MONGO_DB_USE=true` with a reachable MongoDB as the supported production
+> mode.
 
 ## Example
 

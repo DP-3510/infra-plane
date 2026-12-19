@@ -12,6 +12,8 @@ import io.github.dp3510.infra_plane.commands.entities.list.*;
 import io.github.dp3510.infra_plane.commands.entities.reload.*;
 import io.github.dp3510.infra_plane.commands.entities.purge.*;
 import io.github.dp3510.infra_plane.commands.lifecycle.*;
+import io.github.dp3510.infra_plane.commands.modules.*;
+import io.github.dp3510.infra_plane.commands.status.*;
 
 public class L1CommandSetter {
 
@@ -55,6 +57,18 @@ public class L1CommandSetter {
 
             if (springCommandsResult == null || !springCommandsResult.getSuccess())
                 return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to register L1 spring lifecycle commands.");
+
+            // status commands
+            ProcessingResult<Boolean> statusCommandsResult = setStatusCommands(terminal);
+
+            if (statusCommandsResult == null || !statusCommandsResult.getSuccess())
+                return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to register L1 status commands.");
+
+            // modules commands
+            ProcessingResult<Boolean> modulesCommandsResult = setModulesCommands(terminal);
+
+            if (modulesCommandsResult == null || !modulesCommandsResult.getSuccess())
+                return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to register L1 modules commands.");
 
             return ProcessingResult.success(LogStatus.INFO, "L1 terminal commands were registered.", true);
         }
@@ -206,10 +220,57 @@ public class L1CommandSetter {
             if (springStartCommandResult == null || !springStartCommandResult.getSuccess())
                 return ProcessingResult.error(LogStatus.ERROR, "Failed to register the [$ spring-start] command.");
 
+            ProcessingResult<Boolean> springRestartCommandResult = terminal.placeCommand("$ spring-restart", new SpringRestartCommand());
+
+            if (springRestartCommandResult == null || !springRestartCommandResult.getSuccess())
+                return ProcessingResult.error(LogStatus.ERROR, "Failed to register the [$ spring-restart] command.");
+
             return ProcessingResult.success(LogStatus.INFO, "L1 spring lifecycle commands were registered.", true);
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while registering L1 spring lifecycle commands.", e);
+        }
+    }
+
+    private ProcessingResult<Boolean> setStatusCommands(
+        TerminalModule terminal
+    ) {
+        try {
+            ProcessingResult<Boolean> mongoStatusCommandResult = terminal.placeCommand("$ mongo-status", new MongoStatusCommand());
+
+            if (mongoStatusCommandResult == null || !mongoStatusCommandResult.getSuccess())
+                return ProcessingResult.error(LogStatus.ERROR, "Failed to register the [$ mongo-status] command.");
+
+            ProcessingResult<Boolean> infraPlanePerformanceStatsCommandResult = terminal.placeCommand("$ iperf-stats", new InfraPlanePerformanceStatsCommand());
+
+            if (infraPlanePerformanceStatsCommandResult == null || !infraPlanePerformanceStatsCommandResult.getSuccess())
+                return ProcessingResult.error(LogStatus.ERROR, "Failed to register the [$ iperf-stats] command.");
+
+            return ProcessingResult.success(LogStatus.INFO, "L1 status commands were registered.", true);
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while registering L1 status commands.", e);
+        }
+    }
+
+    private ProcessingResult<Boolean> setModulesCommands(
+        TerminalModule terminal
+    ) {
+        try {
+            // overlay: replaces the core [$ rb-modules] with the
+            // infra-plane variant that additionally rebuilds the env
+            // data, the secrets and the performance config caches; the
+            // core command is already placed by the terminal module
+            // constructor before this setter runs
+            ProcessingResult<Boolean> buildModulesCommandResult = terminal.replaceCommand("$ rb-modules", new InfraPlaneBuildModulesCommand());
+
+            if (buildModulesCommandResult == null || !buildModulesCommandResult.getSuccess())
+                return ProcessingResult.error(LogStatus.ERROR, "Failed to register the [$ rb-modules] command.");
+
+            return ProcessingResult.success(LogStatus.INFO, "L1 modules commands were registered.", true);
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while registering L1 modules commands.", e);
         }
     }
 }

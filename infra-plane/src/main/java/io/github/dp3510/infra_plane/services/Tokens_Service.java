@@ -16,10 +16,7 @@ import io.github.dp3510.infra_plane.security.SecurityController;
 public class Tokens_Service {
     // VARIABLES
     private final Tokens_RepositoryImpl tokensRepository;
-    
-    public final String dataBaseName = MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME;
-    public final String collectionName = MongoDBModule.TOKENS_COLLECTION_NAME;
-    
+
     // CONSTRUCTORS
     public Tokens_Service(
         Tokens_RepositoryImpl tokensRepository
@@ -34,7 +31,7 @@ public class Tokens_Service {
         String id
     ) {
         try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.TOKENS_COLLECTION_NAME, Permissions_Model.READ))
                 return tokensRepository.checkExistanceById(id);
             
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
@@ -50,7 +47,7 @@ public class Tokens_Service {
         String id
     ) {
         try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.TOKENS_COLLECTION_NAME, Permissions_Model.READ))
                 return tokensRepository.fetchById(id);
             
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
@@ -67,7 +64,7 @@ public class Tokens_Service {
         Token_Model newToken
     ) {
         try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.TOKENS_COLLECTION_NAME, Permissions_Model.WRITE))
                 return tokensRepository.place(newToken);
             
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
@@ -83,7 +80,7 @@ public class Tokens_Service {
         Token_Model tokenToUpdate
     ) {
         try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))            
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.TOKENS_COLLECTION_NAME, Permissions_Model.WRITE))
                 return tokensRepository.replaceById(tokenToUpdate);
             
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
@@ -100,7 +97,7 @@ public class Tokens_Service {
         String id
     ) {
         try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.DELETE))
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.TOKENS_COLLECTION_NAME, Permissions_Model.DELETE))
                 return tokensRepository.removeById(id);
             
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");

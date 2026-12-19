@@ -46,14 +46,20 @@ Details: [migration.md](migration.md) §3 and the core `docs/2.0.0/platform-supp
 
 ## MongoDB connectivity expectations
 
-- `MONGO_DB_HOST`/`MONGO_DB_PORT` must be reachable from the service at bootstrap; the
-  driver connects lazily per operation, but repositories resolve collections during Spring
-  context startup, so an unreachable MongoDB fails startup.
+- `MONGO_DB_HOST`/`MONGO_DB_PORT` must be reachable from the service for the
+  MongoDB-backed surface to work; the driver connects lazily per operation and
+  repositories resolve collections **per call**, so the context still boots when
+  MongoDB is unreachable — calls then fail per-request with clean errors
+  (degraded mode, not a startup failure; see
+  [known-issues.md](known-issues.md)).
 - Authentication is enabled with `MONGO_DB_AUTH=true` plus the `MONGO_DB_AUTH_*` secrets
   (environment or Vault); see [getting-started.md](getting-started.md) §7.
-- Collection names are operator-chosen via the `*_COLLECTION_NAME` variables; the service
-  checks collection existence at startup and does not create missing databases or
-  collections implicitly — provision them beforehand.
+- Collection names are operator-chosen via the `*_COLLECTION_NAME` variables; the
+  service probes database and collection existence **per repository call** and does
+  not create missing databases or collections implicitly — provision them beforehand,
+  though a namespace created after boot becomes reachable on the next call without a
+  restart (at the cost of a live metadata probe per call). `$ mongo-status` reports
+  the live `EXISTS`/`MISSING`/`UNKNOWN`/`SKIPPED` state per collection.
 
 ## No parity claim
 

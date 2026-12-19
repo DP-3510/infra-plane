@@ -46,8 +46,9 @@ Contract details verified against source:
   `ModuleManager.requireModule(X_RepositoryInt.class)` — the registration the
   repository constructors perform (see
   [repositories.md](../interfaces/repositories.md#wiring-and-module-registration)).
-  A missing module returns `null` **without** an additional log from
-  `QuickEntitiesAccess` (the registry lookup itself reports the failure).
+  A missing module returns `null` after logging a distinct `WARNING`
+  identifying the absent repository module (previously the failure surfaced
+  only through the registry's own log).
 - **Repository failure:** any unsuccessful `fetchById` result logs
   `LogStatus.WARNING` (`"Service/Config/Report/Token [id] does not exist."`)
   and returns `null` — the entity is **not** negatively cached.
@@ -98,4 +99,4 @@ contract and command table.
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-19

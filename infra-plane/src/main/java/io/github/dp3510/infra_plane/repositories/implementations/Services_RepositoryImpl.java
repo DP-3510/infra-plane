@@ -22,14 +22,14 @@ import io.github.dp3510.infra_plane.tools.saved_entities.SavedServices;
 @Repository
 public class Services_RepositoryImpl implements Services_RepositoryInt {
     // VARIABLES
-    private final MongoCollection<Document> COLLECTION;
+    private final MongoDBSetter.MongoCollectionFactory FACTORY;
 
     // CONSTRUCTORS
     @SuppressWarnings("this-escape")
     public Services_RepositoryImpl(
         MongoDBSetter.MongoCollectionFactory factory
     ) {
-        this.COLLECTION = factory.getCollection(MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.SERVICES_COLLECTION_NAME).getData();
+        this.FACTORY = factory;
         if (!ModuleManager.addModule(Services_RepositoryInt.class, this))
             ProcessingResult.error(LogStatus.ERROR, "Failed to register SERVICES_REPOSITORY typed module.");
     }
@@ -40,10 +40,14 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
         String id
     ) {
         try {
+            ProcessingResult<MongoCollection<Document>> collectionResult = collection();
+            if (!collectionResult.getSuccess())
+                return ProcessingResult.error(collectionResult.getLog());
+
             if (id == null || id.isEmpty())
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.") ;
 
-            if (COLLECTION.find(eq("_id", id)).first() == null)
+            if (collectionResult.getData().find(eq("_id", id)).first() == null)
                 return ProcessingResult.success(LogStatus.INFO, "Service existance checked by id successfully.", false);
             else
                 return ProcessingResult.success(LogStatus.INFO, "Service existance checked by id successfully.", true);
@@ -58,10 +62,14 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
         String id
     ) {
         try {
+            ProcessingResult<MongoCollection<Document>> collectionResult = collection();
+            if (!collectionResult.getSuccess())
+                return ProcessingResult.error(collectionResult.getLog());
+
             if (id == null)
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [requestedServiceId] is null.");
 
-            Document serviceDocument = COLLECTION.find(eq("_id", id)).first();
+            Document serviceDocument = collectionResult.getData().find(eq("_id", id)).first();
             if(serviceDocument == null)
                 return ProcessingResult.error(LogStatus.WARNING, "Service with id [" + id + "] doesn`t exist.");
 
@@ -150,6 +158,10 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
         Service_Model serviceToPlace
     ) {
         try {
+            ProcessingResult<MongoCollection<Document>> collectionResult = collection();
+            if (!collectionResult.getSuccess())
+                return ProcessingResult.error(collectionResult.getLog());
+
             if (serviceToPlace == null) return ProcessingResult.error(LogStatus.WARNING, "Variable [serviceToPlace] is null.");
             else {
                 ProcessingResult<Boolean> validationResult = serviceToPlace.validate();
@@ -220,7 +232,7 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
             }
             newServiceDocument.append("dataBaseList", dataBasesDocument);
 
-            COLLECTION.insertOne(newServiceDocument);
+            collectionResult.getData().insertOne(newServiceDocument);
             SavedServices.update(serviceToPlace.getId(), serviceToPlace);
 
             return ProcessingResult.success(LogStatus.INFO, "Service placed successfully.");
@@ -235,6 +247,10 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
         Service_Model serviceToReplace
     ) {
         try {
+            ProcessingResult<MongoCollection<Document>> collectionResult = collection();
+            if (!collectionResult.getSuccess())
+                return ProcessingResult.error(collectionResult.getLog());
+
             if (serviceToReplace == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [serviceToReplace] is null.");
             else {
                 ProcessingResult<Boolean> validationResult = serviceToReplace.validate();
@@ -302,7 +318,7 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
             }
             serviceDocument.append("dataBaseList", dataBasesDocument);
 
-            COLLECTION.replaceOne(eq("_id", serviceToReplace.getId()), serviceDocument);
+            collectionResult.getData().replaceOne(eq("_id", serviceToReplace.getId()), serviceDocument);
             SavedServices.update(serviceToReplace.getId(), serviceToReplace);
 
             return ProcessingResult.success(LogStatus.INFO, "Service replaced by id successfully.");
@@ -318,16 +334,34 @@ public class Services_RepositoryImpl implements Services_RepositoryInt {
         String id
     ) {
         try {
+            ProcessingResult<MongoCollection<Document>> collectionResult = collection();
+            if (!collectionResult.getSuccess())
+                return ProcessingResult.error(collectionResult.getLog());
+
             if (id == null)
                 return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null.");
 
-            COLLECTION.deleteOne(eq("_id", id));
+            collectionResult.getData().deleteOne(eq("_id", id));
             SavedServices.delete(id);
 
             return ProcessingResult.success(LogStatus.INFO, "Service removed by id successfully.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while removing service by id", e);
+        }
+    }
+
+    // OTHER
+    private ProcessingResult<MongoCollection<Document>> collection(
+    ) {
+        try {
+            if (MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME == null || MongoDBModule.SERVICES_COLLECTION_NAME == null)
+                return ProcessingResult.error(LogStatus.ERROR, "MongoDB configurations are not loaded.");
+
+            return FACTORY.getCollection(MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.SERVICES_COLLECTION_NAME);
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while resolving service collection", e);
         }
     }
 }

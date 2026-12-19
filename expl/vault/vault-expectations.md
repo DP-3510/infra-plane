@@ -76,7 +76,8 @@ After a successful response, infra-plane stores the three fetched values in
 `SecretManager` as `char[]` for `MongoDBSetter` to build the `MongoClient`
 credentials. It then removes `ADDITIONAL_VAULT_SECRET_PATH` and
 `ADDITIONAL_VAULT_SECRET_TOKEN` from `SecretManager`. After Spring Boot
-startup, `Main.clearSecrets()` additionally wipes `MONGO_DB_AUTH_DATA_BASE`,
+startup, `SpringRuntimeModule.clearSecrets()` (invoked by `Main`) additionally
+wipes `MONGO_DB_AUTH_DATA_BASE`,
 `MONGO_DB_AUTH_USER`, and `MONGO_DB_AUTH_PWD` from the secret store. Failed
 loading leaves the failure visible through `ProcessingResult` and does not
 provide usable credentials.

@@ -100,6 +100,34 @@ Keep a Changelog, and the project uses semantic versioning once published.
   down, and Spring still auto-starts at boot — the commands are runtime
   control only. Lifecycle transitions are serialized on a single lock in the
   new `spring-runtime` holder module (`SpringRuntimeModule`).
+- `$ spring-restart` terminal command for an atomic graceful stop+start under
+  the same lifecycle lock: the original launch arguments are preserved, the
+  data-load controllers are refreshed first when `$ env-edit` replaced the
+  environment, secrets are reseeded in boot order, and a stopped holder
+  degrades to a plain start.
+- `$ mongo-status` terminal command reporting `MongoDBModule` statics
+  (flags and names only, never secret values), `CLIENT_AVAILABLE`/
+  `CONNECTION` probe rows, and per-collection `EXISTS`/`MISSING`/`UNKNOWN`/
+  `SKIPPED` status — a down client never reads as "collections absent".
+- `$ iperf-stats` terminal command reporting `InfraPlanePerformanceModule`
+  registration, `ARE_SET`, and the three `INFRA_PLANE_*` tuning knobs.
+- `$ rb-modules` now covers infra-plane configuration modules: the command is
+  overlaid by `InfraPlaneBuildModulesCommand`, which runs the core rebuild
+  first and then reloads the L2 env data (`MongoDBModule` statics +
+  `InfraPlanePerformanceModule`), cycles secrets clear → reseed → clear so
+  env-edited values take effect while the secrets-absent steady state is
+  preserved, and invalidates every cached performance-config consumer.
+  `INFRA_PLANE_*`/`MONGO_DB_*` values are runtime-rebuildable; a running
+  context gets a `$ spring-restart` advisory for changed mongo coordinates.
+- Runtime resilience hardening: all four saved-entity repositories resolve
+  their MongoDB collection per call through `MongoCollectionFactory`
+  (self-healing, no cached `MongoCollection`; `Tokens_RepositoryImpl`'s
+  static collection removed); `MongoDBSetter.mongoClient()` degrades to a
+  null bean with loud errors instead of failing the context or silently
+  connecting unauthenticated; `SavedEntitiesExecutor.reload()` refuses while
+  Spring is stopped or mongo is effectively unavailable instead of wiping
+  the RAM caches; `$ env-edit` is honored by lifecycle commands through
+  env-identity refresh of the data-load controllers.
 
 ### Changed
 

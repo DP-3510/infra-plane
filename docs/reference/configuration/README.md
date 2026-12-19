@@ -63,15 +63,19 @@ unparsable value fails the whole load (`MongoDBModule_EnvLoader.java:40-42`).
 
 When `MONGO_DB_USE=false` the loader accepts the value, clears every dependent
 variable (`clearDependentModules`, `MongoDBModule_EnvLoader.java:26-37`), and
-skips the rest of the group. Note: repositories still require a `MongoClient`,
-so `MONGO_DB_USE=false` is not a supported way to run without persistence — see
+skips the rest of the group. The service then runs in **degraded mode**:
+`mongoClient()` returns `null`, the factory bean wraps the absent client, the
+context still launches, and every MongoDB-backed call fails per-request — see
+[../../operations/known-issues.md](../../operations/known-issues.md) and
 [../../2.0.0/getting-started.md](../../2.0.0/getting-started.md).
 
 ## Infra-plane-owned variables — database & collection names
 
 Same loader and same all-or-nothing gate: all five are required when
-`MONGO_DB_USE=true` and are not parsed at all when it is `false`. Consumed by
-`MongoCollectionFactory` in the four `*RepositoryImpl` constructors.
+`MONGO_DB_USE=true` and are not parsed at all when it is `false`. Consumed
+per call by `MongoCollectionFactory.getCollection` inside the four
+`*RepositoryImpl` `collection()` helpers (resolved on every repository
+operation, re-read from the statics on every `$ rb-modules` rebuild).
 
 | Variable | Type | Default | Required when | Source |
 |----------|------|---------|---------------|--------|
@@ -140,9 +144,14 @@ non-fatal: `L2DataLoadController` logs the builder error and continues boot on
   (`modules/SpringRuntimeModule.java`) removes
   `MONGO_DB_AUTH_DATA_BASE`, `MONGO_DB_AUTH_USER`, `MONGO_DB_AUTH_PWD`,
   `KEY_STORE_PWD`, and `TRUST_STORE_PWD` from the secret store after Spring Boot
-  starts — and again after every `$ spring-start` relaunch, which reseeds the
-  secrets first. The `ADDITIONAL_VAULT_*` coordinates are already gone —
-  `AdditionalSecrets_Loader` removes them itself.
+  starts — and again after every `$ spring-start`/`$ spring-restart` relaunch,
+  which reseeds the secrets first. `$ rb-modules` runs a wider
+  clear → reseed → clear cycle (see
+  [../../service/secrets-management.md](../../service/secrets-management.md))
+  so env-edited secret values overwrite the fill-if-absent loaders while the
+  secrets-absent steady state is preserved. The `ADDITIONAL_VAULT_*`
+  coordinates are already gone — `AdditionalSecrets_Loader` removes them
+  itself.
 
 ## Core-owned variable families (pointer table)
 

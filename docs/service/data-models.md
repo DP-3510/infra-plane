@@ -27,9 +27,14 @@ the JSON shape follows the Java getters, not the BSON shape documented here.
 All four dedicated collections live in a single database whose name comes from
 `INFRASTRUCTURE_DATA_BASE_NAME`; each collection name is its own env var. The
 values are parsed by `MongoDBModule_EnvLoader.tryToLoad()` into the static
-fields of `io.github.dp3510.infra_plane.modules.MongoDBModule`, then consumed
-by the repository constructors through
+fields of `io.github.dp3510.infra_plane.modules.MongoDBModule`, then read
+**per call** by each repository's private `collection()` resolver through
 `MongoDBSetter.MongoCollectionFactory.getCollection(dataBaseName, collectionName)`.
+Because resolution is lazy, a namespace created after boot — or a
+`MongoDBModule` static refreshed by `$ rb-modules`/`$ spring-restart` —
+becomes reachable without a code change; each call pays a live database +
+collection existence probe (see
+[../api/components/mongo-collection-factory.md](../api/components/mongo-collection-factory.md)).
 
 | Env var | `MongoDBModule` field | MongoDB role | Parsed in |
 |---------|----------------------|--------------|-----------|
@@ -281,4 +286,4 @@ required `_id`.
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-19

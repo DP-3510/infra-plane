@@ -52,9 +52,11 @@ Verified against the boot path and core platform constraints:
 - **MongoDB reachable from the container** — `MONGO_DB_HOST`/`MONGO_DB_PORT`
   must resolve inside the container network; there is no embedded fallback
   (see [../getting-started.md](../getting-started.md)).
-- **Provision the namespace beforehand** — the service checks database and
-  collection existence at startup and does not create missing collections
-  implicitly.
+- **Provision the namespace beforehand** — the service probes database and
+  collection existence **per repository call** and does not create missing
+  collections implicitly; a namespace created after boot resolves on the next
+  call without a restart (each call pays a live metadata probe — see
+  `$ mongo-status` for the live `EXISTS`/`MISSING` state).
 - **Env vars** — the full set is the 17 infra-plane-owned variables plus the
   core families; see [../configuration.md](../configuration.md) and
   [../../reference/configuration/README.md](../../reference/configuration/README.md).
@@ -86,4 +88,4 @@ Verified against the boot path and core platform constraints:
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-19

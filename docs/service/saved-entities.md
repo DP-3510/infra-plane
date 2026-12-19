@@ -91,10 +91,12 @@ Per-var reference pages:
 
 `L1CommandSetter` registers the **15 saved-entity commands** below — five per
 family — during L2 bootstrap, plus `$ help` entries in `L1HelpCommand` under
-the groups "List entities", "Reload entities", "Purge entities". Two further
-`$ spring-stop`/`$ spring-start` lifecycle commands (17 `placeCommand`
-registrations in total) are unrelated to these stores — see
-[../operations/terminal.md](../operations/terminal.md#spring-lifecycle-commands).
+the groups "List entities", "Reload entities", "Purge entities". The full
+registration surface is now 22 calls — 20 `placeCommand` (the 15 entity
+commands + 3 `spring-*` lifecycle + `$ mongo-status` + `$ iperf-stats`) and
+2 `replaceCommand` (`$ help`, `$ rb-modules` overlay) — see
+[../operations/terminal.md](../operations/terminal.md) and
+[../reference/conventions/command-naming.md](../reference/conventions/command-naming.md).
 
 | Command | Class | Interface | Effect |
 |---------|-------|-----------|--------|
@@ -170,6 +172,19 @@ Static facade with two entry points, `reload(store)` →
 under a static `ENGINE_LOCK`, so **one saved-entity engine run is in flight at
 a time across all four stores** — run-id → outcome correlation stays trivially
 correct and the `$ rl-entities`/`$ pg-entities` fan-outs cannot interleave.
+
+**Reload precondition:** `reload()` refuses with an `ERROR` result — before
+any workload is registered — unless `SpringRuntimeModule.get()` returns a
+holder whose context `isRunning()` **and** mongo is effectively available
+(`Boolean.TRUE.equals(MongoDBModule.MONGO_DB_USE) &&
+MongoDBModule.WERE_LOADED`). The guard exists because the reload task wipes
+the RAM cache before re-fetching each id through repository beans that only
+exist while the context runs — without it a `$ rl-*` on a stopped context
+(or with `MONGO_DB_USE=false`, where `WERE_LOADED` is still `true` but the
+statics are null) would leave every cache silently empty. Declared residual:
+`MONGO_DB_USE=true` with a failed `MongoClient` build still passes the
+statics check (the client probe lives on the context-bound factory bean).
+`purge()` is intentionally unguarded — it is RAM-only.
 
 - **Registration:** each workload registers once per engine instance; the
   `ConcurrentHashMap<String, RegisteredWorkload>` record holds

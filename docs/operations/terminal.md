@@ -31,10 +31,14 @@ are documented in the core repository at
    rejected; unknown names produce a warning. All infra-plane commands are
    non-interactive/snapshot — none consumes follow-up input.
 
-## Infra-plane commands (18 registrations)
+## Infra-plane commands (22 registration calls over 21 names + 1 overlay)
 
-Registered by `L1CommandSetter` in five groups; descriptions are verbatim
-from `L1HelpCommand` (`commands/main/L1HelpCommand.java:22-51`). The five
+Registered by `L1CommandSetter` in eight groups; descriptions are verbatim
+from `L1HelpCommand` (`commands/main/L1HelpCommand.java:22-65`). Counting
+convention: `L1CommandSetter` issues **22 registration calls** — 20
+`placeCommand` (5 `ls-*` + 5 `rl-*` + 5 `pg-*` + 3 `spring-*` + 2 status)
+plus 2 `replaceCommand` (`$ help` and the `$ rb-modules` overlay, which
+replaces a core-registered name rather than adding one). The five
 entity kinds are `services`, `configs`, `reports`, `tokens`, and the
 aggregate `entities`.
 
@@ -69,6 +73,20 @@ in-memory caches — no engine involvement.
 | `$ rl-reports` | reloads saved reports from the database into RAM | `saved-reports-reload` |
 | `$ rl-tokens` | reloads saved tokens from the database into RAM | `saved-tokens-reload` |
 | `$ rl-entities` | reloads all saved entities from the database into RAM | runs the four sub-commands sequentially |
+
+**Reload precondition:** `SavedEntitiesExecutor.reload()` refuses the run
+with an `ERROR` result — before any workload is registered — unless the
+spring application context is running (`SpringRuntimeModule.isRunning()`)
+**and** MongoDB is effectively available
+(`Boolean.TRUE.equals(MongoDBModule.MONGO_DB_USE) && MongoDBModule.WERE_LOADED`).
+The second check is deliberately stronger than `WERE_LOADED` alone: the env
+loader reports `WERE_LOADED=true` even on `MONGO_DB_USE=false` (the group is
+skipped with null statics). Without this guard a reload while Spring is
+stopped would wipe each RAM cache and then fail every per-item refetch —
+leaving the caches silently empty. `$ pg-*` commands are unaffected
+(purge is RAM-only). Declared residual: with `MONGO_DB_USE=true` but the
+`MongoClient` build failed (e.g. `MONGO_DB_AUTH=true` with missing secrets),
+the statics check still passes and the reload degrades to per-item failures.
 
 ### Purge commands — execution-engine workloads
 
@@ -120,8 +138,9 @@ for operators:
 |---------|-------------|----------------|
 | `$ spring-stop` | gracefully stops the embedded spring application context | `SpringStopCommand` → `SpringRuntimeModule.stop()` |
 | `$ spring-start` | relaunches the embedded spring application context | `SpringStartCommand` → `SpringRuntimeModule.start()` |
+| `$ spring-restart` | atomically stops and relaunches the embedded spring application context | `SpringRestartCommand` → `SpringRuntimeModule.restart()` |
 
-Both commands are `LxNonInteractiveCommandInt` adapters over the
+All three commands are `LxNonInteractiveCommandInt` adapters over the
 `spring-runtime` holder module (`modules/SpringRuntimeModule.java`),
 registered in the `setSpringCommands` group of `L1CommandSetter` and listed
 under the `Spring lifecycle` group of `$ help`. All lifecycle transitions
@@ -154,9 +173,57 @@ are serialized on one lock inside the holder; the context reference is
   the secrets again. Starting while already running is rejected with a
   `WARNING`; a secret-reload or launch failure aborts before `run()` and
   leaves the holder in a retryable stopped state (cleanup already ran).
+- **Atomic restart**: `$ spring-restart` (`SpringRuntimeModule.restart()`)
+  performs the whole stop+start sequence under the same `lifecycleLock` —
+  no other lifecycle command can interleave. It snapshots the original
+  launch args before stopping (so the new context is launched with the
+  same arguments), refreshes the data-load controllers first if the
+  registered environment instance changed (an `$ env-edit` since boot is
+  honored), then runs the same reseed→launch→clear cycle as
+  `$ spring-start`. On a stopped holder it degrades to a start; a stop
+  failure aborts before relaunch, and a relaunch failure leaves an honest
+  stopped state.
+- **Environment freshness**: before every `start()`/`restart()`/
+  `rebuildConfigurationModules()` the holder compares the registered
+  `LxEnvironmentInt` instance by identity; if `$ env-edit` replaced it,
+  both data-load controllers are rebuilt against the new environment —
+  env edits to `MONGO_DB_*`/`INFRA_PLANE_*` take effect on the next
+  `$ spring-start`/`$ spring-restart`/`$ rb-modules` without a process
+  restart. (The running `MongoClient` bean itself is bound at context
+  creation, so changed mongo coordinates reach it only after a context
+  relaunch — `$ rb-modules` prints a `$ spring-restart` advisory when the
+  context is running.)
 - Spring still **auto-starts at boot** — `launchInitial` performs no secret
   reseed because secrets are loaded once by the core and L2 bootstrap; the
   commands are runtime control only.
+
+### Status commands
+
+| Command | Description | Implementation |
+|---------|-------------|----------------|
+| `$ mongo-status` | outputs mongo-db configuration and per-collection availability status | `MongoStatusCommand` |
+| `$ iperf-stats` | outputs infra-plane performance module registration and tuning knobs | `InfraPlanePerformanceStatsCommand` |
+
+Both are `LxNonInteractiveCommandInt` thin adapters registered in the
+`setStatusCommands` group of `L1CommandSetter` and listed under the
+`Status` group of `$ help`.
+
+- **`$ mongo-status`** always prints the `MongoDBModule` statics
+  (`MONGO_DB_USE`, `WERE_LOADED`, host, port, `MONGO_DB_AUTH` flag — never
+  secret values — and `INFRASTRUCTURE_DATA_BASE_NAME`), then
+  `CLIENT_AVAILABLE`/`CONNECTION` rows and one row per collection
+  (`SERVICES COLLECTION`, `CONFIGS COLLECTION`, `SERVICES REPORTS
+  COLLECTION`, `TOKENS COLLECTION`). The collection factory bean is
+  resolved from the running spring context via
+  `SpringRuntimeModule.getBean`; when mongo is disabled or not loaded the
+  probe rows print `SKIPPED`, when the probe cannot determine existence
+  (no context, no bean, client down, failed connection, null names) they
+  print `UNKNOWN`, and only a live client prints `EXISTS`/`MISSING` — a
+  client-down state never reads as "collections absent".
+- **`$ iperf-stats`** prints `REGISTRATION` (`REGISTERED`/`NOT_REGISTERED`)
+  for the `InfraPlanePerformanceModule` typed module plus `ARE_SET` and
+  the three knobs (`SAVED_ENTITIES_IDLE_TTL_MS`,
+  `SAVED_ENTITIES_MAX_SIZE`, `UNIVERSAL_BATCH_SIZE`).
 
 ## Core built-in commands (28)
 
@@ -205,7 +272,7 @@ repository (`core/docs/operations/terminal.md`,
 | `$ env-var` | inspects a single environment variable |
 | `$ env-edit` | edits an environment variable in the runtime snapshot |
 | `$ rb-tools` | rebuilds core tools |
-| `$ rb-modules` | rebuilds core modules from the current environment — **see limitation below** |
+| `$ rb-modules` | rebuilds core modules **and** infra-plane configuration modules — see below |
 | `$ ld-ntw-sec` | loads network secrets (Vault path, Phase 2) |
 | `$ rm-sec` | removes secrets from the secret store |
 
@@ -217,18 +284,47 @@ Commands that inspect Phase-2 modules — `$ ntw-stats`, `$ vlt-stats`,
 `MAIN_MODULE_CORE_AUTO_START=false` (the default). Set the flag to enable
 them; see [../guides/configuration.md](../guides/configuration.md).
 
-### `$ rb-modules` limitation for infra-plane
+### Infra-plane modules rebuild (`$ rb-modules` overlay)
 
-`$ rb-modules` (`BuildModulesCommand`) calls core's
-`buildBasicModulesWithResult()` + `buildAdditionalModulesWithResult()`,
-which iterate only core's fixed module-key lists
-(`ModuleBuilderControllerModule` `BASIC_MODULE_KEYS` +
-`ADDITIONAL_MODULE_KEYS`). The infra-plane performance builder **is**
-registered in `BuilderRegistry` under key `infra-plane-performance`, but it
-is not in either key list — so `$ rb-modules` **cannot rebuild the
-infra-plane performance module**. `INFRA_PLANE_*` values are read once at
-bootstrap; redeploy to change them (also noted in
-[../guides/configuration.md](../guides/configuration.md)).
+`$ rb-modules` is registered by core's `CommandSetterModule`, then
+**overlaid** by `L1CommandSetter` via
+`terminal.replaceCommand("$ rb-modules", new InfraPlaneBuildModulesCommand())`
+(`commands/modules/InfraPlaneBuildModulesCommand.java`). One invocation now
+does four things, in order:
+
+1. **Core rebuild** — delegates verbatim to core's `BuildModulesCommand`,
+   which iterates core's fixed `BASIC_MODULE_KEYS` + `ADDITIONAL_MODULE_KEYS`
+   lists (`ModuleBuilderControllerModule`). The core outcome is printed by
+   the core command itself; the overlay does not gate on it.
+2. **App env-data rebuild** — `SpringRuntimeModule.rebuildConfigurationModules()`
+   first refreshes the data-load controllers if the registered environment
+   instance changed (an `$ env-edit` since boot is picked up), then runs
+   `L2DataLoadController.loadEnvData()`: `MongoDBModule` statics are fully
+   overwritten from the current environment and `InfraPlanePerformanceModule`
+   is rebuilt and upserted under its `infra-plane-performance` builder key.
+   A failed env-data load aborts **before** any secret is cleared.
+3. **Secrets clear → reseed → clear** — the five spring secrets
+   (`MONGO_DB_AUTH_*`, `KEY_STORE_PWD`, `TRUST_STORE_PWD`) are cleared, both
+   secret layers are reseeded in boot order (core env → core remote → L2
+   env → L2 remote), then cleared again. The leading clear defeats the
+   fill-if-absent env secret loaders so `$ env-edit`-ed values overwrite;
+   the trailing clear preserves the boot invariant that those secrets are
+   absent at steady state. `VAULT_USE` gating is unchanged — with Vault on,
+   remote fetch wins over env values. A reseed failure after the clear
+   leaves a partially-empty store with an honest error advising to re-run
+   `$ rb-modules` or `$ spring-start`.
+4. **Performance-cache invalidation + advisory** — every cached
+   `InfraPlanePerformanceModule` consumer is reset (`Saved*` static caches
+   plus the live `Universal_RepositoryImpl` bean when the context runs) so
+   the rebuilt instance is picked up lazily. When the spring context is
+   running, an INFO advisory prints: run `$ spring-restart` so the context
+   picks up changed mongo-db coordinates — the `MongoClient` bean is bound
+   at context creation and is not rebuilt by `$ rb-modules`.
+
+Net effect: `INFRA_PLANE_*` values and `MONGO_DB_*`/collection-name statics
+are now runtime-rebuildable via `$ rb-modules` (previously bootstrap-only);
+env-sourced secret edits take effect on the next rebuild/restart while
+Vault-fetched values are re-fetched on every reseed.
 
 ## Quick reference
 
@@ -236,7 +332,9 @@ bootstrap; redeploy to change them (also noted in
 infra-plane layer : $ help (L1HelpCommand) $ ls-{services,configs,reports,tokens,entities}
                     $ rl-{services,configs,reports,tokens,entities}
                     $ pg-{services,configs,reports,tokens,entities}
-                    $ spring-stop $ spring-start
+                    $ spring-stop $ spring-start $ spring-restart
+                    $ mongo-status $ iperf-stats
+                    ($ rb-modules is a core name overlaid by infra-plane)
 core layer        : $ clear $ gc $ start $ stop $ interrupt $ terminate
                     $ all-stats $ main-stats $ rtm-stats $ dbg-stats $ ntw-stats
                     $ vlt-stats $ cli-stats $ sec-stats $ prf-stats $ mod-stats

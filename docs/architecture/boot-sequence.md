@@ -167,7 +167,11 @@ exposure as the old exception path.
    (`KEY_STORE_PWD`/`TRUST_STORE_PWD`/Vault coordinates) then
    `L2DataLoadController` (`MONGO_DB_AUTH_*`), env then remote each — runs a
    fresh `SpringApplication` through the same runner, captures the new
-   context, and clears the secrets again. All transitions are serialized on
+   context, and clears the secrets again. `$ spring-restart` runs the same
+   transition atomically under the same lock — env refresh → stop → start —
+   degrading to a plain start on an already-stopped holder, aborting before
+   relaunch when the stop fails, and leaving an honest stopped state when the
+   relaunch itself fails. All transitions are serialized on
    the holder's lifecycle lock.
 
 ## Failure semantics
@@ -185,6 +189,7 @@ exposure as the old exception path.
 | `$ spring-start` launch failure (port in use, bean error) | ERROR + stale repository modules cleaned; layer stays stopped — retryable via another `$ spring-start` |
 | `$ spring-stop` on an already-stopped layer | WARNING "not running"; the idempotent stale-module cleanup still runs (heals failed-start residue) |
 | `$ spring-stop`/`$ spring-start` while the opposite transition runs | serialized on the holder's lifecycle lock; the loser sees post-transition state and reports WARNING |
+| `$ spring-restart` relaunch failure | ERROR; the holder reports the honest stopped state — retryable via `$ spring-start` |
 
 Every `shutdown(status != 0)` call above goes through core's
 `ShutdownControllerModule`, which two opt-in `MAIN_MODULE_*` switches can

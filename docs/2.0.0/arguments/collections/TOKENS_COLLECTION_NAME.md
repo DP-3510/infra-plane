@@ -37,7 +37,7 @@ export TOKENS_COLLECTION_NAME=tokens
 |-------|--------|
 | `MongoDBModule_EnvLoader` | `tryToLoad()` — via `LxEnvironmentInt.parseString()` |
 | `MongoDBModule_EnvLoader` | `validate()` — null check after load |
-| `Tokens_RepositoryImpl` | constructor — `factory.getCollection(INFRASTRUCTURE_DATA_BASE_NAME, TOKENS_COLLECTION_NAME)` |
+| `Tokens_RepositoryImpl` | per call — private `collection()` helper resolves `factory.getCollection(INFRASTRUCTURE_DATA_BASE_NAME, TOKENS_COLLECTION_NAME)` lazily |
 | `Tokens_Service` | service bookkeeping |
 
 ## Stored in

@@ -8,52 +8,64 @@ the `MongoClient` bean it wraps; connection parameters (host, port, auth, TLS)
 are owned by the configuration docs.
 
 **Source:** `setters/MongoDBSetter.java`
-(`MongoCollectionFactory` at lines 152–181, `mongoClient()` at 36–69,
-`mongoCollectionFactory()` bean at 147–150)
+(`MongoCollectionFactory` at lines 204–270, `mongoClient()` at 36–99,
+`mongoCollectionFactory()` bean at 191–202)
 **Audience:** contributors
 
 ## Beans
 
 | Bean | Type | Produced by | Notes |
 |------|------|-------------|-------|
-| `mongoClient` | `com.mongodb.client.MongoClient` | `MongoDBSetter.mongoClient()` (`@Bean`) | returns `null` (after logging `ERROR`) when `MongoDBModule.WERE_LOADED` is false; otherwise builds `MongoClientSettings` from `MONGO_DB_HOST`/`MONGO_DB_PORT`, enables SSL when core `NetworkModule.SSL_ENABLED`, loads trust/key stores for TLS/mTLS, and attaches `MongoCredential` only when `MONGO_DB_AUTH` is true **and** all three secrets (`MONGO_DB_AUTH_DATA_BASE`, `MONGO_DB_AUTH_USER`, `MONGO_DB_AUTH_PWD`) exist in the `LxSecretStoreInt` secret manager. Secret `char[]` material is wiped after use (`Arrays.fill(…, '\0')` in the SSL-context builder). |
-| `mongoCollectionFactory` | `MongoDBSetter.MongoCollectionFactory` | `MongoDBSetter.mongoCollectionFactory(MongoClient)` (`@Bean`) | thin wrapper holding the client; injected into all five repository constructors. |
+| `mongoClient` | `com.mongodb.client.MongoClient` | `MongoDBSetter.mongoClient()` (`@Bean`) | **degraded mode:** returns `null` (after logging `ERROR`, never throws) when `MongoDBModule.WERE_LOADED` is false, `MONGO_DB_USE` is not `true`, host/port are null, the SSL context cannot be built (SSL/mTLS enabled but trust/key store or password missing/failing), `MONGO_DB_AUTH=true` but any of the three auth secrets is absent (`LogStatus.SECURITY`), or the credential cannot be built. Otherwise builds `MongoClientSettings` from `MONGO_DB_HOST`/`MONGO_DB_PORT`, enables SSL when core `NetworkModule.SSL_ENABLED`, loads trust/key stores for TLS/mTLS, and attaches `MongoCredential` when `MONGO_DB_AUTH` is true and all three secrets exist. Secret `char[]` material is wiped after use (`Arrays.fill(…, '\0')` in the SSL-context builder). |
+| `mongoCollectionFactory` | `MongoDBSetter.MongoCollectionFactory` | `MongoDBSetter.mongoCollectionFactory(ObjectProvider<MongoClient>)` (`@Bean`) | wraps `mongoClientProvider.getIfAvailable()` — an absent or `null` client yields a factory with `client == null`, so the context still launches in degraded mode; injected into all five repository constructors. |
 
 ## `MongoCollectionFactory` contract
 
 | Method | Signature | Behavior |
 |--------|-----------|----------|
-| `collectionExistenceCheck` | `(String dataBaseName, String collectionName)` → `boolean` | `false` on `null` args; otherwise lists **all** database names (`client.listDatabaseNames()`), then all collection names in the matched database (`listCollectionNames()`), and returns `true` only when both are present. Never creates anything. |
-| `getCollection` | `(String dataBaseName, String collectionName)` → `ProcessingResult<MongoCollection<Document>>` | Runs the existence check; on success returns the handle with `LogStatus.INFO`; on failure returns `ProcessingResult.error(LogStatus.INFO, "Collection […] in data base […] doesn't exist.")` — note **`INFO`, not `WARNING`/`ERROR`**, so a missing namespace surfaces as `success=false` at info level. |
+| `isClientAvailable` | `()` → `boolean` | `true` iff the wrapped `MongoClient` is non-null. Cheap probe used by `$ mongo-status`. |
+| `checkConnection` | `()` → `ProcessingResult<Boolean>` | `ERROR` when the client is null; otherwise runs `client.listDatabaseNames()` as a live probe — `success(true)` on pass, `EXCEPTION` error on transport failure. |
+| `collectionExistenceCheck` | `(String dataBaseName, String collectionName)` → `boolean` | `false` on null client/args or any exception; otherwise lists **all** database names (`client.listDatabaseNames()`), then all collection names in the matched database (`listCollectionNames()`), and returns `true` only when both are present. Never creates anything. |
+| `getCollection` | `(String dataBaseName, String collectionName)` → `ProcessingResult<MongoCollection<Document>>` | `ERROR` when the client is null or either name is null; runs the existence check per call; on success returns the handle (`successWithoutOutput`, `INFO` — no per-request log spam); on a missing namespace returns `ProcessingResult.error(LogStatus.WARNING, "Collection […] in data base […] doesn't exist.")` — **`WARNING`**, upgraded from the previous `INFO`. |
 
 ## How repositories use it
 
-- **Fixed repositories** (`Configs_`, `Services_`, `ServiceReports_`,
-  `Tokens_RepositoryImpl`) call `getCollection` **once in the constructor**
-  with `MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME` + the per-resource
-  collection constant, then cache the handle in a `MongoCollection<Document>`
-  field. The constructor calls `.getData()` **without checking
-  `getSuccess()`** — if the namespace does not exist at boot, `COLLECTION`
-  is `null` and the first repository call throws `NullPointerException`,
-  which the method-level try/catch converts to `LogStatus.EXCEPTION`.
-- **`Universal_RepositoryImpl`** keeps the factory as a field and calls
-  `getCollection(dataBaseName, collectionName)` **per operation**, propagating
-  the factory's `ProcessingResult` error verbatim when the caller-supplied
-  namespace is absent. See
+- **All five repositories** keep the factory as a `private final` field and
+  resolve the collection **per call** — the fixed repositories
+  (`Configs_`, `Services_`, `ServiceReports_`, `Tokens_RepositoryImpl`)
+  through a private `collection()` helper that first checks the
+  `MongoDBModule` statics are non-null, then calls
+  `FACTORY.getCollection(INFRASTRUCTURE_DATA_BASE_NAME, <collection>)`;
+  `Universal_RepositoryImpl` calls `getCollection(dataBaseName,
+  collectionName)` per operation with the caller-supplied namespace. Every
+  call propagates the factory's `ProcessingResult` error verbatim on
+  failure — a null client, missing statics, or absent namespace surfaces as
+  a clean error result, never a `NullPointerException`.
+- **Self-healing:** because resolution is per call, a namespace created
+  after boot (or `MongoDBModule` statics repopulated by a `$ rb-modules`
+  rebuild) becomes usable without reconstructing the repository beans.
+  Cost: every repository operation pays the factory's live existence probe
+  (two metadata round-trips) — see
   [universal-repository.md](universal-repository.md).
+- `Tokens_RepositoryImpl` no longer caches a `static COLLECTION` — the
+  former process-static handle that could outlive a closed context is gone.
 
 ## Behavioral notes
 
 - **Existence check is live, not cached.** `getCollection` re-lists database
   and collection names on every call, so a namespace created after boot
-  becomes resolvable without restart — but each universal call pays two
-  metadata round-trips.
+  becomes resolvable without restart — but each call pays two metadata
+  round-trips.
 - **No namespace creation.** There is no `createCollection` anywhere in the
   factory or repositories; missing namespaces are always an error result.
-- **MongoDB is optional at the module level.** `MongoDBModule.WERE_LOADED`
-  gates client creation; when MongoDB is disabled the `mongoClient` bean is
-  `null` and repository beans would fail construction — in practice the L2
-  boot fails earlier on the env-loader path.
+- **MongoDB unavailable is a degraded run mode, not a boot failure.** With
+  `MONGO_DB_USE=false` (or any client-build failure) `mongoClient()` returns
+  `null`, the factory bean still exists with a null client, repository beans
+  construct normally, and every mongo-backed call fails per-request with a
+  `ProcessingResult` error. `$ mongo-status` reports the state
+  (`CLIENT_AVAILABLE`/`CONNECTION`/per-collection rows); `$ rl-*` reloads
+  refuse up front. See
+  [../../operations/known-issues.md](../../operations/known-issues.md).
 
 ## Related
 
@@ -68,4 +80,4 @@ are owned by the configuration docs.
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-19

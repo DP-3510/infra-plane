@@ -43,12 +43,26 @@ public class L1HelpCommand implements LxNonInteractiveCommandInt {
             LinkedHashMap<String, Object> springCommands = new LinkedHashMap<>();
             springCommands.put("[$ spring-stop]", "gracefully stops the embedded spring application context.");
             springCommands.put("[$ spring-start]", "relaunches the embedded spring application context.");
+            springCommands.put("[$ spring-restart]", "atomically stops and relaunches the embedded spring application context.");
+
+            LinkedHashMap<String, Object> statusCommands = new LinkedHashMap<>();
+            statusCommands.put("[$ mongo-status]", "outputs mongo-db configuration and per-collection availability status.");
+            statusCommands.put("[$ iperf-stats]", "outputs infra-plane performance module registration and tuning knobs.");
+
+            // the core [$ rb-modules] row above only mentions core
+            // modules; this overlay row documents the infra-plane
+            // extension, which is the only place the correction can live
+            // because core help text is read-only
+            LinkedHashMap<String, Object> configurationCommands = new LinkedHashMap<>();
+            configurationCommands.put("[$ rb-modules]", "rebuilds core modules and also rebuilds infra-plane configuration modules (env data, secrets, performance caches).");
 
             LinkedHashMap<String, Object> commandGroups = new LinkedHashMap<>();
             commandGroups.put("List entities", listCommands);
             commandGroups.put("Reload entities", reloadCommands);
             commandGroups.put("Purge entities", purgeCommands);
             commandGroups.put("Spring lifecycle", springCommands);
+            commandGroups.put("Status", statusCommands);
+            commandGroups.put("Configuration", configurationCommands);
 
             commandText = helpCommand.fetchCommandText() + Output.formatSection("INFRA-PLANE commands", commandGroups);
         }

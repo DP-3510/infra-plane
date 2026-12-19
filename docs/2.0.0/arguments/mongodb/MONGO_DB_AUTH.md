@@ -25,8 +25,11 @@ None.
 Declares whether the MongoDB instance requires authentication. When `true`, the
 secrets loaders require `MONGO_DB_AUTH_DATA_BASE`, `MONGO_DB_AUTH_USER` and
 `MONGO_DB_AUTH_PWD` (from environment variables or the configured vault secret),
-and `MongoDBSetter` builds an authenticated `MongoClient`. When `false`, no
-`MONGO_DB_AUTH_*` secrets are needed and the client connects without credentials.
+and `MongoDBSetter` builds an authenticated `MongoClient` — if any of the three
+secrets is missing at client-build time the bean returns `null` with a
+`SECURITY` error and the service runs degraded rather than connecting
+unauthenticated. When `false`, no `MONGO_DB_AUTH_*` secrets are needed and the
+client connects without credentials.
 
 ## Example
 

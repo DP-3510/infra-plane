@@ -36,10 +36,12 @@ cp infra-plane/target/infra-plane-2.0.0-beta-01-SNAPSHOT.jar /opt/infra-plane/da
 #    - app-env/secrets.env   → MONGO_DB_AUTH_DATA_BASE / USER / PWD
 #    (or switch to Vault mode — see core-env/vault.md / app-env/secrets.md)
 
-# 4. Provision MongoDB beforehand — the service checks database and
-#    collection existence at startup and does not create them implicitly.
-#    Create the database/collections named in app-env/collections.env and
-#    the user referenced in app-env/secrets.env.
+# 4. Provision MongoDB beforehand — the service probes database and
+#    collection existence per repository call and does not create them
+#    implicitly. Create the database/collections named in
+#    app-env/collections.env and the user referenced in app-env/secrets.env
+#    (a namespace created after boot resolves on the next call without a
+#    restart; verify with $ mongo-status).
 
 # 5. Start
 docker compose up -d
@@ -47,9 +49,11 @@ docker compose up -d
 
 The REST API is published on `${APP_NET_PORT}:${CONTAINER_PORT}` (8080:8080
 by default). The container keeps an interactive TTY for the `$` command
-loop; the API works without one. `$ spring-stop` / `$ spring-start` bounce
-the embedded web layer at runtime (graceful close, then relaunch with
-secret reseed) without recreating the container.
+loop; the API works without one. `$ spring-stop` / `$ spring-start` /
+`$ spring-restart` bounce the embedded web layer at runtime (graceful close,
+then relaunch with secret reseed — `$ spring-restart` does both atomically)
+without recreating the container. `$ mongo-status` reports the live MongoDB
+module and per-collection state.
 
 ## Profile-specific notes
 

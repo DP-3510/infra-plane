@@ -106,6 +106,15 @@ infra-plane list), `$ ls-services`, `$ ls-configs`, `$ ls-reports`, `$ ls-tokens
 `$ ls-entities`, `$ rl-*` ×5, `$ pg-*` ×5. Automation scripts that invoke `$ rb-config`
 must be updated to `$ rb-modules`.
 
+New infra-plane commands on this line: `$ spring-restart` (atomic graceful
+stop+start of the embedded context), `$ mongo-status` (live MongoDB module state
+and per-collection `EXISTS`/`MISSING`/`UNKNOWN`/`SKIPPED` diagnostics), and
+`$ iperf-stats` (performance-module knobs). `$ rb-modules` is additionally
+overlaid: it now rebuilds infra-plane's own configuration modules (env data,
+secrets clear → reseed → clear, performance-cache invalidation) after the core
+rebuild — see [known-issues.md](known-issues.md) and
+[../operations/terminal.md](../operations/terminal.md).
+
 ## 5. Secrets handling
 
 Secret mechanics are unchanged in intent: `MONGO_DB_AUTH_DATA_BASE`, `MONGO_DB_AUTH_USER`,

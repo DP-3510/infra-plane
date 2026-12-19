@@ -26,9 +26,10 @@ shell, filesystem, container runtime, or security policy was tested.
 
 - Service classes are compiled for Java 21; the build uses the Spring Boot
   `4.2.0` parent BOM (`infra-plane/pom.xml`) and `mongodb-driver-sync`.
-- The service requires a reachable MongoDB instance; there is no embedded
-  database, and `MONGO_DB_USE=false` does not produce a runnable service
-  (see [known-issues.md](known-issues.md)).
+- The service requires a reachable MongoDB instance for the MongoDB-backed
+  surface; there is no embedded database. `MONGO_DB_USE=false` still boots the
+  service in degraded mode (null `MongoClient`, per-request mongo errors — see
+  [known-issues.md](known-issues.md)), it is not a supported run mode.
 - MongoDB TLS/mTLS follows core's network module settings (`SSL_*`,
   `KEY_STORE_*`, `TRUST_STORE_*`), which are Phase-2 variables — they apply
   only when `MAIN_MODULE_CORE_AUTO_START=true`; `MongoDBSetter` reuses the
@@ -54,16 +55,19 @@ and scan entries below `FILE_LOGGING_BASE_DIRECTORY`.
 
 ## MongoDB connectivity expectations
 
-- `MONGO_DB_HOST`/`MONGO_DB_PORT` must be reachable from the service at
-  bootstrap; repositories resolve collections during Spring context
-  startup, so an unreachable MongoDB fails startup.
+- `MONGO_DB_HOST`/`MONGO_DB_PORT` must be reachable from the service for the
+  MongoDB-backed surface to work; repositories resolve collections **per call**
+  (lazy self-healing probe), so an unreachable MongoDB does not fail startup —
+  calls fail per-request in degraded mode instead.
 - Authentication is enabled with `MONGO_DB_AUTH=true` plus the
   `MONGO_DB_AUTH_*` secrets (environment or Vault); see
   [../guides/getting-started.md](../guides/getting-started.md).
 - Collection names are operator-chosen via the `*_COLLECTION_NAME`
-  variables; the service checks collection existence at startup and does
-  not create missing databases or collections implicitly — provision them
-  beforehand.
+  variables; the service probes collection existence per repository call and
+  does not create missing databases or collections implicitly — provision
+  them beforehand, though a namespace created after boot resolves on the next
+  call without a restart. `$ mongo-status` reports the live per-collection
+  state.
 
 ## No parity claim
 
@@ -75,4 +79,4 @@ support must be verified and documented separately.
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-19

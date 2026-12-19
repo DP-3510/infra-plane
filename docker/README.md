@@ -33,8 +33,9 @@ Layout:
   mapping and external-network static IPv4, entrypoint
   `java ${JAVA_OPTS} -jar ${APP_DATA_PATH}/${JAR_NAME}`.
   The interactive `$` terminal also accepts `$ spring-stop` / `$ spring-start`
-  to bounce the embedded web layer (graceful close + relaunch) without
-  recreating the container.
+  (or the atomic `$ spring-restart`) to bounce the embedded web layer
+  (graceful close + relaunch with secret reseed) without recreating the
+  container; `$ mongo-status` reports the live MongoDB state.
 - `.env.example` — compose-level template variables (host paths, ports,
   uid/gid, `JAR_NAME`).
 - `infra-plane-env/*.env.example` — application environment variable groups.

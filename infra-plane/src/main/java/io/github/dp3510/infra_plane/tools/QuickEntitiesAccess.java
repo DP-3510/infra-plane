@@ -19,8 +19,14 @@ public class QuickEntitiesAccess {
         Class<T> type
     ) {
         ProcessingResult<T> moduleResult = ModuleManager.requireModule(type);
-        if (!moduleResult.getSuccess())
+        if (!moduleResult.getSuccess()) {
+            // distinct from the "entity does not exist" WARNINGs below:
+            // a missing repository module means the spring application
+            // context is stopped or never registered the bean, so every
+            // fetch collapses to null regardless of the id
+            ProcessingResult.error(LogStatus.WARNING, "Repository module [" + type.getSimpleName() + "] is not registered; the spring application context may be stopped.");
             return null;
+        }
 
         return moduleResult.getData();
     }

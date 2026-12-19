@@ -13,6 +13,8 @@ import io.github.dp3510.core.interfaces.execution.LxWorkloadInt;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
+import io.github.dp3510.infra_plane.modules.MongoDBModule;
+import io.github.dp3510.infra_plane.modules.SpringRuntimeModule;
 
 // submits the saved-entity reload/purge workloads to the core execution
 // engine — the generalized form of the feat-02a spike executor, shared
@@ -71,6 +73,29 @@ public final class SavedEntitiesExecutor {
 
                 if (executionManager == null)
                     return ProcessingResult.error(LogStatus.ERROR, "Execution manager is not available.");
+
+                // reload precondition: the reload task wipes the RAM cache
+                // BEFORE re-fetching each id through the repository beans,
+                // which only exist while the spring application context is
+                // running — without this guard a stopped context would
+                // leave every cache silently EMPTY (the wipe is not healed
+                // by a later $ spring-start). Declared residual
+                // limitation: with MONGO_DB_USE=true but the client build
+                // failed (missing auth secrets / SSL), the statics check
+                // still passes — the factory bean lives in the spring
+                // context and a client-availability probe cannot be wired
+                // here without a circular dependency on the spring runtime
+                SpringRuntimeModule springRuntime = SpringRuntimeModule.get();
+
+                if (springRuntime == null || !springRuntime.isRunning())
+                    return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, the spring application context is not running.");
+
+                // effective mongo availability, NOT WERE_LOADED alone:
+                // MongoDBModule_EnvLoader.validate() returns true early on
+                // MONGO_DB_USE=false, leaving WERE_LOADED=true with null
+                // statics — the reload refetch would then fail per item
+                if (!Boolean.TRUE.equals(MongoDBModule.MONGO_DB_USE) || !MongoDBModule.WERE_LOADED)
+                    return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, MongoDB is not available (MONGO_DB_USE=false or configurations not loaded).");
 
                 SavedEntitiesReloadWorkload workload = new SavedEntitiesReloadWorkload(store);
 

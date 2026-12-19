@@ -381,6 +381,13 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
     }
 
     // OTHER
+    // drops the cached InfraPlanePerformanceModule so the next call
+    // re-resolves the instance registered by the latest rebuild; invoked
+    // by the [$ rb-modules] overlay on the live bean
+    public void resetPerformanceConfig() {
+        this.performanceConfig = null;
+    }
+
     // resolves the infra-plane performance module once and caches it;
     // resolve() is never called per request because the typed module lookup
     // goes through ModuleManager.getModule

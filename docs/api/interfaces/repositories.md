@@ -21,11 +21,15 @@ directly; see [endpoints.md](endpoints.md) for the HTTP surface.
   information.
 - Repositories perform **no authorization**. Permission checks live one layer
   up in the `@Service` classes; see [services.md](services.md).
-- Fixed-collection repositories resolve their `MongoCollection<Document>` once
-  in the constructor via
-  `MongoDBSetter.MongoCollectionFactory.getCollection(INFRASTRUCTURE_DATA_BASE_NAME, <collection>)`
-  and cache it in a field. `Universal_RepositoryImpl` resolves the collection
-  per call because the namespace is caller-supplied.
+- Every repository stores the `MongoDBSetter.MongoCollectionFactory` as a
+  `private final` field and resolves the `MongoCollection<Document>` **per
+  call** through `FACTORY.getCollection(...)` — the fixed repositories via a
+  private `collection()` helper that first null-checks the `MongoDBModule`
+  statics, `Universal_RepositoryImpl` with the caller-supplied namespace.
+  Per-call resolution is self-healing: a namespace created after boot (or
+  statics repopulated by `$ rb-modules`) resolves without rebuilding the
+  beans, at the cost of a live existence probe per call. See
+  [mongo-collection-factory.md](../components/mongo-collection-factory.md).
 - Four of the five implementations self-register into core's typed module
   registry in their constructor:
   `ModuleManager.addModule(X_RepositoryInt.class, this)` — this is how
@@ -42,8 +46,9 @@ directly; see [endpoints.md](endpoints.md) for the HTTP surface.
 All four fixed repositories target the database named by
 `MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME` and the per-resource collection
 constant (`SERVICES_COLLECTION_NAME`, `CONFIGS_COLLECTION_NAME`,
-`SERVICES_REPORTS_COLLECTION_NAME`, `TOKENS_COLLECTION_NAME`), both populated
-by `MongoDBModule_EnvLoader` at boot. BSON field shapes are documented in
+`SERVICES_REPORTS_COLLECTION_NAME`, `TOKENS_COLLECTION_NAME`), populated
+by `MongoDBModule_EnvLoader` at boot and re-populated on every `$ rb-modules`
+rebuild. BSON field shapes are documented in
 [data models](../../service/data-models.md).
 
 ### `Configs_RepositoryInt` → `Configs_RepositoryImpl`
@@ -87,9 +92,9 @@ Collection: `SERVICES_REPORTS_COLLECTION_NAME`.
 
 ### `Tokens_RepositoryInt` → `Tokens_RepositoryImpl`
 
-Collection: `TOKENS_COLLECTION_NAME`. The `COLLECTION` field is `private static`
-(not `final`, unlike the sibling repositories) — an implementation detail with
-no behavioral difference in practice.
+Collection: `TOKENS_COLLECTION_NAME`. Like its siblings it resolves the
+collection per call through the factory — the former `private static
+COLLECTION` handle (which could outlive a closed spring context) is gone.
 
 | Method | Signature | `ProcessingResult` payload | Semantics |
 |--------|-----------|----------------------------|-----------|
@@ -147,7 +152,8 @@ flowchart LR
   `Universal_Service` — it has no typed-registry entry.
 - Collection handles come from `MongoCollectionFactory.getCollection`, which
   verifies database **and** collection existence on every call and never
-  creates namespaces. See
+  creates namespaces; a null client or missing namespace propagates as a
+  `ProcessingResult` error, not an exception. See
   [mongo-collection-factory.md](../components/mongo-collection-factory.md).
 
 ## Related
@@ -164,4 +170,4 @@ flowchart LR
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-19

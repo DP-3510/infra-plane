@@ -19,9 +19,6 @@ import io.github.dp3510.infra_plane.tools.QuickEntitiesAccess;
 public class Configs_Service {
     // VARIABLES
     private final Configs_RepositoryImpl configsRepository;
-    
-    public final String dataBaseName = MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME;
-    public final String collectionName = MongoDBModule.CONFIGS_COLLECTION_NAME;
 
     // CONSTRUCTORS
     public Configs_Service(
@@ -37,7 +34,7 @@ public class Configs_Service {
         String id
     ) {
         try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.CONFIGS_COLLECTION_NAME, Permissions_Model.READ))
                 return configsRepository.checkExistanceById(id);
             
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
@@ -53,7 +50,7 @@ public class Configs_Service {
         String id
     ) {
         try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.CONFIGS_COLLECTION_NAME, Permissions_Model.READ))
                 return configsRepository.fetchById(id);
             
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
@@ -70,7 +67,7 @@ public class Configs_Service {
         Config_Model newConfig
     ) {
         try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.CONFIGS_COLLECTION_NAME, Permissions_Model.WRITE))
                 return configsRepository.place(newConfig);
             
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
@@ -86,7 +83,7 @@ public class Configs_Service {
         Config_Model configToUpdate
     ) {
         try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.CONFIGS_COLLECTION_NAME, Permissions_Model.WRITE))
                 return configsRepository.replaceById(configToUpdate);
             
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
@@ -103,7 +100,7 @@ public class Configs_Service {
         String id
     ) {
         try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.DELETE))
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.CONFIGS_COLLECTION_NAME, Permissions_Model.DELETE))
                 return configsRepository.removeById(id);
             
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");

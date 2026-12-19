@@ -29,8 +29,10 @@ This `docs/2.0.0` tree documents the current unreleased 2.0.0 line, renamed from
   universal entities, reached through the `MONGO_DB_*` environment configuration family.
 - An **L2 layer over core**: it bootstraps core, loads its own environment data and secrets,
   registers its terminal commands, and then starts Spring Boot.
-- An **interactive terminal host** with the full core command surface plus infra-plane entity
-  commands (`$ ls-*`, `$ rl-*`, `$ pg-*`).
+- An **interactive terminal host** with the full core command surface plus
+  infra-plane entity commands (`$ ls-*`, `$ rl-*`, `$ pg-*`), Spring lifecycle
+  commands (`$ spring-stop`, `$ spring-start`, `$ spring-restart`), and status
+  commands (`$ mongo-status`, `$ iperf-stats`).
 - **Environment-variable driven for configuration**, with safe defaults for optional groups;
   there are no `application.properties` or YAML files for its own settings.
 
@@ -95,7 +97,11 @@ The REST API is served under `/infra-plane` on the embedded Tomcat port (Spring
 health when the core network module is built — with the default
 `MAIN_MODULE_CORE_AUTO_START=false` it answers HTTP 500 (see
 [known-issues.md](known-issues.md)). The interactive
-terminal accepts `$ help` for the registered command list. See
+terminal accepts `$ help` for the registered command list; `$ mongo-status`
+prints the live MongoDB module state and per-collection `EXISTS`/`MISSING`/
+`UNKNOWN`/`SKIPPED` rows — the first diagnostic when entity calls fail (the
+service also boots in degraded mode with mongo disabled or unreachable; see
+[known-issues.md](known-issues.md)). See
 [getting-started.md](getting-started.md) for the full walkthrough, including MongoDB
 authentication and Vault-backed secrets.
 
