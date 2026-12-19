@@ -80,7 +80,7 @@ public class Tokens_Service {
         Token_Model tokenToUpdate
     ) {
         try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.TOKENS_COLLECTION_NAME, Permissions_Model.WRITE))            
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.TOKENS_COLLECTION_NAME, Permissions_Model.WRITE))
                 return tokensRepository.replaceById(tokenToUpdate);
             
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
