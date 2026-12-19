@@ -1,0 +1,14 @@
+# infra-plane.env — infra-plane application performance knobs
+
+Consumed by `InfraPlanePerformanceModuleBuilder` (L2 environment-data
+stage). The three variables are parsed together — if **any** fails or is
+out of range, the whole group falls back to defaults (non-fatal).
+
+| Variable | Value | Why |
+|---|---|---|
+| `INFRA_PLANE_SAVED_ENTITIES_IDLE_TTL_MS` | `900000` | 15 min idle TTL for the `Saved*` entity caches — longer than the 600000 ms (10 min) default so warm entities survive normal request gaps on a production service without pinning stale data indefinitely. |
+| `INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE` | `5000` | Bounded cache size per `Saved*` entity type — below the 10000 default to cap heap on a 4 g JVM while still covering typical working sets; `-1` would mean unlimited (never use in production). |
+| `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` | `500` | Chunk size for the universal repository's many-operations — below the 1000 default for smaller MongoDB round-trips and bounded per-batch memory on a balanced host; must be `>= 1`. |
+
+Values match the repo's filled-example tuning (`expl/environment/
+infra-plane-performance.env.example` family and `docker/env-presets/`).
