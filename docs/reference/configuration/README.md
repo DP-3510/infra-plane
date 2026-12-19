@@ -8,7 +8,7 @@
 This page is the consolidated index of **every environment variable infra-plane
 reads**: the **17 variables owned by this repository** (documented in full below,
 each verified against its `LxEnvironmentInt.parse*` call site) plus **pointers to
-the 149 core-owned variables** that are in effect because infra-plane boots on
+the 152 core-owned variables** that are in effect because infra-plane boots on
 `io.github.dp-3510:core:2.0.0-beta-01-SNAPSHOT` (`infra-plane/pom.xml`). Core
 variables are documented once, in the core repository — this page does not
 duplicate them.
@@ -144,18 +144,19 @@ non-fatal: `L2DataLoadController` logs the builder error and continues boot on
 
 These families belong to core `2.0.0-beta-01-SNAPSHOT` and are parsed by core's
 `builders/env/modules/*Builder.java` + `loaders/env/secrets/*LoaderModule.java`.
-Core documents **149 variables** in total (counted from the core
+Core documents **152 variables** in total (counted from the core
 `builders/env/modules/*Builder.java` + `loaders/env/secrets/*LoaderModule.java`
-call sites at core `db1d491`; the maintained index is
-`core/docs/reference/configuration/README.md`: 4 + 10 + 18 + 3 + 36 + 16 + 3 + 3 + 9 =
-102 Phase-1 variables; 11 + 5 + 27 = 43 Phase-2 variables; 4 secret variables).
+call sites at core `5eb98ff`; the maintained index is
+`core/docs/reference/configuration/README.md`: 6 + 1 + 10 + 18 + 3 + 36 + 16 + 3 + 3 + 9 =
+105 Phase-1 variables; 11 + 5 + 27 = 43 Phase-2 variables; 4 secret variables).
 Each of the 12 module builders also parses a `<PREFIX>_IS_CUSTOM` boolean
 (default `true`); `false` rebuilds that module against an empty environment so
 all of its custom variables are ignored and it builds with pure defaults.
 
 | Family | Count | Phase / required when | Core docs (repo-relative to `DP-3510/core`) |
 |--------|-------|------------------------|--------------------------------------------|
-| `MAIN_MODULE_*` (`APP_NAME`, `CORE_AUTO_START`, `IS_APP_ACTIVE`, `IS_CUSTOM`) | 4 | Phase 1, always | `core/docs/reference/configuration/variables/main/` |
+| `MAIN_MODULE_*` (`APP_NAME`, `CORE_AUTO_START`, `IS_APP_ACTIVE`, `IS_CUSTOM`, `FAILSAFE_MODE`, `NEVER_TERMINATE_MODE` — the last two are re-read at failure/shutdown time) | 6 | Phase 1, always | `core/docs/reference/configuration/variables/main/` |
+| `CORE_DEFAULT_PRESET_FALLBACK` | 1 | Phase 1+2 (`ModuleBuilderControllerModule`, parsed on every core module-group build) | `core/docs/reference/configuration/variables/modules/` |
 | `DEBUGGING_MODULE_*` (incl. `*_CORE_OUT_PUT`, `*_CORE_EVENT_OUT_PUT`, `IS_CUSTOM`) | 10 | Phase 1, always | `core/docs/reference/configuration/variables/debugging/` |
 | `FILE_LOGGING_*` (incl. `CORE_EVENT_*`, `IS_CUSTOM`) | 18 | Phase 1; `FILE_LOGGING_BASE_DIRECTORY` required when `FILE_LOGGING_ENABLED=true` | `core/docs/reference/configuration/variables/file-logging/` |
 | `PERFORMANCE_MODULE_*` (incl. `IS_CUSTOM`) | 3 | Phase 1, always | `core/docs/reference/configuration/variables/performance/` |
@@ -206,4 +207,4 @@ canonical list.
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-19

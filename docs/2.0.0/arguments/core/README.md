@@ -15,6 +15,7 @@ they are documented in the core repository.
 | Variable family | Core module | Core docs (repo-relative) |
 |-----------------|-------------|---------------------------|
 | `MAIN_MODULE_*` | `MainModule` | `core/docs/2.0.0/arguments/main/` |
+| `CORE_DEFAULT_PRESET_FALLBACK` | `ModuleBuilderControllerModule` | `core/docs/2.0.0/arguments/modules/` |
 | `DEBUGGING_MODULE_*` | `DebuggingModule` | `core/docs/2.0.0/arguments/debugging/` |
 | `FILE_LOGGING_*` | file-logging module | `core/docs/2.0.0/arguments/file-logging/` |
 | `PERFORMANCE_MODULE_*` | performance stats logging | `core/docs/2.0.0/arguments/performance/` |
