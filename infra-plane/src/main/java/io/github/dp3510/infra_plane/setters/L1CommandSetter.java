@@ -11,6 +11,7 @@ import io.github.dp3510.infra_plane.commands.main.*;
 import io.github.dp3510.infra_plane.commands.entities.list.*;
 import io.github.dp3510.infra_plane.commands.entities.reload.*;
 import io.github.dp3510.infra_plane.commands.entities.purge.*;
+import io.github.dp3510.infra_plane.commands.lifecycle.*;
 
 public class L1CommandSetter {
 
@@ -48,6 +49,12 @@ public class L1CommandSetter {
 
             if (purgeCommandsResult == null || !purgeCommandsResult.getSuccess())
                 return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to register L1 entities purge commands.");
+
+            // spring lifecycle commands
+            ProcessingResult<Boolean> springCommandsResult = setSpringCommands(terminal);
+
+            if (springCommandsResult == null || !springCommandsResult.getSuccess())
+                return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to register L1 spring lifecycle commands.");
 
             return ProcessingResult.success(LogStatus.INFO, "L1 terminal commands were registered.", true);
         }
@@ -182,6 +189,27 @@ public class L1CommandSetter {
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while registering L1 entities purge commands.", e);
+        }
+    }
+
+    private ProcessingResult<Boolean> setSpringCommands(
+        TerminalModule terminal
+    ) {
+        try {
+            ProcessingResult<Boolean> springStopCommandResult = terminal.placeCommand("$ spring-stop", new SpringStopCommand());
+
+            if (springStopCommandResult == null || !springStopCommandResult.getSuccess())
+                return ProcessingResult.error(LogStatus.ERROR, "Failed to register the [$ spring-stop] command.");
+
+            ProcessingResult<Boolean> springStartCommandResult = terminal.placeCommand("$ spring-start", new SpringStartCommand());
+
+            if (springStartCommandResult == null || !springStartCommandResult.getSuccess())
+                return ProcessingResult.error(LogStatus.ERROR, "Failed to register the [$ spring-start] command.");
+
+            return ProcessingResult.success(LogStatus.INFO, "L1 spring lifecycle commands were registered.", true);
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while registering L1 spring lifecycle commands.", e);
         }
     }
 }

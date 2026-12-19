@@ -10,7 +10,7 @@ this page is the task-oriented overview; it does not duplicate the tables.
 
 ## Loading order
 
-`Main.main` (`Main.java:25-69`) loads configuration in this order:
+`Main.main` (`Main.java:23-102`) loads configuration in this order:
 
 1. **Core bootstrap** — `CoreBootstrapModule` builds core env modules from a
    snapshot of `System.getenv()`. Phase-1 builders always run; Phase-2
@@ -25,8 +25,9 @@ this page is the task-oriented overview; it does not duplicate the tables.
 4. **L2 remote secrets** — `AdditionalVaultSecrets_EnvLoader` then
    `AdditionalSecrets_Loader` fetch `MONGO_DB_AUTH_*` from Vault when
    `VAULT_USE=true`.
-5. Spring Boot starts; `Main.clearSecrets()` wipes the loaded secret values
-   from the in-memory store.
+5. `SpringRuntimeModule.launchInitial` starts Spring Boot and captures the
+   context in the `"spring-runtime"` holder; `SpringRuntimeModule.clearSecrets()`
+   then wipes the loaded secret values from the in-memory store.
 
 ## Infra-plane-owned variables (17)
 
@@ -114,7 +115,23 @@ semantics, secret `char[]` handling — is documented in the core repository at
   change them.
 - **MongoDB connection values** are static: `MongoDBModule` is populated once
   by `MongoDBModule_EnvLoader`; changing `MONGO_DB_*` at runtime is not
-  supported — redeploy with new environment values.
+  supported — redeploy with new environment values. This stays true across a
+  web-layer bounce: `$ spring-start` reseeds **secrets only** (it never calls
+  `loadEnvData`/`loadRemoteData`), so `MongoDBModule` statics, collection
+  names, `INFRA_PLANE_*` knobs, and the core `NetworkModule`/SSL settings are
+  all read from the same bootstrap-time state on every relaunch.
+- **What `$ spring-stop` + `$ spring-start` can change without redeploy:**
+  the secret *values* re-entering the store. `SpringRuntimeModule.start()`
+  reseeds both secret layers in boot order — core `DataLoadControllerModule`
+  (env + remote: `KEY_STORE_PWD`, `TRUST_STORE_PWD`, Vault coordinates) then
+  `L2DataLoadController` (env + remote: `MONGO_DB_AUTH_*`) — before building
+  the new context, which reads credentials from that store. Secrets fetched
+  from **Vault** are re-fetched on every `$ spring-start`, so rotating them
+  in Vault and bouncing the web layer picks up the new values. Secrets sourced
+  from the **environment** are re-read from the immutable process env
+  snapshot (`EnvironmentModule` wraps a fixed copy of `System.getenv()`), so
+  they are identical on every restart — changing them still requires a
+  process restart.
 
 ## Secrets handling
 
@@ -125,9 +142,11 @@ semantics, secret `char[]` handling — is documented in the core repository at
   environment (`MongoDBSecrets_EnvLoader`); `VAULT_USE=true` → fetched from
   Vault by `AdditionalSecrets_Loader` using the `ADDITIONAL_VAULT_SECRET_*`
   coordinates, which are removed from the store after the fetch.
-- Post-boot wipe: `Main.clearSecrets()` removes `MONGO_DB_AUTH_DATA_BASE`,
-  `MONGO_DB_AUTH_USER`, `MONGO_DB_AUTH_PWD`, `KEY_STORE_PWD`, and
-  `TRUST_STORE_PWD` from the secret store (`Main.java:85-94`).
+- Post-boot wipe: `SpringRuntimeModule.clearSecrets()` removes
+  `MONGO_DB_AUTH_DATA_BASE`, `MONGO_DB_AUTH_USER`, `MONGO_DB_AUTH_PWD`,
+  `KEY_STORE_PWD`, and `TRUST_STORE_PWD` from the secret store — invoked by
+  `Main` after the initial launch and again by `$ spring-start` after every
+  relaunch.
 
 ---
 

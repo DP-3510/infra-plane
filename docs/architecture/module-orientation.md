@@ -18,13 +18,13 @@ and the `ModuleManager` touchpoints. The boot order is covered separately in
 |---------|------|-----------|
 | `io.github.dp3510.infra_plane` (root) | Spring Boot entry point | `Main` — `@SpringBootApplication` + `@ComponentScan(basePackages = {"io.github.dp3510.infra_plane", "io.github.dp3510.core"})` |
 | `main/` | L2 starter | `L2AppStarterImpl implements LxAppStarterInt` |
-| `modules/` | Static configuration holders + perf config POJO | `MongoDBModule` (public static fields + `WERE_LOADED` flag), `EndPointModule` (`/infra-plane` endpoint path constants), `InfraPlanePerformanceModule` (immutable knobs, `resolve()` via `ModuleManager.getModule`) |
+| `modules/` | Static configuration holders + perf config POJO + spring runtime holder | `MongoDBModule` (public static fields + `WERE_LOADED` flag), `EndPointModule` (`/infra-plane` endpoint path constants), `InfraPlanePerformanceModule` (immutable knobs, `resolve()` via `ModuleManager.getModule`), `SpringRuntimeModule` (the `"spring-runtime"` additional-module holder owning the volatile `ConfigurableApplicationContext` + lifecycle lock; `start()`/`stop()`/`launchInitial()`/`clearSecrets()`), `SpringApplicationRunnerInt` + `SpringBootApplicationRunner` (production runner pinning `DEFAULT_PROPERTIES` graceful-shutdown values) |
 | `builders/env/modules/` | Env-var builder | `InfraPlanePerformanceModuleBuilder implements LxBuildableInt<InfraPlanePerformanceModule>`; parses `INFRA_PLANE_SAVED_ENTITIES_IDLE_TTL_MS`, `INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE`, `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` |
 | `loaders/` | L2 load orchestration | `L2DataLoadController implements LxDataLoadControllerInt` (`loadEnvData`, `loadRemoteData`, `loadEnvSecrets`, `loadRemoteSecrets`) |
 | `loaders/env/` | Environment-variable loaders | `MongoDBModule_EnvLoader` (parses `MONGO_DB_*` + collection names into `MongoDBModule` statics), `MongoDBSecrets_EnvLoader` (`MONGO_DB_AUTH_*` into the secret store), `AdditionalVaultSecrets_EnvLoader` (`ADDITIONAL_VAULT_SECRET_PATH`/`TOKEN`) |
 | `loaders/remote/` | Remote (Vault) secrets | `AdditionalSecrets_Loader` — reads Vault coordinates from the secret store and fetches secrets via core `VaultServerAdapterModule.fetchSecrets` |
 | `setters/` | Boot-time wiring | `L1CommandSetter` (terminal command registration), `MongoDBSetter` (`@Configuration` — `@Bean MongoClient`, `@Bean MongoCollectionFactory`) |
-| `commands/` | Terminal commands | `main/L1HelpCommand` (replaces `$ help`); `entities/list/` (`$ ls-*`), `entities/reload/` (`$ rl-*`), `entities/purge/` (`$ pg-*`) — all implement core `LxCommandInt`/`LxNonInteractiveCommandInt` |
+| `commands/` | Terminal commands | `main/L1HelpCommand` (replaces `$ help`); `entities/list/` (`$ ls-*`), `entities/reload/` (`$ rl-*`), `entities/purge/` (`$ pg-*`), `lifecycle/` (`$ spring-stop`, `$ spring-start` — thin adapters over `SpringRuntimeModule`) — all implement core `LxCommandInt`/`LxNonInteractiveCommandInt` |
 | `controllers/` | REST endpoints | `Base_Controller`, `Services_Controller`, `Configs_Controller`, `Tokens_Controller`, `ServiceReports_Controller`, `Universal_Controller` — all `@RestController` under `EndPointModule.ROOT_END_POINT` (`/infra-plane`) |
 | `services/` | Service + authorization layer | `Services_Service`, `Configs_Service`, `Tokens_Service`, `ServiceReports_Service`, `Universal_Service` — five `@Service` beans; plus unannotated `Base_Service` exposing `static String status()` |
 | `repositories/interfaces/` | Repository contracts | `Services_RepositoryInt`, `Configs_RepositoryInt`, `Tokens_RepositoryInt`, `ServiceReports_RepositoryInt`, `Universal_RepositoryInt` (`X_RepositoryInt` naming, not core's `Lx...Int`) |
@@ -114,14 +114,15 @@ operate on the `Saved*` stores directly — see
 | Accessor | Used by | Purpose |
 |----------|---------|---------|
 | `getEnvironment()` → `LxEnvironmentInt` | `L2AppStarterImpl`, `L2DataLoadController`, loader no-arg constructors | env parsing/overlay source selected at bootstrap |
-| `getSecretManager()` → `LxSecretStoreInt` | `MongoDBSetter`, `MongoDBSecrets_EnvLoader`, `AdditionalVaultSecrets_EnvLoader`, `AdditionalSecrets_Loader`, `Main.clearSecrets` | `char[]` secret storage (`MONGO_DB_AUTH_*`, `ADDITIONAL_VAULT_*`, `KEY_STORE_PWD`, `TRUST_STORE_PWD`) |
+| `getSecretManager()` → `LxSecretStoreInt` | `MongoDBSetter`, `MongoDBSecrets_EnvLoader`, `AdditionalVaultSecrets_EnvLoader`, `AdditionalSecrets_Loader`, `SpringRuntimeModule.clearSecrets` (boot post-launch + every `$ spring-start`) | `char[]` secret storage (`MONGO_DB_AUTH_*`, `ADDITIONAL_VAULT_*`, `KEY_STORE_PWD`, `TRUST_STORE_PWD`) |
 | `getNetworkModule()` | `MongoDBSetter` | `SSL_ENABLED`, `mTLS_ENABLED`, keystore/truststore paths and types |
 | `getTerminal()` → `TerminalModule` | `L1CommandSetter`, `Main` | command registry (`placeCommand`/`replaceCommand`) and `terminal.start()` |
 | `getTerminalProgressController()` | `L2AppStarterImpl` | `l2-bootstrap` progress session (4 steps) |
 | `getMainModule()` | `Base_Service.status`, `Main` catch block | `APP_NAME`, `CORE_VERSION` |
 | `getBuilderRegistry()` | `L2DataLoadController` | registers `InfraPlanePerformanceModuleBuilder` under key `"infra-plane-performance"` (not reachable via core's `$ rb-modules`, which iterates fixed key lists) |
-| `addModule`/`replaceModule`/`existModule`/`getModule` (typed) | `L2DataLoadController` (`InfraPlanePerformanceModule.class`), repository constructors (`X_RepositoryInt.class`) | typed module registry |
+| `addModule`/`replaceModule`/`existModule`/`getModule`/`removeModule` (typed) | `L2DataLoadController` (`InfraPlanePerformanceModule.class`), repository constructors (`X_RepositoryInt.class`), `SpringRuntimeModule.removeStaleRepositoryModules` (`removeModule` ×4 on stop/launch-failure) | typed module registry |
 | `requireModule` | `QuickEntitiesAccess` | typed lookup returning `ProcessingResult<T>` |
+| `addAdditionalModule`/`getAdditionalModules` (keyed) | `Main.springBootStart`, `SpringRuntimeModule.get`, the `commands/lifecycle/` commands | `"spring-runtime"` holder registration/fetch |
 
 ## Naming conventions (infra-plane side)
 
@@ -150,4 +151,4 @@ operate on the `Saved*` stores directly — see
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-19

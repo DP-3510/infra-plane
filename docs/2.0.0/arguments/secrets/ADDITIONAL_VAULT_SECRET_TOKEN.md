@@ -20,7 +20,7 @@ Required only when `VAULT_USE=true` **and** `MongoDBModule.MONGO_DB_AUTH=true`. 
 together; `AdditionalSecrets_Loader` fails with `LogStatus.SECURITY` when either is missing.
 
 Consumed by the remote secrets loader and removed from the secret store after a successful
-load; `Main.clearSecrets` does not need to remove it because `AdditionalSecrets_Loader`
+load; `SpringRuntimeModule.clearSecrets` does not need to remove it because `AdditionalSecrets_Loader`
 already does.
 
 ## Default

@@ -43,12 +43,12 @@ Contract points (`LxSecretStoreInt.java`):
 
 | Secret key | Content | Loaded by | Consumed by | Wiped by |
 |------------|---------|-----------|-------------|----------|
-| `MONGO_DB_AUTH_DATA_BASE` | MongoDB auth database name | `MongoDBSecrets_EnvLoader` (env) **or** `AdditionalSecrets_Loader` (Vault) | `MongoDBSetter.buildMongoCredential` | `Main.clearSecrets()` post-boot |
+| `MONGO_DB_AUTH_DATA_BASE` | MongoDB auth database name | `MongoDBSecrets_EnvLoader` (env) **or** `AdditionalSecrets_Loader` (Vault) | `MongoDBSetter.buildMongoCredential` | `SpringRuntimeModule.clearSecrets()` post-launch (and after every `$ spring-start`) |
 | `MONGO_DB_AUTH_USER` | MongoDB SCRAM username | same | same | same |
 | `MONGO_DB_AUTH_PWD` | MongoDB SCRAM password | same | same | same |
 | `ADDITIONAL_VAULT_SECRET_PATH` | Vault KV path for the additional-secrets fetch | `AdditionalVaultSecrets_EnvLoader` (env `ADDITIONAL_VAULT_SECRET_PATH`) | `AdditionalSecrets_Loader` → `VaultServerAdapterModule.fetchSecrets` | self-removed by `AdditionalSecrets_Loader` after successful fetch (`AdditionalSecrets_Loader.java:106-107`) |
 | `ADDITIONAL_VAULT_SECRET_TOKEN` | Vault token for the additional-secrets fetch | `AdditionalVaultSecrets_EnvLoader` (env `ADDITIONAL_VAULT_SECRET_TOKEN`) | same | same |
-| `KEY_STORE_PWD` / `TRUST_STORE_PWD` | TLS keystore/truststore passwords (core network secrets) | core env/network secret loaders | `MongoDBSetter.buildMongoSSLContext`, core `SslSetterModule` | `Main.clearSecrets()`; the `MongoDBSetter` fetch copies are `Arrays.fill`-zeroed right after keystore load |
+| `KEY_STORE_PWD` / `TRUST_STORE_PWD` | TLS keystore/truststore passwords (core network secrets) | core env/network secret loaders | `MongoDBSetter.buildMongoSSLContext`, core `SslSetterModule` | `SpringRuntimeModule.clearSecrets()`; the `MongoDBSetter` fetch copies are `Arrays.fill`-zeroed right after keystore load |
 | `NTW_VAULT_SECRET_PATH` / `NTW_VAULT_SECRET_TOKEN` | core's own Vault coordinates for network secrets | core `VaultSecretsEnvLoaderModule` | core `NetworkSecretsLoaderModule` | core loader (out of infra-plane scope) |
 
 The env-var **names** above are the contract; values are never written to
@@ -104,7 +104,7 @@ flowchart TD
     ENVSEC --> STORE[("LxSecretStoreInt<br/>char[] on core-secret-registry")]
     PUT --> STORE
     STORE --> CLIENT["MongoDBSetter.mongoClient<br/>buildMongoCredential: nested use() of USER/DATA_BASE/PWD<br/>→ MongoCredential(char[] pwd)"]
-    CLIENT --> BOOT["Spring context up → Main.clearSecrets()<br/>remove MONGO_DB_AUTH_* + KEY_STORE_PWD + TRUST_STORE_PWD"]
+    CLIENT --> BOOT["Spring context up → SpringRuntimeModule.clearSecrets()<br/>remove MONGO_DB_AUTH_* + KEY_STORE_PWD + TRUST_STORE_PWD"]
 ```
 
 ## Consumption and wiping
@@ -120,10 +120,13 @@ flowchart TD
   `KEY_STORE_PWD` via `secretManager.get` (defensive copy) and
   `Arrays.fill`s the copy with `'\0'` in a `finally` block after the
   `KeyStore.load`.
-- **Post-boot wipe**: `Main.main` calls `clearSecrets()` immediately after
-  `springBootStart(args)` returns — it removes `MONGO_DB_AUTH_DATA_BASE`,
-  `MONGO_DB_AUTH_USER`, `MONGO_DB_AUTH_PWD`, `KEY_STORE_PWD`, and
-  `TRUST_STORE_PWD` from the store. Removal zeroes the stored arrays; the
+- **Post-launch wipe**: `Main` calls `SpringRuntimeModule.clearSecrets()`
+  immediately after `launchInitial(args)` succeeds — it removes
+  `MONGO_DB_AUTH_DATA_BASE`, `MONGO_DB_AUTH_USER`, `MONGO_DB_AUTH_PWD`,
+  `KEY_STORE_PWD`, and `TRUST_STORE_PWD` from the store. `$ spring-start`
+  runs the same wipe after every relaunch (it reseeds the secrets first —
+  see [../architecture/boot-sequence.md](../architecture/boot-sequence.md)).
+  Removal zeroes the stored arrays; the
   live `MongoClient`/`MongoCredential` and SSL contexts built earlier retain
   whatever the driver/JSSE copied internally — the wipe bounds the store,
   it does not rewrite driver internals.
@@ -179,4 +182,4 @@ flowchart TD
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-19

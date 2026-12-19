@@ -110,12 +110,16 @@ Or directly from Maven:
 mvn -B -ntp -f infra-plane/pom.xml spring-boot:run
 ```
 
-Boot order (`Main.main`, `Main.java:25-69`): core bootstrap
-(`CoreBootstrapModule`, terminal deferred via `startTerminal(false)`) →
-`ModuleManager.initTerminal()` → L2 starter (`L2AppStarterImpl` — env data,
-env secrets, remote secrets, command registration) → Spring Boot context →
-`Main.clearSecrets()` (wipes `MONGO_DB_AUTH_*`, `KEY_STORE_PWD`,
-`TRUST_STORE_PWD` from the secret store) → interactive terminal start.
+Boot order (`Main.main`, `Main.java:23-74`): core bootstrap
+(`CoreBootstrapModule`, terminal deferred via `startTerminal(false)`)
+→ `ModuleManager.initTerminal(false)` (non-daemon terminal thread — keeps
+the JVM alive after `$ spring-stop` kills the Tomcat threads) → L2 starter
+(`L2AppStarterImpl` — env data, env secrets, remote secrets, command
+registration) → `SpringRuntimeModule.launchInitial` → Spring Boot context
+(captured in the `"spring-runtime"` holder module) →
+`SpringRuntimeModule.clearSecrets()` (wipes `MONGO_DB_AUTH_*`,
+`KEY_STORE_PWD`, `TRUST_STORE_PWD` from the secret store) → interactive
+terminal start.
 
 A successful L2 bootstrap logs the milestones
 `<=== L2 ADDITIONAL-INFRA-PLANE STARTED ===>` and
@@ -150,9 +154,15 @@ $ help
 ```
 
 `$ help` is infra-plane's `L1HelpCommand`: it prints the core command text
-followed by the `INFRA-PLANE commands` section (`$ ls-*`, `$ rl-*`,
-`$ pg-*`). The full command reference is
-[../operations/terminal.md](../operations/terminal.md).
+followed by the `INFRA-PLANE commands` section — the `List entities`,
+`Reload entities`, and `Purge entities` groups (`$ ls-*`, `$ rl-*`,
+`$ pg-*`) plus a `Spring lifecycle` group (`$ spring-stop`,
+`$ spring-start`). Bouncing the web layer without restarting the process:
+`$ spring-stop` gracefully closes the embedded Spring context (in-flight
+requests drain, new connections refused, ~30s bound) while core, the
+terminal, and every other command keep working; `$ spring-start` reseeds
+secrets and relaunches the context on the same port. The full command
+reference is [../operations/terminal.md](../operations/terminal.md).
 
 ## Troubleshooting first boot
 
@@ -181,4 +191,4 @@ are handled as `char[]` end-to-end — see
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-19

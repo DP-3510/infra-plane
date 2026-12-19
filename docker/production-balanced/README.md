@@ -61,6 +61,11 @@ Detach without stopping the container with `Ctrl-p Ctrl-q` — do NOT use
 `docker compose exec ... sh`, which spawns a separate shell with no stdin
 to the JVM.
 
+`$ spring-stop` / `$ spring-start` bounce the embedded web layer at runtime
+(graceful close, then relaunch with secret reseed) without recreating the
+container — useful for applying rotated Vault secrets or recovering a wedged
+web context.
+
 ## Profile-specific notes
 
 - `core-env/execution.md` / `performance.md` — engine and heap tuning.

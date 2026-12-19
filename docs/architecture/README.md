@@ -8,15 +8,17 @@ saved-entities caches work.
 
 infra-plane is the **L2 service layer**: `Main.main` bootstraps core through
 `CoreBootstrapModule`, then `L2AppStarterImpl` runs the infra-plane data loaders
-and terminal command setters, and finally a Spring Boot context (`app.run()`)
-serves the `/infra-plane` REST surface backed by MongoDB.
+and terminal command setters, and finally a Spring Boot context launched
+through the `SpringRuntimeModule` holder serves the `/infra-plane` REST
+surface backed by MongoDB — with `$ spring-stop`/`$ spring-start` terminal
+commands for runtime control of that web layer.
 
 ## Pages
 
 | Page | Content | Status |
 |------|---------|--------|
 | [module-orientation.md](module-orientation.md) | Package/module map of `io.github.dp3510.infra_plane.*`, Spring wiring, `ModuleManager` usage, package dependency graph | landed — docs-07 |
-| [boot-sequence.md](boot-sequence.md) | L2-over-core startup: `Main.main` → `CoreBootstrapModule` → `L2AppStarterImpl` → loaders → command setters → `app.run()` | landed — docs-07 |
+| [boot-sequence.md](boot-sequence.md) | L2-over-core startup: `Main.main` → `CoreBootstrapModule` → `L2AppStarterImpl` → loaders → command setters → `SpringRuntimeModule.launchInitial` → `app.run()`; plus the `$ spring-stop`/`$ spring-start` runtime lifecycle | landed — docs-07 |
 | [request-flow.md](request-flow.md) | HTTP request path: controller → auth-hash → service → `SecurityController` authorization → repository → MongoDB; `ProcessingResult` propagation | landed — docs-07 |
 | [saved-entities.md](saved-entities.md) | `Saved*` bounded in-RAM entity stores, `QuickEntitiesAccess` read-through cache, `$ ls-*`/`$ rl-*`/`$ pg-*` command triggers | landed — docs-07 |
 
@@ -29,4 +31,4 @@ serves the `/infra-plane` REST surface backed by MongoDB.
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-19

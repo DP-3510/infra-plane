@@ -32,6 +32,9 @@ Layout:
   interactive), `env_file` list, `app` + `logs` volume mounts, optional port
   mapping and external-network static IPv4, entrypoint
   `java ${JAVA_OPTS} -jar ${APP_DATA_PATH}/${JAR_NAME}`.
+  The interactive `$` terminal also accepts `$ spring-stop` / `$ spring-start`
+  to bounce the embedded web layer (graceful close + relaunch) without
+  recreating the container.
 - `.env.example` — compose-level template variables (host paths, ports,
   uid/gid, `JAR_NAME`).
 - `infra-plane-env/*.env.example` — application environment variable groups.

@@ -21,12 +21,12 @@ machinery lives in the evergreen tree — linked per group below.
 
 | Component | Package | Role |
 |-----------|---------|------|
-| `Main` | root | Entry point: core bootstrap → terminal init → L2 start → Spring Boot → `clearSecrets` → terminal start |
+| `Main` | root | Entry point: core bootstrap → non-daemon terminal init (`initTerminal(false)`, keeps the JVM alive after `$ spring-stop`) → L2 start → `SpringRuntimeModule.launchInitial` → `clearSecrets` → terminal start |
 | `L2AppStarterImpl` | `main` | L2 `LxAppStarterInt`: `l2-bootstrap` progress session → `L2DataLoadController` env-data/env-secrets/remote-secrets → `L1CommandSetter` |
 | `L2DataLoadController` | `loaders` | `LxDataLoadControllerInt`: runs `MongoDBModule_EnvLoader`, registers + builds `InfraPlanePerformanceModule`, runs `MongoDBSecrets_EnvLoader`, `AdditionalVaultSecrets_EnvLoader`, `AdditionalSecrets_Loader` |
 | `MongoDBModule_EnvLoader` / `MongoDBSecrets_EnvLoader` / `AdditionalVaultSecrets_EnvLoader` | `loaders.env` | Env-source loaders for the all-or-nothing `MONGO_DB_*` group and the `MONGO_DB_AUTH_*`/`ADDITIONAL_VAULT_*` secrets |
 | `AdditionalSecrets_Loader` | `loaders.remote` | Remote Vault fetch via core `VaultServerAdapterModule` + `getPreferredHttpClient`; gated on `VAULT_USE && MONGO_DB_AUTH`; removes coordinates after fetch |
-| `L1CommandSetter` | `setters` | Registers the 16 infra-plane terminal commands (`$ help` replace + 5 `ls-*` + 5 `rl-*` + 5 `pg-*`) |
+| `L1CommandSetter` | `setters` | Registers the 18 infra-plane terminal commands (`$ help` replace + 5 `ls-*` + 5 `rl-*` + 5 `pg-*` + 2 `spring-*`) |
 | `MongoDBSetter` | `setters` | Spring `@Configuration`: `MongoClient`/`MongoCredential`/SSL context beans (gated on `MongoDBModule.WERE_LOADED`) + `MongoCollectionFactory` existence-checked collection resolution |
 
 ## HTTP layer
@@ -60,6 +60,7 @@ documented field-by-field in [../../service/data-models.md](../../service/data-m
 | List | `$ ls-services`, `$ ls-configs`, `$ ls-reports`, `$ ls-tokens`, `$ ls-entities` | `commands.entities.list` |
 | Reload | `$ rl-services`, `$ rl-configs`, `$ rl-reports`, `$ rl-tokens`, `$ rl-entities` | `commands.entities.reload` |
 | Purge | `$ pg-services`, `$ pg-configs`, `$ pg-reports`, `$ pg-tokens`, `$ pg-entities` | `commands.entities.purge` |
+| Spring lifecycle | `$ spring-stop`, `$ spring-start` | `commands.lifecycle` |
 
 Every `rl-*`/`pg-*` command submits a workload to the core execution engine via
 `execution.SavedEntitiesExecutor` and prints a `WORKLOAD_RUN_ID` row — see

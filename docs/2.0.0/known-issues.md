@@ -36,7 +36,8 @@ command is therefore not available; the `INFRA_PLANE_*` values are read once at 
 ## Secrets lifecycle
 
 `MONGO_DB_AUTH_*`, `KEY_STORE_PWD`, and `TRUST_STORE_PWD` are cleared from the in-memory
-secret store after Spring Boot starts (`Main.clearSecrets`). Vault path/token coordinates
+secret store after Spring Boot starts (`SpringRuntimeModule.clearSecrets`, invoked by
+`Main` post-launch and by `$ spring-start` after every relaunch). Vault path/token coordinates
 are removed after the remote fetch. Secrets held as `String` by external systems (Vault
 JSON parsing, TLS APIs) cannot always be erased reliably on the JVM — see the core
 `docs/2.0.0/known-issues.md` for the same constraint.

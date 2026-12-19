@@ -71,5 +71,9 @@ docker compose logs -f
   `status != 0` shutdowns are suppressed while the bootstrap window is
   open (core@5eb98ff survivable-shutdown modes; re-read at
   failure/shutdown time).
+- **`$ spring-stop` / `$ spring-start`** bounce the embedded web layer at
+  runtime — graceful context close (in-flight requests drain) then a full
+  relaunch with secret reseed — without recreating the container; handy for
+  iterating on Vault-backed secrets or recovering a wedged web context.
 - Quick env-only presets (no compose) live in `docker/env-presets/` — see
   its `README.md`; the `debugging` preset there matches this verbosity.
