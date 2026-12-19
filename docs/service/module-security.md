@@ -61,6 +61,15 @@ so there is no `WRITE` target to gate; the config getters
 where `LOCK` gates mutations while reads remain open. With the default open
 policy, adopting the contract changes **no observable behavior**.
 
+**Runtime rebuild:** `$ rb-modules` (infra-plane overlay) rebuilds and
+re-registers a fresh `InfraPlanePerformanceModule` instance via
+`L2DataLoadController.loadEnvData()` → `upsertPerformanceModule`, then
+invalidates every cached consumer (`Saved*.resetPerformanceConfig()` +
+`Universal_RepositoryImpl.resetPerformanceConfig()`) so the new instance —
+including its `PROTECTION_STATE` (default `UNPROTECTED`) — is what
+`resolve()` returns next. A rebuild therefore resets any protection state a
+composition root may have set on the previous instance.
+
 ## Why HTTP authorization stays `SecurityController`'s domain
 
 The two layers answer different questions for different principals:
@@ -151,4 +160,4 @@ no `ModuleManager` registration, and no operations to gate;
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-19

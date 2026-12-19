@@ -22,7 +22,8 @@ list before deploying.
    bootstrap, L2 module loading, Spring Boot startup, and terminal startup in
    one process.
 3. `tty: true` and `stdin_open: true` support the interactive terminal
-   (`$ help`, `$ ls-*`, `$ rl-*`, `$ pg-*` commands). Detached/`docker run -d`
+   (`$ help`, `$ ls-*`, `$ rl-*`, `$ pg-*`, `$ spring-*`, `$ mongo-status`,
+   `$ iperf-stats` commands). Detached/`docker run -d`
    operation loses the interactive workflow; file logging
    (`FILE_LOGGING_TERMINAL_CAPTURE`) is the fallback for session capture.
 4. The embedded Tomcat binds `MAIN_MODULE_APP_PORT` **only when**

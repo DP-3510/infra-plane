@@ -15,8 +15,9 @@ provides:
 - secrets loading from the environment or, when Vault is enabled, from a remote Vault
   server (`ADDITIONAL_VAULT_*` family);
 - an interactive terminal with core commands plus `$ ls-*`, `$ rl-*`, `$ pg-*`
-  saved-entity commands and `$ spring-start`/`$ spring-stop` for runtime
-  control of the embedded web layer;
+  saved-entity commands, `$ spring-start`/`$ spring-stop`/`$ spring-restart` for
+  runtime control of the embedded web layer, and `$ mongo-status`/`$ iperf-stats`
+  status commands;
 - optional in-memory `Saved*` entity caches tuned by the `INFRA_PLANE_*` performance
   variables.
 
@@ -67,9 +68,11 @@ export TOKENS_COLLECTION_NAME=tokens
 ```
 
 `MONGO_DB_USE=false` is accepted by the configuration loader and skips the whole MongoDB
-group, but the service's repositories require a `MongoClient` — without one the Spring
-context cannot initialize and the service does not stay up. Treat `MONGO_DB_USE=true`
-with a reachable MongoDB as the supported configuration.
+group; the service then boots in **degraded mode** — `mongoClient()` returns `null`,
+the factory bean wraps the absent client, and every MongoDB-backed call fails
+per-request with a clean error (`$ mongo-status` reports the collections as
+`SKIPPED`). Treat `MONGO_DB_USE=true` with a reachable MongoDB as the supported
+configuration.
 
 Core-owned variables all have safe defaults; set them only when you need to override:
 
@@ -130,9 +133,13 @@ $ help
 `$ help` lists the registered commands: the core command surface plus infra-plane's
 `$ ls-services`, `$ ls-configs`, `$ ls-reports`, `$ ls-tokens`, `$ ls-entities`,
 `$ rl-*` (reload saved entities from MongoDB into the RAM caches), `$ pg-*`
-(purge saved entities), and the "Spring lifecycle" group `$ spring-stop` /
-`$ spring-start` (gracefully stop and relaunch the embedded web layer at
-runtime).
+(purge saved entities), the "Spring lifecycle" group `$ spring-stop` /
+`$ spring-start` / `$ spring-restart` (gracefully stop, relaunch, or atomically
+restart the embedded web layer at runtime — `$ spring-restart` does the whole
+stop+start under one lock), and the "Status" group `$ mongo-status` (live
+MongoDB module state + per-collection `EXISTS`/`MISSING`/`UNKNOWN`/`SKIPPED`
+rows — the first diagnostic when mongo calls fail) / `$ iperf-stats`
+(performance-module knobs).
 
 The REST contract for this line — base path, auth headers, response envelope,
 and the endpoint groups — is in [usage/rest-api.md](usage/rest-api.md); the
@@ -164,8 +171,9 @@ export ADDITIONAL_VAULT_SECRET_TOKEN=REPLACE_ME
 In Vault mode the secret document must contain the keys `MONGO_DB_AUTH_DATA_BASE`,
 `MONGO_DB_AUTH_USER`, and `MONGO_DB_AUTH_PWD`. After Spring Boot starts, infra-plane
 clears `MONGO_DB_AUTH_*`, `KEY_STORE_PWD`, and `TRUST_STORE_PWD` from the in-memory secret
-store (`SpringRuntimeModule.clearSecrets`, invoked by `Main` after launch and
-again by `$ spring-start` after every relaunch).
+store (`SpringRuntimeModule.clearSecrets`, invoked by `Main` after launch,
+again by `$ spring-start`/`$ spring-restart` after every relaunch, and twice
+per `$ rb-modules` rebuild around the secret reseed).
 
 Environment templates live under `expl/environment/`; copy a `.example` file, fill real
 values locally, and never commit secrets.
@@ -210,6 +218,18 @@ Since `2.0.0-beta-01-SNAPSHOT` core writes a two-level session tree
 - Port already in use — with `MAIN_MODULE_CORE_AUTO_START=false` the port is
   Spring's `server.port` (default `8080`); with auto-start enabled it is
   `MAIN_MODULE_APP_PORT` (default `8080`).
+- **Entity commands or REST calls fail with mongo errors after a successful
+  boot** — run `$ mongo-status` first: it prints the `MongoDBModule` statics,
+  the live client/connection probe, and one row per collection.
+  `EXISTS`/`MISSING` mean the client is live — act on the reported namespace
+  (create it; repositories resolve collections lazily per call, so it becomes
+  reachable on the next call without a restart). `UNKNOWN` means the probe
+  could not determine existence (client down, context stopped) — check
+  `CONNECTION`/`CLIENT_AVAILABLE` and the printed host/port; a context
+  relaunch (`$ spring-restart`) is needed only after mongo coordinates
+  changed (`$ env-edit` + `$ rb-modules` first). `SKIPPED` means mongo is
+  disabled or not loaded — `MONGO_DB_USE=false` is a degraded run mode, not
+  a supported one (see [known-issues.md](known-issues.md)).
 - **Process stays alive after a bootstrap failure** — check
   `MAIN_MODULE_FAILSAFE_MODE` and `MAIN_MODULE_NEVER_TERMINATE_MODE`; both
   suppress `status != 0` shutdowns (see

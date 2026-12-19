@@ -105,33 +105,41 @@ semantics, secret `char[]` handling — is documented in the core repository at
 ## Changing configuration at runtime
 
 - **Inspect**: `$ env`, `$ env-var`, `$ env-edit` (core built-ins — see
-  [../operations/terminal.md](../operations/terminal.md)).
-- **Rebuild modules**: `$ rb-modules` rebuilds core's module set from the
-  current environment snapshot. **Limitation**: it iterates only core's fixed
-  module-key lists (`ModuleBuilderControllerModule` BASIC + ADDITIONAL
-  keys), so it **cannot rebuild the `infra-plane-performance` module** —
-  `INFRA_PLANE_*` values are read once at bootstrap and a failed
-  `INFRA_PLANE_*` parse silently falls back to all defaults. Redeploy to
-  change them.
-- **MongoDB connection values** are static: `MongoDBModule` is populated once
-  by `MongoDBModule_EnvLoader`; changing `MONGO_DB_*` at runtime is not
-  supported — redeploy with new environment values. This stays true across a
-  web-layer bounce: `$ spring-start` reseeds **secrets only** (it never calls
-  `loadEnvData`/`loadRemoteData`), so `MongoDBModule` statics, collection
-  names, `INFRA_PLANE_*` knobs, and the core `NetworkModule`/SSL settings are
-  all read from the same bootstrap-time state on every relaunch.
-- **What `$ spring-stop` + `$ spring-start` can change without redeploy:**
-  the secret *values* re-entering the store. `SpringRuntimeModule.start()`
-  reseeds both secret layers in boot order — core `DataLoadControllerModule`
-  (env + remote: `KEY_STORE_PWD`, `TRUST_STORE_PWD`, Vault coordinates) then
-  `L2DataLoadController` (env + remote: `MONGO_DB_AUTH_*`) — before building
-  the new context, which reads credentials from that store. Secrets fetched
-  from **Vault** are re-fetched on every `$ spring-start`, so rotating them
-  in Vault and bouncing the web layer picks up the new values. Secrets sourced
-  from the **environment** are re-read from the immutable process env
-  snapshot (`EnvironmentModule` wraps a fixed copy of `System.getenv()`), so
-  they are identical on every restart — changing them still requires a
-  process restart.
+  [../operations/terminal.md](../operations/terminal.md)); `$ mongo-status`
+  for live mongo state and `$ iperf-stats` for the performance knobs.
+- **Rebuild modules**: `$ rb-modules` is overlaid by infra-plane — it runs
+  the core rebuild **and** the app rebuild: `L2DataLoadController.loadEnvData()`
+  (so `MongoDBModule` statics and `INFRA_PLANE_*` are re-read from the
+  current environment) plus a secrets clear → reseed → clear cycle and
+  performance-cache invalidation. A failed `INFRA_PLANE_*` parse still
+  falls back to all defaults (non-fatal), and `VAULT_USE=true` still wins
+  over env-edited secret values on the reseed.
+- **MongoDB connection values**: `MongoDBModule` statics are populated by
+  `MongoDBModule_EnvLoader` at boot **and re-populated by `$ rb-modules`** —
+  runtime changes are possible but bounded. Because the running
+  `MongoClient` bean is bound at context creation, changed mongo
+  coordinates reach it only after a context relaunch: the typical flow is
+  `$ env-edit` → `$ rb-modules` → `$ spring-restart` (`$ rb-modules` prints
+  the `$ spring-restart` advisory itself when the context is running).
+  Caveat: `start()`/`restart()` reseed **secrets only** — they do not
+  re-run `loadEnvData`, so non-secret configuration (`MONGO_DB_*`,
+  collection names, `INFRA_PLANE_*`, core module settings) still requires
+  `$ rb-modules` first.
+- **What `$ spring-stop` + `$ spring-start`/`$ spring-restart` can change
+  without redeploy:** the secret *values* re-entering the store, including
+  env-edited ones. `SpringRuntimeModule` refreshes its two data-load
+  controllers whenever the registered `LxEnvironmentInt` instance is
+  replaced by `$ env-edit`, then reseeds both secret layers in boot order —
+  core `DataLoadControllerModule` (env + remote: `KEY_STORE_PWD`,
+  `TRUST_STORE_PWD`, Vault coordinates) then `L2DataLoadController` (env +
+  remote: `MONGO_DB_AUTH_*`) — before building the new context, which reads
+  credentials from that store. Secrets fetched from **Vault** are re-fetched
+  on every restart, so rotating them in Vault and bouncing the web layer
+  picks up the new values. Env-sourced secrets are re-read through the
+  refreshed controllers and the cleared store, so `$ env-edit`-ed secret
+  values now take effect on the next restart/rebuild — the old "env edits
+  never apply without a process restart" claim no longer holds **for
+  secrets**; non-secret env still needs `$ rb-modules` as described above.
 
 ## Secrets handling
 
@@ -145,8 +153,9 @@ semantics, secret `char[]` handling — is documented in the core repository at
 - Post-boot wipe: `SpringRuntimeModule.clearSecrets()` removes
   `MONGO_DB_AUTH_DATA_BASE`, `MONGO_DB_AUTH_USER`, `MONGO_DB_AUTH_PWD`,
   `KEY_STORE_PWD`, and `TRUST_STORE_PWD` from the secret store — invoked by
-  `Main` after the initial launch and again by `$ spring-start` after every
-  relaunch.
+  `Main` after the initial launch, again by `$ spring-start`/`$ spring-restart`
+  after every relaunch, and twice per `$ rb-modules` rebuild (before and after
+  the reseed, preserving the secrets-absent steady state).
 
 ---
 

@@ -42,7 +42,10 @@ All five "many" operations (`checkExistanceManyById`, `fetchManyById`,
   `InfraPlanePerformanceModule.getUniversalBatchSize()`, resolved once and
   cached in the volatile `performanceConfig` field via
   `InfraPlanePerformanceModule.resolve()`; the `catch` fallback returns a
-  default-constructed module (`UNIVERSAL_BATCH_SIZE = 1000`).
+  default-constructed module (`UNIVERSAL_BATCH_SIZE = 1000`). The `$ rb-modules`
+  overlay calls `resetPerformanceConfig()` on the live bean after every
+  rebuild so the cached instance cannot pin stale knobs — see
+  [performance-module.md](performance-module.md#consumer-caching-pattern).
 - Env var: **`INFRA_PLANE_UNIVERSAL_BATCH_SIZE`**, default **`1000`**, parsed
   by `InfraPlanePerformanceModuleBuilder` (`parseInt`, must be `>= 1` —
   `0`/negative fails the whole module build and the loader falls back to
@@ -94,4 +97,4 @@ through Spring constructor injection into `Universal_Service`.
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-19

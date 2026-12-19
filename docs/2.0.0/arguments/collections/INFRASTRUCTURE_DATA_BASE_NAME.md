@@ -39,7 +39,7 @@ export INFRASTRUCTURE_DATA_BASE_NAME=infra_plane
 |-------|--------|
 | `MongoDBModule_EnvLoader` | `tryToLoad()` — via `LxEnvironmentInt.parseString()` |
 | `MongoDBModule_EnvLoader` | `validate()` — null check after load |
-| `Services_RepositoryImpl` / `Configs_RepositoryImpl` / `ServiceReports_RepositoryImpl` / `Tokens_RepositoryImpl` | constructor — `factory.getCollection(INFRASTRUCTURE_DATA_BASE_NAME, <collection>)` |
+| `Services_RepositoryImpl` / `Configs_RepositoryImpl` / `ServiceReports_RepositoryImpl` / `Tokens_RepositoryImpl` | per call — private `collection()` helpers resolve `factory.getCollection(INFRASTRUCTURE_DATA_BASE_NAME, <collection>)` lazily |
 | `Services_Service` / `Configs_Service` / `ServiceReports_Service` / `Tokens_Service` | `dataBaseName` field |
 
 ## Stored in

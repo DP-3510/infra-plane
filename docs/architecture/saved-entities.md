@@ -100,7 +100,7 @@ Each `X_RepositoryImpl` mutates the matching store after MongoDB writes:
 | Command | Class | Effect on stores |
 |---------|-------|------------------|
 | `$ ls-services` / `$ ls-configs` / `$ ls-reports` / `$ ls-tokens` / `$ ls-entities` | `Saved*ListCommand` (shared `SavedEntitiesListCommandBase`) | read-only: prints `keySet()`/`lastActivityList()` snapshot |
-| `$ rl-services` / `$ rl-configs` / `$ rl-reports` / `$ rl-tokens` / `$ rl-entities` | `ReloadSaved*Command` | submits `SavedEntitiesReloadWorkload` (`saved-<key>-reload`) to the core execution engine via `SavedEntitiesExecutor.reload` — snapshot ids → wipe → re-fetch each id through `QuickEntitiesAccess` (repopulates from MongoDB); `$ rl-entities` fans out to the four per-store runs |
+| `$ rl-services` / `$ rl-configs` / `$ rl-reports` / `$ rl-tokens` / `$ rl-entities` | `ReloadSaved*Command` | submits `SavedEntitiesReloadWorkload` (`saved-<key>-reload`) to the core execution engine via `SavedEntitiesExecutor.reload` — snapshot ids → wipe → re-fetch each id through `QuickEntitiesAccess` (repopulates from MongoDB); `$ rl-entities` fans out to the four per-store runs. **Guarded:** the reload refuses unless the Spring context is running **and** `MongoDBModule.MONGO_DB_USE && MongoDBModule.WERE_LOADED` are both true — a statics-only check that passes even when the `MongoClient` bean failed (`USE=true`-but-client-failed is a documented residual) |
 | `$ pg-services` / `$ pg-configs` / `$ pg-reports` / `$ pg-tokens` / `$ pg-entities` | `PurgeSaved*Command` | submits `SavedEntitiesPurgeWorkload` (`saved-<key>-purge`) via `SavedEntitiesExecutor.purge` — count-then-`deleteAll()` wipes the whole store from RAM and returns the count as `PURGED_ELEMENTS`; `$ pg-entities` fans out to the four per-store runs |
 
 Reload/purge/list commands implement core `LxCommandInt` /
@@ -139,4 +139,4 @@ flowchart LR
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-19

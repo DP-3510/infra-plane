@@ -97,9 +97,13 @@ the service layer does enforce permissions.
 
 ### 4. Repository → MongoDB
 
-Each `@Repository` binds its `MongoCollection<Document>` at construction via
+Each `@Repository` resolves its `MongoCollection<Document>` **per call** via a
+private `collection()` helper that reads the `MongoDBModule` statics and calls
 `MongoDBSetter.MongoCollectionFactory.getCollection(
-MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, <collection>)`. CRUD uses
+MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, <collection>)` — a null static
+or a failed probe yields an error result, never an NPE, and a namespace
+created after boot (or refreshed by `$ rb-modules`/`$ spring-restart`)
+becomes reachable without restart. CRUD uses
 `find`/`insertOne`/`replaceOne`/`deleteOne` with `eq("_id", id)` filters;
 `Universal_RepositoryImpl` chunks bulk ids/bodies with
 `BatchingSupport.chunkRanges(size, batchSize)` where `batchSize` comes from
@@ -129,4 +133,4 @@ hand-mapped between `Document` and the `*_Model` POJOs inside each repository.
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-19

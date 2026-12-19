@@ -49,10 +49,13 @@ flowchart TD
   `INFRA_PLANE_PERFORMANCE_MODULE_KEY = "infra-plane-performance"`
   (`L2DataLoadController.java:22`). Registration uses `addBuilder` on first
   sight and `replaceBuilder` only when the existing entry is the same class —
-  a foreign builder under that key is preserved. Per the in-source comment,
-  core's `$ rb-modules` iterates only its own fixed module-key lists, so this
-  registration is convention/future-proofing and does **not** make the module
-  rebuildable via that command.
+  a foreign builder under that key is preserved. Core's `$ rb-modules`
+  iterates only its own fixed module-key lists, so this key is outside the
+  **core** rebuild — but infra-plane overlays `$ rb-modules` with
+  `InfraPlaneBuildModulesCommand`, whose app rebuild re-runs
+  `L2DataLoadController.loadEnvData()` and therefore rebuilds and
+  re-registers this module (see
+  [../../operations/terminal.md](../../operations/terminal.md#infra-plane-modules-rebuild--rb-modules-overlay)).
 - **Typed registry:** `upsertPerformanceModule` does
   `existModule → replaceModule | addModule`; a failed upsert logs `WARNING`
   but does not fail `loadEnvData()`.
@@ -64,11 +67,16 @@ flowchart TD
 ## Consumer caching pattern
 
 Both `Universal_RepositoryImpl` and the four `Saved*` stores cache the
-resolved module in a `private static volatile`/`volatile` field and call
-`resolve()` at most once (the universal impl additionally wraps the call in
-try/catch returning a default module). This keeps `ModuleManager.getModule`
-off the per-request path — see the comment at
-`Universal_RepositoryImpl.java:383-386`.
+resolved module and call `resolve()` at most once (the universal impl
+additionally wraps the call in try/catch returning a default module). This
+keeps `ModuleManager.getModule` off the per-request path — see the comment
+at `Universal_RepositoryImpl.java:383-386`. Because the cache would
+otherwise pin the boot-time instance forever, every consumer exposes a
+`resetPerformanceConfig()` (`Universal_RepositoryImpl` instance method;
+`SavedConfigs`/`SavedServices`/`SavedServiceReports`/`SavedTokens` static
+methods) that drops the cached reference; the `$ rb-modules` overlay invokes
+all five after every rebuild attempt so the freshly registered module is
+picked up lazily on next access.
 
 ## Related
 
@@ -85,4 +93,4 @@ off the per-request path — see the comment at
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-19

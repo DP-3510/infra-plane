@@ -24,9 +24,12 @@ check returns `ProcessingResult.error(LogStatus.SECURITY, "Access denied.")`
   touched.
 - Every method body is wrapped in try/catch; a thrown exception becomes
   `ProcessingResult.error(LogStatus.EXCEPTION, "Exception while …", e)`.
-- Collection-scoped services hold `public final String dataBaseName` /
-  `collectionName` bound to `MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME` and
-  the per-resource collection constant at construction.
+- Collection-scoped services read `MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME`
+  and the per-resource collection constant **per permission check** — the
+  former `public final dataBaseName`/`collectionName` fields captured at
+  construction are gone, so a `$ rb-modules` rebuild that repopulates the
+  statics is honored without rebuilding the service beans (and null statics
+  fail closed through `SecurityController`).
 - `Base_Service` is **not** a `@Service` bean — it is a static helper
   (`status()`) returning the plain-text status string for
   `GET /infra-plane/status`. It performs no authorization and touches no
@@ -160,4 +163,4 @@ flowchart TD
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-19

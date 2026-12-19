@@ -61,10 +61,11 @@ Detach without stopping the container with `Ctrl-p Ctrl-q` — do NOT use
 `docker compose exec ... sh`, which spawns a separate shell with no stdin
 to the JVM.
 
-`$ spring-stop` / `$ spring-start` bounce the embedded web layer at runtime
-(graceful close, then relaunch with secret reseed) without recreating the
-container — useful for applying rotated Vault secrets or recovering a wedged
-web context.
+`$ spring-stop` / `$ spring-start` / `$ spring-restart` bounce the embedded
+web layer at runtime (graceful close, then relaunch with secret reseed —
+`$ spring-restart` does both atomically) without recreating the container —
+useful for applying rotated Vault secrets or recovering a wedged web context.
+`$ mongo-status` is the first diagnostic when mongo-backed calls start failing.
 
 ## Profile-specific notes
 

@@ -37,8 +37,13 @@ no backward compatibility with the `1.5.x` line. See the
   `ADDITIONAL_VAULT_*` family; secrets are held in memory as `char[]` values.
 - **Interactive terminal** — entity commands `$ ls-services`, `$ ls-configs`,
   `$ ls-reports`, `$ ls-tokens`, `$ ls-entities`, reload commands `$ rl-*`, and purge
-  commands `$ pg-*`, alongside the full core command surface (`$ help`, `$ env`,
-  `$ env-var`, `$ env-edit`, `$ rb-modules`, `$ log-sessions`, `$ log-audit`,
+  commands `$ pg-*`; Spring lifecycle commands `$ spring-stop`, `$ spring-start`,
+  and the atomic `$ spring-restart`; status commands `$ mongo-status` (MongoDB
+  module state + per-collection availability) and `$ iperf-stats`
+  (performance-module knobs); and `$ rb-modules`, which infra-plane overlays to
+  also rebuild its own configuration modules (env data, secrets, performance
+  caches) — alongside the full core command surface (`$ help`, `$ env`,
+  `$ env-var`, `$ env-edit`, `$ log-sessions`, `$ log-audit`,
   `$ exe-stats`, `$ prf-stats`, `$ gc`, and more).
 - **Core 2.0 runtime surface** — performance tuning via `PERF_*` variables,
   session-tree file logging (`<base>/<app-session>/current-run → yyyy.MM.dd-NN`),
@@ -82,6 +87,40 @@ is the `MONGO_DB_*` family; additional configuration families are documented in
 
 Environment templates and runnable examples live under `expl/`; deployment templates
 live under `docker/java-21/`.
+
+## Operating the service
+
+The service is built to stay diagnosable and recoverable at runtime:
+
+- **Degraded MongoDB mode** — the app still boots when `MONGO_DB_USE=false` or the
+  MongoDB endpoint is unreachable: `mongoClient()` returns `null`, the collection
+  factory wraps the absent client, and MongoDB-backed calls fail per-request with
+  clean errors while the terminal, the REST surface, and non-Mongo commands keep
+  working.
+- **`$ mongo-status` is the diagnostic** for that class of issue — it prints the
+  `MongoDBModule` statics (never secrets), the live client/connection probe, and
+  one row per collection: `EXISTS` / `MISSING` on a live connection, `UNKNOWN`
+  when the probe cannot determine existence (client down, spring context stopped),
+  `SKIPPED` when mongo is disabled or not loaded. Run it first when entity
+  commands or REST calls start failing. Repositories resolve their collection
+  lazily per call, so a namespace created after boot self-heals on the next
+  call — no restart needed, at the cost of a live existence probe per call.
+- **`$ spring-restart` is the one-shot rebuild** — an atomic graceful stop+start of
+  the embedded Spring context (secret reseed included) under the lifecycle lock.
+  Prefer it over a manual `$ spring-stop` → `$ spring-start` pair; on an
+  already-stopped layer it degrades to a plain start.
+- **`$ rb-modules` is overlaid**: beyond the core module rebuild it also reloads
+  env data (`MongoDBModule` statics, `INFRA_PLANE_*`), runs the secrets
+  clear → reseed → clear cycle, and invalidates the performance-config caches —
+  then prints a `$ spring-restart` advisory whenever the context is running, so
+  the new `MongoClient` bean picks up changed mongo coordinates. Documented
+  limitations (a `$ env-edit` reaches
+  the `MongoClient` bean only after a context relaunch, Vault wins on reseed for
+  Vault-managed keys, process-env changes still need a container recreate,
+  per-call collection probe cost, non-volatile `MongoDBModule` statics, and the
+  `MONGO_DB_USE=true`-but-client-failed residual that still passes the `$ rl-*`
+  availability guard) are tracked in
+  [docs/operations/known-issues.md](docs/operations/known-issues.md).
 
 ## REST API
 

@@ -32,9 +32,10 @@ None — secrets never have defaults.
 ## Purpose
 
 MongoDB password passed as `char[]` to `MongoCredential.createCredential(...)` when the
-`MongoClient` bean is built (`MongoDBSetter.mongoClient()` → `buildMongoCredential()`). The
-credential is created only when `MONGO_DB_AUTH=true` and all three `MONGO_DB_AUTH_*` secrets
-are present.
+`MongoClient` bean is built (`MongoDBSetter.mongoClient()` → `buildMongoCredential()`). With
+`MONGO_DB_AUTH=true` all three `MONGO_DB_AUTH_*` secrets are **required**: if any is missing
+the `mongoClient` bean returns `null` with a `SECURITY` error and the service runs degraded
+(no silent unauthenticated client).
 
 ## Example
 
@@ -49,7 +50,7 @@ export MONGO_DB_AUTH_PWD=change-me
 | `MongoDBSecrets_EnvLoader` | `tryToLoad()` — env source, via `LxEnvironmentInt.parseCharArray` |
 | `AdditionalSecrets_Loader` | `putSecrets()` — Vault source, key `"MONGO_DB_AUTH_PWD"` in the `/data/data` response node |
 | `MongoDBSetter` | `buildMongoCredential()` — via `LxSecretStoreInt.use(...)` |
-| `SpringRuntimeModule` | `clearSecrets()` — removed after Spring Boot start and after every `$ spring-start` relaunch |
+| `SpringRuntimeModule` | `clearSecrets()` — removed after Spring Boot start, after every `$ spring-start`/`$ spring-restart` relaunch, and twice per `$ rb-modules` rebuild (around the reseed) |
 
 ## Stored in
 

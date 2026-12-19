@@ -83,9 +83,11 @@ Eight `public static boolean` methods (`security/SecurityController.java`);
 
 ## Permission matrix
 
-Every fixed-collection service binds `dataBaseName =
-MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME` and its own collection constant
-at construction; `Universal_Service` resolves the permission against the
+Every fixed-collection service passes `MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME`
+and its own `MongoDBModule.*_COLLECTION_NAME` static **per permission check**
+(the statics are read at call time, so a `$ rb-modules`/`$ spring-restart`
+reload is honored without rebuilding the service bean);
+`Universal_Service` resolves the permission against the
 **caller-supplied** `dataBaseName`/`collectionName` query params instead.
 
 | Service | Method | Guard | Target | Required permission |
@@ -242,4 +244,4 @@ internal guard chain and which check emits which denial.
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-19

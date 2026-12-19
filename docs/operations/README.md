@@ -7,7 +7,7 @@ terminal command surface, diagnostics, known issues, and platform support.
 
 | Page | Content | Status |
 |------|---------|--------|
-| [terminal.md](terminal.md) | Full `$`-command reference: infra-plane `ls-`/`rl-`/`pg-` commands (engine-executed reload/purge with `WORKLOAD_RUN_ID` honest-outcome contract), the `spring-stop`/`spring-start` lifecycle pair (graceful web-layer stop/start while core and the terminal stay alive), plus all 28 core built-ins (`$ env*`, `$ rb-*`, `$ exe-*`, `$ log-*`, `$ *-stats`, lifecycle) | landed (docs-10a) |
+| [terminal.md](terminal.md) | Full `$`-command reference: infra-plane `ls-`/`rl-`/`pg-` commands (engine-executed reload/purge with `WORKLOAD_RUN_ID` honest-outcome contract and a spring-running + mongo-available reload precondition), the `spring-stop`/`spring-start`/`spring-restart` lifecycle commands (graceful web-layer stop/start/restart while core and the terminal stay alive), the `$ mongo-status`/`$ iperf-stats` status commands, the `$ rb-modules` infra-plane overlay (core rebuild + env-data/secrets/perf-cache rebuild), plus all 28 core built-ins (`$ env*`, `$ rb-*`, `$ exe-*`, `$ log-*`, `$ *-stats`, lifecycle) | landed (docs-10a) |
 | [known-issues.md](known-issues.md) | Evergreen known-issues and design-constraint summary | landed (docs-10a) |
 | [platform-support.md](platform-support.md) | Evergreen platform-support matrix (CI-verified Linux/Java 21; Unix terminal; MongoDB requirements) | landed (docs-10a) |
 

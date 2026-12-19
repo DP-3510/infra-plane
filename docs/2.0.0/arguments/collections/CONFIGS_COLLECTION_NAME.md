@@ -37,7 +37,7 @@ export CONFIGS_COLLECTION_NAME=configs
 |-------|--------|
 | `MongoDBModule_EnvLoader` | `tryToLoad()` — via `LxEnvironmentInt.parseString()` |
 | `MongoDBModule_EnvLoader` | `validate()` — null check after load |
-| `Configs_RepositoryImpl` | constructor — `factory.getCollection(INFRASTRUCTURE_DATA_BASE_NAME, CONFIGS_COLLECTION_NAME)` |
+| `Configs_RepositoryImpl` | per call — private `collection()` helper resolves `factory.getCollection(INFRASTRUCTURE_DATA_BASE_NAME, CONFIGS_COLLECTION_NAME)` lazily |
 | `Configs_Service` | service bookkeeping |
 
 ## Stored in

@@ -43,7 +43,7 @@ Contract points (`LxSecretStoreInt.java`):
 
 | Secret key | Content | Loaded by | Consumed by | Wiped by |
 |------------|---------|-----------|-------------|----------|
-| `MONGO_DB_AUTH_DATA_BASE` | MongoDB auth database name | `MongoDBSecrets_EnvLoader` (env) **or** `AdditionalSecrets_Loader` (Vault) | `MongoDBSetter.buildMongoCredential` | `SpringRuntimeModule.clearSecrets()` post-launch (and after every `$ spring-start`) |
+| `MONGO_DB_AUTH_DATA_BASE` | MongoDB auth database name | `MongoDBSecrets_EnvLoader` (env) **or** `AdditionalSecrets_Loader` (Vault) | `MongoDBSetter.buildMongoCredential` | `SpringRuntimeModule.clearSecrets()` post-launch, after every `$ spring-start`/`$ spring-restart`, and twice per `$ rb-modules` rebuild (around the reseed) |
 | `MONGO_DB_AUTH_USER` | MongoDB SCRAM username | same | same | same |
 | `MONGO_DB_AUTH_PWD` | MongoDB SCRAM password | same | same | same |
 | `ADDITIONAL_VAULT_SECRET_PATH` | Vault KV path for the additional-secrets fetch | `AdditionalVaultSecrets_EnvLoader` (env `ADDITIONAL_VAULT_SECRET_PATH`) | `AdditionalSecrets_Loader` → `VaultServerAdapterModule.fetchSecrets` | self-removed by `AdditionalSecrets_Loader` after successful fetch (`AdditionalSecrets_Loader.java:106-107`) |
@@ -109,9 +109,13 @@ flowchart TD
 
 ## Consumption and wiping
 
-- **MongoDB auth**: `MongoDBSetter.mongoClient()` only attaches a
-  `MongoCredential` when `MONGO_DB_AUTH == true` **and** all three secrets
-  exist. `buildMongoCredential` nests `secretManager.use(...)` calls for
+- **MongoDB auth**: `MongoDBSetter.mongoClient()` builds a
+  `MongoCredential` only when `MONGO_DB_AUTH == true` **and** all three
+  secrets exist; with `MONGO_DB_AUTH=true` and any of the three missing the
+  bean now returns `null` with a `SECURITY`-level error (degraded mode —
+  the context still launches and every mongo call fails cleanly per
+  request) instead of silently building an unauthenticated client.
+  `buildMongoCredential` nests `secretManager.use(...)` calls for
   `MONGO_DB_AUTH_USER` → `MONGO_DB_AUTH_DATA_BASE` → `MONGO_DB_AUTH_PWD`, so
   each action receives a private copy that is zeroed on return; the password
   reaches `MongoCredential.createCredential` as `char[]` (the username and
@@ -124,12 +128,26 @@ flowchart TD
   immediately after `launchInitial(args)` succeeds — it removes
   `MONGO_DB_AUTH_DATA_BASE`, `MONGO_DB_AUTH_USER`, `MONGO_DB_AUTH_PWD`,
   `KEY_STORE_PWD`, and `TRUST_STORE_PWD` from the store. `$ spring-start`
-  runs the same wipe after every relaunch (it reseeds the secrets first —
-  see [../architecture/boot-sequence.md](../architecture/boot-sequence.md)).
+  and `$ spring-restart` run the same wipe after every relaunch (they
+  reseed the secrets first — see
+  [../architecture/boot-sequence.md](../architecture/boot-sequence.md)).
   Removal zeroes the stored arrays; the
   live `MongoClient`/`MongoCredential` and SSL contexts built earlier retain
   whatever the driver/JSSE copied internally — the wipe bounds the store,
   it does not rewrite driver internals.
+- **`$ rb-modules` rebuild cycle**: the infra-plane overlay
+  (`InfraPlaneBuildModulesCommand` →
+  `SpringRuntimeModule.rebuildConfigurationModules()`) runs a wider
+  **clear → reseed → clear** sequence under the lifecycle lock: the five
+  secrets are cleared first so the fill-if-absent env loaders
+  (`MongoDBSecrets_EnvLoader`, core env secret loaders) pick up
+  `$ env-edit`-ed values, both secret layers are then reseeded in boot
+  order (core env → core remote → L2 env → L2 remote — `VAULT_USE` gating
+  unchanged, so a Vault fetch still wins over env values), and the store is
+  cleared again to preserve the secrets-absent steady state. A failed
+  `loadEnvData` aborts **before** the first clear (store untouched); a
+  reseed failure after the clear leaves a partially-empty store and the
+  command error advises re-running `$ rb-modules` or `$ spring-start`.
 
 ## What is never logged
 
