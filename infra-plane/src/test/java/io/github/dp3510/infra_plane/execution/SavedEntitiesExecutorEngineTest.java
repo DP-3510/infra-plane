@@ -27,11 +27,16 @@ import io.github.dp3510.core.modules.ExecutionModule;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 // own
 import io.github.dp3510.infra_plane.models.token.Token_Model;
+import io.github.dp3510.infra_plane.modules.MongoDBModule;
+import io.github.dp3510.infra_plane.modules.SpringRuntimeModule;
 import io.github.dp3510.infra_plane.repositories.interfaces.Tokens_RepositoryInt;
 import io.github.dp3510.infra_plane.tools.saved_entities.SavedConfigs;
 import io.github.dp3510.infra_plane.tools.saved_entities.SavedServiceReports;
 import io.github.dp3510.infra_plane.tools.saved_entities.SavedServices;
 import io.github.dp3510.infra_plane.tools.saved_entities.SavedTokens;
+import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.MongoStaticsSnapshot;
+import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.captureMongoDBStatics;
+import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.restoreMongoDBStatics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -46,11 +51,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class SavedEntitiesExecutorEngineTest {
 
     private FakeTokensRepository repository;
+    private MongoStaticsSnapshot mongoStatics;
+    private SpringRuntimeModule springRuntimeModule;
+    private ExecutionTestFakes.FakeSpringApplicationRunner springRunner;
 
     @BeforeEach
     public void setUp(
     ) {
         clearAllSavedStores();
+        this.mongoStatics = captureMongoDBStatics();
 
         this.repository = new FakeTokensRepository();
         ModuleManager.addModule(Tokens_RepositoryInt.class, this.repository);
@@ -62,6 +71,7 @@ public class SavedEntitiesExecutorEngineTest {
         // the worker pool shutdown must run BEFORE the registry reset —
         // resetForTests clears the module entries but does not stop threads
         shutdownEngineQuietly();
+        clearReloadPreconditions();
         ModuleManager.resetForTests();
 
         clearAllSavedStores();
@@ -83,6 +93,7 @@ public class SavedEntitiesExecutorEngineTest {
         SavedTokens.add("token-a", new Token_Model());
         SavedTokens.add("token-b", new Token_Model());
 
+        prepareReloadPreconditions();
         LxExecutionManagerInt manager = freshEngine(new ExecutionModule());
         assertNotNull(manager);
 
@@ -98,6 +109,7 @@ public class SavedEntitiesExecutorEngineTest {
     @Test
     public void executorHandlesEmptyCache(
     ) {
+        prepareReloadPreconditions();
         LxExecutionManagerInt manager = freshEngine(new ExecutionModule());
         assertNotNull(manager);
 
@@ -119,6 +131,7 @@ public class SavedEntitiesExecutorEngineTest {
         SavedTokens.add("token-bad", new Token_Model());
         SavedTokens.add("token-good", new Token_Model());
 
+        prepareReloadPreconditions();
         LxExecutionManagerInt manager = freshEngine(new ExecutionModule());
         assertNotNull(manager);
 
@@ -137,6 +150,7 @@ public class SavedEntitiesExecutorEngineTest {
         SavedTokens.add("token-slow-a", new Token_Model());
         SavedTokens.add("token-slow-b", new Token_Model());
 
+        prepareReloadPreconditions();
         LxExecutionManagerInt manager = freshEngine(new ExecutionModule());
         assertNotNull(manager);
 
@@ -212,6 +226,7 @@ public class SavedEntitiesExecutorEngineTest {
         store.put("fake-a");
         store.put("fake-b");
 
+        prepareReloadPreconditions();
         LxExecutionManagerInt manager = freshEngine(new ExecutionModule());
         assertNotNull(manager);
 
@@ -240,6 +255,7 @@ public class SavedEntitiesExecutorEngineTest {
         purgeStore.put("item-x");
         purgeStore.put("item-y");
 
+        prepareReloadPreconditions();
         LxExecutionManagerInt manager = freshEngine(new ExecutionModule());
         assertNotNull(manager);
 
@@ -278,6 +294,44 @@ public class SavedEntitiesExecutorEngineTest {
     }
 
     // TOOLS
+    // the reload guard (saved-entities-guards step) requires BOTH a
+    // running SpringRuntimeModule AND effective mongo availability
+    // (MONGO_DB_USE && WERE_LOADED) before any workload is registered;
+    // the 3-arg test constructor plus launchInitial() satisfies the
+    // running check without a secret reseed or env refresh, so the
+    // injected fakes stay in place
+    private void prepareReloadPreconditions(
+    ) {
+        MongoDBModule.MONGO_DB_USE = true;
+        MongoDBModule.WERE_LOADED = true;
+
+        this.springRunner = new ExecutionTestFakes.FakeSpringApplicationRunner();
+        this.springRuntimeModule = new SpringRuntimeModule(
+            new ExecutionTestFakes.FakeDataLoadController(),
+            new ExecutionTestFakes.FakeDataLoadController(),
+            this.springRunner
+        );
+
+        assertTrue(ModuleManager.addAdditionalModule(SpringRuntimeModule.ADDITIONAL_MODULE_KEY, this.springRuntimeModule));
+
+        ProcessingResult<Boolean> launchResult = this.springRuntimeModule.launchInitial(new String[0]);
+        assertTrue(launchResult.getSuccess());
+        assertTrue(this.springRuntimeModule.isRunning());
+    }
+
+    private void clearReloadPreconditions(
+    ) {
+        if (this.springRuntimeModule != null)
+            this.springRuntimeModule.stop();
+
+        ModuleManager.removeAdditionalModule(SpringRuntimeModule.ADDITIONAL_MODULE_KEY);
+
+        restoreMongoDBStatics(this.mongoStatics);
+
+        this.springRuntimeModule = null;
+        this.springRunner = null;
+    }
+
     private LxExecutionManagerInt freshEngine(
         ExecutionModule executionModule
     ) {
@@ -294,7 +348,14 @@ public class SavedEntitiesExecutorEngineTest {
     private void clearAllSavedStores() {
         // deleteAll() wipes both maps (entities + lastActivity) under the
         // class monitor — lastActivityList() returns a snapshot since fix-01
-        // so it can no longer be cleared through the public accessor
+        // so it can no longer be cleared through the public accessor;
+        // resetPerformanceConfig drops the cached InfraPlanePerformanceModule
+        // holder so no stale instance leaks across tests
+        SavedTokens.resetPerformanceConfig();
+        SavedServices.resetPerformanceConfig();
+        SavedConfigs.resetPerformanceConfig();
+        SavedServiceReports.resetPerformanceConfig();
+
         SavedTokens.deleteAll();
         SavedServices.deleteAll();
         SavedConfigs.deleteAll();

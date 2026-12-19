@@ -1,10 +1,15 @@
 package io.github.dp3510.infra_plane.execution;
 // java
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 // mvn
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.support.GenericApplicationContext;
 // core
 import io.github.dp3510.core.interfaces.configuration.LxWorkloadConfigurationInt;
+import io.github.dp3510.core.interfaces.environment.LxDataLoadControllerInt;
 import io.github.dp3510.core.interfaces.execution.LxCancellationCheckpointInt;
 import io.github.dp3510.core.interfaces.execution.LxCancellationTokenInt;
 import io.github.dp3510.core.interfaces.execution.LxExecutionCheckpointInt;
@@ -15,6 +20,8 @@ import io.github.dp3510.core.interfaces.execution.LxExecutionProfileInt;
 import io.github.dp3510.core.interfaces.progress.LxProgressSessionInt;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
+// own
+import io.github.dp3510.infra_plane.modules.SpringApplicationRunnerInt;
 
 // shared fakes for the saved-entities execution tests — a
 // cancellation token whose checkpoint() can be armed to cancel after N
@@ -225,6 +232,54 @@ public final class ExecutionTestFakes {
         @Override
         public LxCancellationTokenInt getTaskCancellationToken() {
             return this.cancellationToken;
+        }
+    }
+
+    // nested fakes for the spring-runtime preconditions — the reload
+    // guard requires a RUNNING SpringRuntimeModule, which the tests
+    // satisfy with the 3-arg test constructor plus these fakes:
+    // launchInitial() performs no secret reseed and no env refresh, so
+    // the injected controllers/runner are used verbatim and the fake
+    // runner hands back a plain refreshed GenericApplicationContext
+    public static class FakeDataLoadController implements LxDataLoadControllerInt {
+
+        @Override
+        public ProcessingResult<Boolean> loadEnvData() {
+            return ProcessingResult.success(LogStatus.INFO, "Environment data loaded.", true);
+        }
+
+        @Override
+        public ProcessingResult<Boolean> loadRemoteData() {
+            return ProcessingResult.success(LogStatus.INFO, "Remote data loaded.", true);
+        }
+
+        @Override
+        public ProcessingResult<Boolean> loadEnvSecrets() {
+            return ProcessingResult.success(LogStatus.INFO, "Environment secrets loaded.", true);
+        }
+
+        @Override
+        public ProcessingResult<Boolean> loadRemoteSecrets() {
+            return ProcessingResult.success(LogStatus.INFO, "Remote secrets loaded.", true);
+        }
+    }
+
+    public static class FakeSpringApplicationRunner implements SpringApplicationRunnerInt {
+
+        private final List<ConfigurableApplicationContext> createdContexts = new ArrayList<>();
+
+        @Override
+        public ConfigurableApplicationContext run(
+            String[] args
+        ) {
+            GenericApplicationContext context = new GenericApplicationContext();
+            context.refresh();
+            this.createdContexts.add(context);
+            return context;
+        }
+
+        public List<ConfigurableApplicationContext> getCreatedContexts() {
+            return new ArrayList<>(this.createdContexts);
         }
     }
 }

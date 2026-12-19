@@ -8,6 +8,7 @@ import org.springframework.context.support.GenericApplicationContext;
 // core
 import io.github.dp3510.core.core.ModuleManager;
 import io.github.dp3510.core.interfaces.environment.LxDataLoadControllerInt;
+import io.github.dp3510.core.interfaces.environment.LxEnvironmentInt;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
@@ -42,6 +43,13 @@ public class SpringLifecycleCommandsTest {
     @BeforeEach
     public void setUp() {
         ModuleManager.resetForTests();
+
+        // resetForTests seeds a system LxEnvironmentInt; the holder's
+        // env-identity refresh would then rebuild the real data load
+        // controllers and drop the injected fakes. Removing the
+        // environment module keeps the documented "no env registered ->
+        // injected fakes preserved" path these tests rely on
+        ModuleManager.removeModule(LxEnvironmentInt.class);
 
         this.runner = new FakeSpringApplicationRunner();
         this.springRuntimeModule = new SpringRuntimeModule(
