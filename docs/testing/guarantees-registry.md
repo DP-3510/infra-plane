@@ -64,7 +64,7 @@ implied). JCStress classes under `jcstress/` run only via the opt-in
 | `InfraPlanePerformanceModule` implements `LxModuleSecInt`: `UNPROTECTED` default, opt-in transitions (`requestLock`/`requestUnlock`/`requestProtect`/`requestUnprotect`) gated by `checkPermission`→policy `authorize` BEFORE the state change, PROTECT→LOCKED mapping, idempotent transitions, null policy → `OpenSecurityPolicyModule`, `SECURITY_LOCK` linearization, 4-arg policy-injection constructor. | `modules/InfraPlanePerformanceModule.java` | `InfraPlanePerformanceModuleSecurityTest` (default state, open policy, all four transitions, deny-keeps-state, selective policy, null-credential rejection, null-policy fallback) | covered |
 | Module security transitions are race-safe under concurrent protect/unprotect/lock/read. | `InfraPlanePerformanceModule.SECURITY_LOCK`; `PROTECTION_STATE` | `jcstress/InfraPlanePerformanceModuleSecurityStressTest` (feat-05, landed — not in default verify) | partial |
 | `AuthHashSupport` produces deterministic lowercase-hex SHA-256 hashes for `Auth-Clear-Key`/`Id` headers and rejects null/empty input; `hashHeaderValue` and `hashAuthClearKey` agree. | `tools/AuthHashSupport.java` → core `Parse.toSha256` | `AuthHashSupportTest` (known-vector, determinism, distinct inputs, null/empty rejection, cross-method equality) | covered |
-| MongoDB/Vault secret material enters the core `char[]` secret store only through the gated loaders above and is removed post-boot (`Main.clearSecrets` wipes `MONGO_DB_AUTH_*`, `KEY_STORE_PWD`, `TRUST_STORE_PWD`); Vault coordinates self-remove after fetch. | `Main.clearSecrets`; `AdditionalSecrets_Loader` coordinate removal; core `LxSecretStoreInt`/`SecretManagerModule` (`use`/`useAndClear` zeroing — proven in core's own suite) | Loader tests above pin the gating; wipe mechanics are core-owned and covered by core `SecretManagerModuleTest` | partial |
+| MongoDB/Vault secret material enters the core `char[]` secret store only through the gated loaders above and is removed post-launch (`SpringRuntimeModule.clearSecrets` wipes `MONGO_DB_AUTH_*`, `KEY_STORE_PWD`, `TRUST_STORE_PWD` — invoked by `Main` after `launchInitial` and again by `$ spring-start` after its reseed); Vault coordinates self-remove after fetch. | `SpringRuntimeModule.clearSecrets`; `AdditionalSecrets_Loader` coordinate removal; core `LxSecretStoreInt`/`SecretManagerModule` (`use`/`useAndClear` zeroing — proven in core's own suite) | Loader tests above pin the gating; wipe mechanics are core-owned and covered by core `SecretManagerModuleTest` | partial |
 | `char[]` discipline cannot defeat `String` intermediates the JVM/GC may retain (env parsing, Vault JSON, TLS APIs) — an accepted ecosystem bound, not a defect. | Documented in [../service/secrets-management.md](../service/secrets-management.md); core D-SEC-10 precedent | Behavior pinned by loader tests; boundary documented | documented-limitation |
 
 ## HTTP layer, repositories & commands
@@ -75,7 +75,9 @@ implied). JCStress classes under `jcstress/` run only via the opt-in
 | HTTP authorization: every secured service method routes through `SecurityController` (READ/WRITE/DELETE per collection, owned-* variants, token-usage oracle); the full matrix is documented. | `security/SecurityController.java`, `security/ValidateAction.java`, `services/*_Service.java` | **No dedicated authz test classes exist** — enforcement verified by review and the [security-model matrix](../service/security-model.md); see Known coverage gaps | partial |
 | `ProcessingResult<T>`-as-body: application outcomes (incl. SECURITY denials) return HTTP 200 with the result payload; no `@ResponseStatus` anywhere; transport errors surface as container 400/404/405. | All controllers; `Base_Service.status()` exception | **No controller tests exist** — contract documented in [api/interfaces/endpoints.md](../api/interfaces/endpoints.md); see Known coverage gaps | partial |
 | Repository BSON mapping: hand-built `org.bson.Document` read/write per entity, including the `Tokens_RepositoryImpl` `allowedEndPoints` write/read asymmetry (open question). | `repositories/implementations/*_RepositoryImpl.java` | **No repository tests exist** — schemas documented in [../service/data-models.md](../service/data-models.md); see Known coverage gaps | partial |
-| Terminal registry: exactly 16 infra-plane registrations (`$ help` replace + 5 `ls-*` + 5 `rl-*` + 5 `pg-*`) on top of 28 core built-ins; `rl-*`/`pg-*` fan-out order services→configs→reports→tokens. | `setters/L1CommandSetter.java`, `commands/main/L1HelpCommand.java` | **No command tests exist** — registry verified by review in [../operations/terminal.md](../operations/terminal.md); see Known coverage gaps | partial |
+| Terminal registry: exactly 18 infra-plane registrations (`$ help` replace + 5 `ls-*` + 5 `rl-*` + 5 `pg-*` + 2 `spring-*`) on top of 28 core built-ins; `rl-*`/`pg-*` fan-out order services→configs→reports→tokens. | `setters/L1CommandSetter.java`, `commands/main/L1HelpCommand.java` | **No saved-entity command tests exist** — registry verified by review in [../operations/terminal.md](../operations/terminal.md); the `spring-*` lifecycle commands have dedicated tests (rows below); see Known coverage gaps | partial |
+| Spring lifecycle state machine: `start()`/`stop()`/`launchInitial()` serialize on one `lifecycleLock` with a `volatile` context; `stop()` closes the context then unconditionally removes the four stale typed repository modules (`Configs_/Services_/ServiceReports_/Tokens_RepositoryInt`) — also on already-stopped calls and every failed-launch path; `start()` reseeds secrets in boot order (core env → core remote → L2 env → L2 remote) before `runner.run` and clears them after; already-running/already-stopped transitions report WARNING without side effects. | `modules/SpringRuntimeModule.java`; `modules/SpringBootApplicationRunner.java` (`DEFAULT_PROPERTIES` pins `server.shutdown=graceful`, `spring.lifecycle.timeout-per-shutdown-phase=30s`); commands `commands/lifecycle/Spring{Stop,Start}Command.java` | `SpringRuntimeModuleTest` (stop-on-empty, close + 4× module removal, stop-twice, running-rejection without reseed, exact both-layer reseed order, per-phase reseed aborts, launch-failure cleanup + retry, null/throwing runner, DEFAULT_PROPERTIES pin, 6-thread serialization race), `SpringLifecycleCommandsTest` (null-holder ERROR, success/failure paths) | covered |
+| Graceful web-layer drain and JVM keep-alive: `$ spring-stop` relies on the pinned `server.shutdown=graceful` + `30s` shutdown-phase timeout so in-flight HTTP requests finish and new connections are refused, and `Main`'s `ModuleManager.initTerminal(false)` keeps the JVM alive after Tomcat threads exit. | `SpringBootApplicationRunner.DEFAULT_PROPERTIES`; `Main.main` `initTerminal(false)`; `SpringRuntimeModule.stop` `context.close()` | `DEFAULT_PROPERTIES` values pinned by `SpringRuntimeModuleTest`; real-Tomcat drain, port refusal, and post-stop JVM survival are verified manually only — no test boots a real web server | documented-limitation |
 
 ## Build, test & release infrastructure
 
@@ -102,10 +104,14 @@ not as `covered` or silently omitted:
   [../service/data-models.md](../service/data-models.md).
 - **REST wire contract** — no controller tests for the
   `ProcessingResult`-as-body envelope, header binding, or endpoint routing.
-- **Command registration & output rows** — no tests assert the 16-command
-  registry or `WORKLOAD_RUN_ID`/`TOTAL_ELEMENTS`/`PURGED_ELEMENTS` output.
-- **Secrets wipe end-to-end** — `Main.clearSecrets` and post-boot removal are
-  untested at the infra-plane level (the store mechanics are covered in core).
+- **Command registration & output rows** — no tests assert the full
+  18-registration registry or `WORKLOAD_RUN_ID`/`TOTAL_ELEMENTS`/
+  `PURGED_ELEMENTS` output; the `$ spring-*` lifecycle command paths are
+  covered by `SpringLifecycleCommandsTest`.
+- **Secrets wipe end-to-end** — `SpringRuntimeModule.clearSecrets` (the five-key
+  removal is pinned by `SpringRuntimeModuleTest`) and post-launch removal are
+  untested at the infra-plane level beyond that (the store mechanics are covered
+  in core).
 
 ## Related
 
@@ -118,4 +124,4 @@ not as `covered` or silently omitted:
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-19

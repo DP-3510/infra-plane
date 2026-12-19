@@ -89,9 +89,12 @@ Per-var reference pages:
 
 ## Terminal commands
 
-`L1CommandSetter` registers **15 commands** — five per family — during L2
-bootstrap, plus `$ help` entries in `L1HelpCommand` under the groups
-"List entities", "Reload entities", "Purge entities".
+`L1CommandSetter` registers the **15 saved-entity commands** below — five per
+family — during L2 bootstrap, plus `$ help` entries in `L1HelpCommand` under
+the groups "List entities", "Reload entities", "Purge entities". Two further
+`$ spring-stop`/`$ spring-start` lifecycle commands (17 `placeCommand`
+registrations in total) are unrelated to these stores — see
+[../operations/terminal.md](../operations/terminal.md#spring-lifecycle-commands).
 
 | Command | Class | Interface | Effect |
 |---------|-------|-----------|--------|
@@ -234,4 +237,4 @@ flowchart LR
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-19

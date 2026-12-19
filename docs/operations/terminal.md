@@ -15,8 +15,11 @@ are documented in the core repository at
 
 ## How the command set is assembled
 
-1. `Main.main` calls `ModuleManager.initTerminal()` after core bootstrap
-   (`Main.java:42`); the `TerminalModule` constructor immediately registers
+1. `Main.main` calls `ModuleManager.initTerminal(false)` after core bootstrap
+   (`Main.java:42`); the non-daemon terminal thread is what keeps the JVM alive
+   after the embedded Tomcat threads exit on `$ spring-stop` (see
+   [Spring lifecycle commands](#spring-lifecycle-commands) below). The
+   `TerminalModule` constructor immediately registers
    **all core built-ins** via `new CommandSetterModule().setBuildInCommands(this)`
    (`core/terminal/TerminalModule.java:79`).
 2. The L2 starter then runs `L1CommandSetter`, which registers infra-plane's
@@ -28,10 +31,10 @@ are documented in the core repository at
    rejected; unknown names produce a warning. All infra-plane commands are
    non-interactive/snapshot — none consumes follow-up input.
 
-## Infra-plane commands (16 registrations)
+## Infra-plane commands (18 registrations)
 
-Registered by `L1CommandSetter` in four groups; descriptions are verbatim
-from `L1HelpCommand` (`commands/main/L1HelpCommand.java:22-46`). The five
+Registered by `L1CommandSetter` in five groups; descriptions are verbatim
+from `L1HelpCommand` (`commands/main/L1HelpCommand.java:22-51`). The five
 entity kinds are `services`, `configs`, `reports`, `tokens`, and the
 aggregate `entities`.
 
@@ -111,6 +114,50 @@ for operators:
   recreated) and one shared run-result collector listener stays attached —
   repeated calls never mix outcomes.
 
+### Spring lifecycle commands
+
+| Command | Description | Implementation |
+|---------|-------------|----------------|
+| `$ spring-stop` | gracefully stops the embedded spring application context | `SpringStopCommand` → `SpringRuntimeModule.stop()` |
+| `$ spring-start` | relaunches the embedded spring application context | `SpringStartCommand` → `SpringRuntimeModule.start()` |
+
+Both commands are `LxNonInteractiveCommandInt` adapters over the
+`spring-runtime` holder module (`modules/SpringRuntimeModule.java`),
+registered in the `setSpringCommands` group of `L1CommandSetter` and listed
+under the `Spring lifecycle` group of `$ help`. All lifecycle transitions
+are serialized on one lock inside the holder; the context reference is
+`volatile`.
+
+- **Graceful drain, then close**: `$ spring-stop` closes the Spring
+  `ConfigurableApplicationContext` with `server.shutdown=graceful` and
+  `spring.lifecycle.timeout-per-shutdown-phase=30s` pinned as default
+  properties by `SpringBootApplicationRunner.DEFAULT_PROPERTIES` — a code
+  default with **no env var**, kept as drift protection over the Spring Boot
+  4.2.0 built-ins. In-flight HTTP requests finish (bounded by the 30s
+  shutdown-phase timeout), new connections are refused, then the context
+  closes. The invoking `terminal-command-*` thread blocks for the duration.
+- **What stays alive**: core, the terminal, and every other `$` command keep
+  working while Spring is down. The JVM does not exit because
+  `Main.main` initializes the terminal with `initTerminal(false)` — a
+  non-daemon terminal thread outlives the Tomcat threads.
+- **Stale repository cleanup**: on every stop — and on every failed launch —
+  the holder unconditionally removes the four typed repository modules
+  (`Configs_RepositoryInt`, `Services_RepositoryInt`,
+  `ServiceReports_RepositoryInt`, `Tokens_RepositoryInt`) via
+  `ModuleManager.removeModule`, healing putIfAbsent registrations that would
+  otherwise route to a dead `MongoClient`. Stopping an already-stopped
+  context still runs this cleanup and reports a `WARNING`.
+- **Relaunch**: `$ spring-start` first reseeds secrets on both layers in
+  boot order — core `DataLoadControllerModule` (`KEY_STORE_PWD`,
+  `TRUST_STORE_PWD`, Vault coordinates), then `L2DataLoadController`
+  (`MONGO_DB_AUTH_*`) — then launches a fresh `SpringApplication` and clears
+  the secrets again. Starting while already running is rejected with a
+  `WARNING`; a secret-reload or launch failure aborts before `run()` and
+  leaves the holder in a retryable stopped state (cleanup already ran).
+- Spring still **auto-starts at boot** — `launchInitial` performs no secret
+  reseed because secrets are loaded once by the core and L2 bootstrap; the
+  commands are runtime control only.
+
 ## Core built-in commands (28)
 
 Registered by core's `CommandSetterModule` for every core-based application,
@@ -189,6 +236,7 @@ bootstrap; redeploy to change them (also noted in
 infra-plane layer : $ help (L1HelpCommand) $ ls-{services,configs,reports,tokens,entities}
                     $ rl-{services,configs,reports,tokens,entities}
                     $ pg-{services,configs,reports,tokens,entities}
+                    $ spring-stop $ spring-start
 core layer        : $ clear $ gc $ start $ stop $ interrupt $ terminate
                     $ all-stats $ main-stats $ rtm-stats $ dbg-stats $ ntw-stats
                     $ vlt-stats $ cli-stats $ sec-stats $ prf-stats $ mod-stats
@@ -199,4 +247,4 @@ core layer        : $ clear $ gc $ start $ stop $ interrupt $ terminate
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-19

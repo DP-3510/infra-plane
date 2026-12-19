@@ -89,7 +89,23 @@ Keep a Changelog, and the project uses semantic versioning once published.
 - Repository documentation and community files aligned with the DP-3510 core
   layout (README, CONTRIBUTING, SECURITY, RELEASING, STYLE_GUIDE, issue and PR
   templates, CI workflow).
+- `$ spring-stop` and `$ spring-start` terminal commands for runtime control of
+  the embedded Spring Boot web layer: `$ spring-stop` gracefully drains
+  in-flight HTTP requests and refuses new ones
+  (`server.shutdown=graceful` + `spring.lifecycle.timeout-per-shutdown-phase`,
+  a 30s code default with no env var), closes the application context, and
+  removes the stale typed repository modules; `$ spring-start` reseeds secrets
+  on both the core and L2 layers in boot order and relaunches the context.
+  Core, the terminal, and all other commands keep working while Spring is
+  down, and Spring still auto-starts at boot — the commands are runtime
+  control only. Lifecycle transitions are serialized on a single lock in the
+  new `spring-runtime` holder module (`SpringRuntimeModule`).
 
 ### Changed
 
 - Relicensed from GPLv2 to the Apache License, Version 2.0.
+- The terminal thread is now initialized non-daemon
+  (`ModuleManager.initTerminal(false)` in `Main`) so the JVM stays alive after
+  the embedded Tomcat threads exit on `$ spring-stop`; previously every core
+  thread was daemon and closing the web layer would have terminated the
+  process.
