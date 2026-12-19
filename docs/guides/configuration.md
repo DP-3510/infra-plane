@@ -48,13 +48,16 @@ Per-variable pages for the 2.0.0 release line:
 
 infra-plane boots on `io.github.dp-3510:core:2.0.0-beta-01-SNAPSHOT`, so the
 core variable families below are parsed by core builders — infra-plane does
-not re-declare them. Core documents **149 variables**; the pointer table with
+not re-declare them. Core documents **152 variables**; the pointer table with
 per-family counts and core-doc links is in the
 [configuration reference](../reference/configuration/README.md#core-owned-variable-families-pointer-table).
 
-**Phase 1 — always parsed** (102 variables):
+**Phase 1 — always parsed** (105 variables):
 
-- `MAIN_MODULE_*` (`APP_NAME`, `CORE_AUTO_START`, `IS_APP_ACTIVE`)
+- `MAIN_MODULE_*` (`APP_NAME`, `CORE_AUTO_START`, `IS_APP_ACTIVE`,
+  `FAILSAFE_MODE`, `NEVER_TERMINATE_MODE`)
+- `CORE_DEFAULT_PRESET_FALLBACK` — cross-module build fallback (parsed by
+  `ModuleBuilderControllerModule` on every core module-group build, Phase 1+2)
 - `DEBUGGING_MODULE_*`
 - `FILE_LOGGING_*` (18 vars; `FILE_LOGGING_BASE_DIRECTORY` required when
   `FILE_LOGGING_ENABLED=true`)
@@ -128,4 +131,4 @@ semantics, secret `char[]` handling — is documented in the core repository at
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-19

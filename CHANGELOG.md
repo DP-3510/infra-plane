@@ -57,6 +57,16 @@ Keep a Changelog, and the project uses semantic versioning once published.
   `<PREFIX>_IS_CUSTOM` flag (default `true`) — setting one to `false` makes that
   module ignore every custom env var of its family and build with pure defaults.
   Core's documented env surface grew from 137 to 149 variables.
+- Core resynced to `5eb98ff`: `MAIN_MODULE_*` gained
+  `MAIN_MODULE_FAILSAFE_MODE` (bootstrap-failure terminal keep-alive;
+  suppresses `status != 0` shutdowns while the bootstrap window is open) and
+  `MAIN_MODULE_NEVER_TERMINATE_MODE` (suppresses every `status != 0` shutdown
+  for the process lifetime); the new cross-module
+  `CORE_DEFAULT_PRESET_FALLBACK` recovers a failed core module build with the
+  builder's `LxBuildableInt.buildDefaultPreset()` factory default. Core's
+  documented env surface grew from 149 to 152 variables, and core
+  `FileLoggingModule` now owns the `.log` suffix — `FILE_LOGGING_*_FILE_NAME`
+  values are normalized automatically.
 - Filled env example variants: `docker/java-21/infra-plane-env/` gained a
   `*.filled.env.example` sibling per template — every documented variable set
   to a concrete custom value (`*_IS_CUSTOM=true` for core module families),

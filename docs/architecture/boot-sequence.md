@@ -136,6 +136,16 @@ refresh:
 | Missing terminal after Spring start | `ERROR` + `shutdown(1)` |
 | Uncaught exception anywhere in `main` | `EXCEPTION` log + `shutdown(1)` |
 
+Every `shutdown(status != 0)` call above goes through core's
+`ShutdownControllerModule`, which two opt-in `MAIN_MODULE_*` switches can
+suppress: `MAIN_MODULE_FAILSAFE_MODE=true` keeps the process alive on a core
+bootstrap failure (terminal keep-alive while the lifecycle stays `FAILED`) and
+suppresses `status != 0` shutdowns while the bootstrap window is open;
+`MAIN_MODULE_NEVER_TERMINATE_MODE=true` suppresses **all** `status != 0`
+shutdowns for the process lifetime. Both are re-read from the environment at
+shutdown-call time, and normal `status == 0` termination is never suppressed —
+see the core `variables/main/` pages.
+
 `ProcessingResult` details: see
 [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) and the request
 path in [request-flow.md](request-flow.md).
@@ -148,4 +158,4 @@ path in [request-flow.md](request-flow.md).
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-19

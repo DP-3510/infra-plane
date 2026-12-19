@@ -78,6 +78,8 @@ export MAIN_MODULE_APP_NAME=infra-plane        # default: "not-set" (used in log
 export MAIN_MODULE_APP_PORT=8080               # core network-module port; see note below
 export MAIN_MODULE_CORE_AUTO_START=false       # default: false — see the /status caveat in §6
 export MAIN_MODULE_IS_APP_ACTIVE=false         # default: false
+export MAIN_MODULE_FAILSAFE_MODE=false         # default: false — survivable bootstrap-failure keep-alive
+export MAIN_MODULE_NEVER_TERMINATE_MODE=false  # default: false — suppresses all status!=0 shutdowns
 ```
 
 > **Port note:** with the default `MAIN_MODULE_CORE_AUTO_START=false` the core
@@ -176,6 +178,10 @@ export FILE_LOGGING_MODE=ALL_IN_ONE
 export FILE_LOGGING_ALL_IN_ONE_FILE_NAME=infra-plane.log
 ```
 
+Core's `FileLoggingModule` normalizes every `FILE_LOGGING_*_FILE_NAME` value:
+a name without the `.log` suffix gets it appended automatically, so the suffix
+in the example above is optional.
+
 Since `2.0.0-beta-01-SNAPSHOT` core writes a two-level session tree
 (`<base>/<app-session>/<date-session>/`); see
 [migration.md](migration.md) for the deployment impact.
@@ -199,3 +205,7 @@ Since `2.0.0-beta-01-SNAPSHOT` core writes a two-level session tree
 - Port already in use — with `MAIN_MODULE_CORE_AUTO_START=false` the port is
   Spring's `server.port` (default `8080`); with auto-start enabled it is
   `MAIN_MODULE_APP_PORT` (default `8080`).
+- **Process stays alive after a bootstrap failure** — check
+  `MAIN_MODULE_FAILSAFE_MODE` and `MAIN_MODULE_NEVER_TERMINATE_MODE`; both
+  suppress `status != 0` shutdowns (see
+  [../architecture/boot-sequence.md](../architecture/boot-sequence.md)).
