@@ -40,10 +40,15 @@ public class L1HelpCommand implements LxNonInteractiveCommandInt {
             purgeCommands.put("[$ pg-tokens]", "purges saved tokens from RAM.");
             purgeCommands.put("[$ pg-entities]", "purges all saved entities from RAM.");
 
+            LinkedHashMap<String, Object> springCommands = new LinkedHashMap<>();
+            springCommands.put("[$ spring-stop]", "gracefully stops the embedded spring application context.");
+            springCommands.put("[$ spring-start]", "relaunches the embedded spring application context.");
+
             LinkedHashMap<String, Object> commandGroups = new LinkedHashMap<>();
             commandGroups.put("List entities", listCommands);
             commandGroups.put("Reload entities", reloadCommands);
             commandGroups.put("Purge entities", purgeCommands);
+            commandGroups.put("Spring lifecycle", springCommands);
 
             commandText = helpCommand.fetchCommandText() + Output.formatSection("INFRA-PLANE commands", commandGroups);
         }

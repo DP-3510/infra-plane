@@ -1,21 +1,19 @@
 package io.github.dp3510.infra_plane;
 // java
 // mvn
-import org.springframework.boot.Banner;
-import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.ComponentScan;
 // core
 import io.github.dp3510.core.core.CoreBootstrapModule;
 import io.github.dp3510.core.core.ModuleManager;
 import io.github.dp3510.core.interfaces.environment.LxEnvironmentInt;
-import io.github.dp3510.core.interfaces.environment.LxSecretStoreInt;
 import io.github.dp3510.core.lifecycle.ShutdownControllerModule;
 import io.github.dp3510.core.terminal.TerminalModule;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
 import io.github.dp3510.infra_plane.main.L2AppStarterImpl;
+import io.github.dp3510.infra_plane.modules.SpringRuntimeModule;
 import io.github.dp3510.infra_plane.tools.InfraPlaneVersion;
 
 @ComponentScan(basePackages = {"io.github.dp3510.infra_plane", "io.github.dp3510.core"})
@@ -39,7 +37,9 @@ public class Main {
                 return;
             }
 
-            ModuleManager.initTerminal();
+            // non-daemon terminal thread keeps the JVM alive after the
+            // Tomcat threads die on $ spring-stop
+            ModuleManager.initTerminal(false);
 
             L2AppStarterImpl l2AppStarterImpl = new L2AppStarterImpl(environment);
             ProcessingResult<Boolean> l2StartResult = l2AppStarterImpl.processingWithResult();
@@ -50,8 +50,13 @@ public class Main {
                 return;
             }
 
-            springBootStart(args);
-            clearSecrets();
+            ProcessingResult<Boolean> springBootStartResult = springBootStart(environment, args);
+
+            if (!springBootStartResult.getSuccess()) {
+                ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to start the spring application layer.");
+                ShutdownControllerModule.shutdown(1);
+                return;
+            }
 
             TerminalModule terminal = ModuleManager.getTerminal();
             if (terminal == null) {
@@ -68,29 +73,32 @@ public class Main {
         }
     }
 
-    private static void springBootStart(String[] args) {
-        // Disabled SpringBoot logs
-        System.setProperty("logging.level.root", "WARN");
-        System.setProperty("logging.level.org.springframework", "WARN");
+    private static ProcessingResult<Boolean> springBootStart(
+        LxEnvironmentInt environment,
+        String[] args
+    ) {
+        try {
+            SpringRuntimeModule springRuntimeModule = new SpringRuntimeModule(environment);
 
+            if (!ModuleManager.addAdditionalModule(SpringRuntimeModule.ADDITIONAL_MODULE_KEY, springRuntimeModule)) {
+                return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to register the spring runtime module.");
+            }
 
-        SpringApplication app = new SpringApplication(Main.class);
+            // no secret reseed on the boot path: secrets were loaded once
+            // by the core and L2 bootstrap and have not been cleared yet
+            ProcessingResult<Boolean> launchInitialResult = springRuntimeModule.launchInitial(args);
+            if (!launchInitialResult.getSuccess())
+                return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to launch the spring application context.");
 
+            ProcessingResult<Boolean> clearSecretsResult = springRuntimeModule.clearSecrets();
+            if (!clearSecretsResult.getSuccess())
+                return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to clear the spring runtime secrets.");
 
-        app.setBannerMode(Banner.Mode.OFF);
-        app.setLogStartupInfo(false);
-        app.run(args);
-    }
-
-    private static void clearSecrets() {
-        LxSecretStoreInt secretManager = ModuleManager.getSecretManager();
-
-        secretManager.remove("MONGO_DB_AUTH_DATA_BASE");
-        secretManager.remove("MONGO_DB_AUTH_USER");
-        secretManager.remove("MONGO_DB_AUTH_PWD");
-
-        secretManager.remove("KEY_STORE_PWD");
-        secretManager.remove("TRUST_STORE_PWD");
+            return ProcessingResult.success(LogStatus.INFO, "The spring application context was launched.", true);
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while starting the spring application context.", e);
+        }
     }
 
 }
