@@ -93,4 +93,91 @@ public class AuthHashSupportTest {
         assertFalse(result.getSuccess());
         assertNull(result.getData());
     }
+
+    @Test
+    public void compareAuthHashesIdenticalHashesMatch() {
+        ProcessingResult<Boolean> result = AuthHashSupport.compareAuthHashes(
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+
+        assertTrue(result.getSuccess());
+        assertTrue(result.getData());
+    }
+
+    @Test
+    public void compareAuthHashesDifferentHashesDoNotMatch() {
+        ProcessingResult<String> firstResult = AuthHashSupport.hashAuthClearKey("key-one");
+        ProcessingResult<String> secondResult = AuthHashSupport.hashAuthClearKey("key-two");
+        ProcessingResult<Boolean> result = AuthHashSupport.compareAuthHashes(firstResult.getData(), secondResult.getData());
+
+        assertTrue(result.getSuccess());
+        assertFalse(result.getData());
+    }
+
+    @Test
+    public void compareAuthHashesRejectsNullStoredHash() {
+        ProcessingResult<Boolean> result = AuthHashSupport.compareAuthHashes(
+            null,
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+
+        assertFalse(result.getSuccess());
+        assertNull(result.getData());
+    }
+
+    @Test
+    public void compareAuthHashesRejectsNullRequestHash() {
+        ProcessingResult<Boolean> result = AuthHashSupport.compareAuthHashes(
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            null
+        );
+
+        assertFalse(result.getSuccess());
+        assertNull(result.getData());
+    }
+
+    @Test
+    public void compareAuthHashesRejectsEmptyStoredHash() {
+        ProcessingResult<Boolean> result = AuthHashSupport.compareAuthHashes(
+            "",
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+
+        assertFalse(result.getSuccess());
+        assertNull(result.getData());
+    }
+
+    @Test
+    public void compareAuthHashesRejectsEmptyRequestHash() {
+        ProcessingResult<Boolean> result = AuthHashSupport.compareAuthHashes(
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            ""
+        );
+
+        assertFalse(result.getSuccess());
+        assertNull(result.getData());
+    }
+
+    @Test
+    public void compareAuthHashesDifferentLengthsDoNotMatch() {
+        ProcessingResult<Boolean> result = AuthHashSupport.compareAuthHashes(
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            "abc"
+        );
+
+        assertTrue(result.getSuccess());
+        assertFalse(result.getData());
+    }
+
+    @Test
+    public void compareAuthHashesNonHexStringsOfEqualLengthDoNotMatch() {
+        ProcessingResult<Boolean> result = AuthHashSupport.compareAuthHashes(
+            "gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg",
+            "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+        );
+
+        assertTrue(result.getSuccess());
+        assertFalse(result.getData());
+    }
 }
