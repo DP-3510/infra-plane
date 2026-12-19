@@ -13,6 +13,7 @@ import io.github.dp3510.infra_plane.models.service.Service_Model;
 import io.github.dp3510.infra_plane.models.service_report.ServiceReport_Model;
 import io.github.dp3510.infra_plane.models.token.Token_Model;
 import io.github.dp3510.infra_plane.models.config.Config_Model;
+import io.github.dp3510.infra_plane.tools.AuthHashSupport;
 import io.github.dp3510.infra_plane.tools.QuickEntitiesAccess;
 
 public class SecurityController {
@@ -98,7 +99,13 @@ public class SecurityController {
             ProcessingResult.error(LogStatus.SECURITY, "Service [" + id + "] is currently signed as innactive.");
             return false;
         }
-        if (!service.getAuthHashKey().equals(authHashKey)) {
+        if (service.getAuthHashKey() == null || service.getAuthHashKey().isEmpty()) {
+            ProcessingResult.error(LogStatus.SECURITY, "Auth hash key of service [" + id + "] is not set.");
+            return false;
+        }
+
+        ProcessingResult<Boolean> compareResult = AuthHashSupport.compareAuthHashes(service.getAuthHashKey(), authHashKey);
+        if (!compareResult.getSuccess() || !Boolean.TRUE.equals(compareResult.getData())) {
             ProcessingResult.error(LogStatus.SECURITY, "Failed matching auth hash keys, service [" + id + "].");
             return false;
         }

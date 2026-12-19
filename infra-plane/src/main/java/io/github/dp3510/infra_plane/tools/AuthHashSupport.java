@@ -1,5 +1,7 @@
 package io.github.dp3510.infra_plane.tools;
 // java
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 // mvn
 // core
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
@@ -47,6 +49,32 @@ public final class AuthHashSupport {
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while hashing value [" + variableName + "].", e);
+        }
+    }
+
+    public static ProcessingResult<Boolean> compareAuthHashes(
+        String storedHash,
+        String requestHash
+    ) {
+        try {
+            if (storedHash == null || storedHash.isEmpty())
+                return ProcessingResult.error(LogStatus.SECURITY, "Variable [storedHash] is null or empty.");
+
+            if (requestHash == null || requestHash.isEmpty())
+                return ProcessingResult.error(LogStatus.SECURITY, "Variable [requestHash] is null or empty.");
+
+            // Both hashes are canonical lowercase SHA-256 hex strings, so constant-time comparison of the UTF-8 bytes is encoding-consistent.
+            return ProcessingResult.success(
+                LogStatus.INFO,
+                "Auth hashes compared.",
+                MessageDigest.isEqual(
+                    storedHash.getBytes(StandardCharsets.UTF_8),
+                    requestHash.getBytes(StandardCharsets.UTF_8)
+                )
+            );
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while comparing auth hashes.", e);
         }
     }
 }
