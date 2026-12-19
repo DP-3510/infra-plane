@@ -72,3 +72,49 @@ to a local `env_file` override when needed.
 Related examples: `expl/environment/` holds scenario-level env examples
 (minimal Mongo, auth, vault, file logging, performance); `expl/` documents the
 operator-facing usage of the same variables.
+
+## `env-presets/` — quick scenario presets
+
+`docker/env-presets/` holds ready-to-use scenario presets for fast deployment:
+each subdirectory (`minimal`, `mongo-auth`, `vault`, `full`, `secured`,
+`debugging`, `performance`, `execution`, `dev-trust-all`) contains the nine
+`.env` files matching the `java-21` compose `env_file` entries, pre-filled for
+that need. Deploy by copying the files over `java-21/infra-plane-env/`:
+
+```bash
+cd docker/java-21
+cp ../env-presets/<preset>/*.env infra-plane-env/
+docker compose up -d
+```
+
+See `env-presets/README.md` for the scenario table, per-preset edit checklist,
+and secrets warnings. `dev-trust-all` builds core's insecure trust-all HTTP
+client — development only, never production.
+
+## `production-*/`, `development/` — full deployment presets
+
+Full self-contained deployment presets following the ecosystem convention
+(quant-research-engine `docker/`): each directory carries its own
+`docker-compose.yml`, a container-level `.env`, and the **complete** env
+surface split into per-concern files — `core-env/` (one file per core module
+family) and `app-env/` (infra-plane-owned variables) — every `.env` with a
+sibling `.md` explaining why each value was chosen.
+
+| Preset | Profile | When to use |
+|--------|---------|-------------|
+| `production-balanced/` | `-Xmx4g`, full Phase-2 bootstrap, per-type file logging, moderate caches/execution ceilings | Default production host |
+| `production-memory-bound/` | `-Xmx2g`, tighter heap bands (65/80), reduced caches, smaller body-reader pool — execution ceilings unchanged | RAM-constrained hosts |
+| `development/` | `-Xmx2g`, verbose debug outputs, `ALL_IN_ONE` file logging, terminal capture | Local/dev iteration |
+
+```bash
+cd docker/<preset>
+# 1. create host dirs + copy the jar (see the preset README.md "Deploy")
+# 2. fill placeholders: MONGO_DB_HOST, MONGO_DB_AUTH_* (or enable Vault —
+#    see app-env/secrets.md / core-env/vault.md)
+docker compose up -d
+```
+
+These presets assume `MAIN_MODULE_CORE_AUTO_START=true` (full bootstrap:
+network module binds `MAIN_MODULE_APP_PORT`, Phase-2 modules available). For
+the embedded-Tomcat fallback (`server.port`) use the `java-21/` template
+instead.
