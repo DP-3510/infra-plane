@@ -59,6 +59,12 @@ Notes specific to infra-plane:
   `HTTP_REQUESTS_RETRY_NON_IDEMPOTENT_METHODS=true`; the `HTTP_BODY_READER_*` family
   bounds the shared response-body reader pool, and `HTTP_BODY_READER_WAIT_ENABLED=true`
   adds a bounded queue wait (`HTTP_BODY_READER_WAIT_MILLIS`) before rejection.
+- `TRUST_EVERY_ONE_HTTP_CLIENT` is built only under the SEC-001 double opt-in
+  (`BUILD_TRUST_EVERY_ONE_HTTP_CLIENT` **and**
+  `TRUST_EVERY_ONE_HTTP_CLIENT_OVERRIDE` both `true`). The OkHttp-backed client
+  bypasses chain-of-trust **and** HTTPS SAN/hostname verification — it trusts
+  every certificate for every host and must never be enabled outside
+  controlled local development.
 - Byte-size suffixes: `HTTP_RESPONSE_MAX_BODY_BYTES`,
   `HTTP_RESPONSE_AGGREGATE_MAX_BODY_BYTES`, and the `PERF_*_WARNING_BYTES` knobs
   (`PERF_NON_HEAP_WARNING_BYTES`, `PERF_DIRECT_MEMORY_WARNING_BYTES`,

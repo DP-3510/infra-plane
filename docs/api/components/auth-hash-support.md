@@ -7,7 +7,7 @@ credential material arriving in HTTP headers into the SHA-256 hex
 Both delegate to core's `io.github.dp3510.core.tools.Parse.toSha256`.
 
 **Source:** `tools/AuthHashSupport.java`, core `tools/Parse.java`
-(`toSha256(String)` at `Parse.java:285`, core `5eb98ff`)
+(`toSha256(String)` at `Parse.java:285`, core `1f940de`)
 **Audience:** contributors, SDK integrators
 
 ## Method inventory
@@ -78,4 +78,4 @@ stays consistent across endpoints.
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-19
+**Last verified:** 2.0.0-beta-01 — 2026-12-20

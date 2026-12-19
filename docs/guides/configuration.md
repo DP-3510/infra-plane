@@ -56,7 +56,12 @@ per-family counts and core-doc links is in the
 **Phase 1 — always parsed** (105 variables):
 
 - `MAIN_MODULE_*` (`APP_NAME`, `CORE_AUTO_START`, `IS_APP_ACTIVE`,
-  `FAILSAFE_MODE`, `NEVER_TERMINATE_MODE`)
+  `FAILSAFE_MODE`, `NEVER_TERMINATE_MODE` — the last two are survivable-mode
+  switches: either engages core's non-daemon `jvm-liveness-sentinel` thread
+  at bootstrap as a second JVM pin; `NEVER_TERMINATE_MODE` suppresses
+  `status != 0` shutdowns for the process lifetime, `FAILSAFE_MODE` only
+  while no normal terminal session exists — or a keep-alive session is
+  engaged)
 - `CORE_DEFAULT_PRESET_FALLBACK` — cross-module build fallback (parsed by
   `ModuleBuilderControllerModule` on every core module-group build, Phase 1+2)
 - `DEBUGGING_MODULE_*`
@@ -159,4 +164,4 @@ semantics, secret `char[]` handling — is documented in the core repository at
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-19
+**Last verified:** 2.0.0-beta-01 — 2026-12-20

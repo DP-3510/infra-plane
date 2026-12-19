@@ -159,7 +159,7 @@ These families belong to core `2.0.0-beta-01-SNAPSHOT` and are parsed by core's
 `builders/env/modules/*Builder.java` + `loaders/env/secrets/*LoaderModule.java`.
 Core documents **152 variables** in total (counted from the core
 `builders/env/modules/*Builder.java` + `loaders/env/secrets/*LoaderModule.java`
-call sites at core `5eb98ff`; the maintained index is
+call sites at core `1f940de`; the maintained index is
 `core/docs/reference/configuration/README.md`: 6 + 1 + 10 + 18 + 3 + 36 + 16 + 3 + 3 + 9 =
 105 Phase-1 variables; 11 + 5 + 27 = 43 Phase-2 variables; 4 secret variables).
 Each of the 12 module builders also parses a `<PREFIX>_IS_CUSTOM` boolean
@@ -168,7 +168,7 @@ all of its custom variables are ignored and it builds with pure defaults.
 
 | Family | Count | Phase / required when | Core docs (repo-relative to `DP-3510/core`) |
 |--------|-------|------------------------|--------------------------------------------|
-| `MAIN_MODULE_*` (`APP_NAME`, `CORE_AUTO_START`, `IS_APP_ACTIVE`, `IS_CUSTOM`, `FAILSAFE_MODE`, `NEVER_TERMINATE_MODE` — the last two are re-read at failure/shutdown time) | 6 | Phase 1, always | `core/docs/reference/configuration/variables/main/` |
+| `MAIN_MODULE_*` (`APP_NAME`, `CORE_AUTO_START`, `IS_APP_ACTIVE`, `IS_CUSTOM`, `FAILSAFE_MODE`, `NEVER_TERMINATE_MODE` — the last two are re-read at failure/shutdown time; either one also engages core's non-daemon `jvm-liveness-sentinel` thread at bootstrap, and `NEVER_TERMINATE_MODE` additionally engages the non-daemon terminal keep-alive) | 6 | Phase 1, always | `core/docs/reference/configuration/variables/main/` |
 | `CORE_DEFAULT_PRESET_FALLBACK` | 1 | Phase 1+2 (`ModuleBuilderControllerModule`, parsed on every core module-group build) | `core/docs/reference/configuration/variables/modules/` |
 | `DEBUGGING_MODULE_*` (incl. `*_CORE_OUT_PUT`, `*_CORE_EVENT_OUT_PUT`, `IS_CUSTOM`) | 10 | Phase 1, always | `core/docs/reference/configuration/variables/debugging/` |
 | `FILE_LOGGING_*` (incl. `CORE_EVENT_*`, `IS_CUSTOM`) | 18 | Phase 1; `FILE_LOGGING_BASE_DIRECTORY` required when `FILE_LOGGING_ENABLED=true` | `core/docs/reference/configuration/variables/file-logging/` |
@@ -220,4 +220,4 @@ canonical list.
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-19
+**Last verified:** 2.0.0-beta-01 — 2026-12-20

@@ -75,10 +75,15 @@ sequenceDiagram
 3. `startTerminal(false)` defers terminal creation; `Main` calls
    `ModuleManager.initTerminal(false)` itself after core bootstrap so the
    terminal exists before `L1CommandSetter` registers commands. The `false`
-   makes the terminal thread **non-daemon**: every other core thread is a
-   daemon and the embedded Tomcat threads are the only other non-daemon
-   threads, so after `$ spring-stop` kills Tomcat the terminal thread alone
-   keeps the JVM — and the interactive session — alive.
+   makes the terminal thread **non-daemon**: with the survivable flags off,
+   every other core thread is a daemon and the embedded Tomcat threads are
+   the only other non-daemon threads, so after `$ spring-stop` kills Tomcat
+   the terminal thread keeps the JVM — and the interactive session — alive.
+   When `MAIN_MODULE_FAILSAFE_MODE` or `MAIN_MODULE_NEVER_TERMINATE_MODE` is
+   set, core additionally engages the non-daemon `jvm-liveness-sentinel`
+   thread right after `BASIC_STARTED` as a second JVM pin (and
+   `NEVER_TERMINATE_MODE` also engages the non-daemon terminal keep-alive
+   during core bootstrap — see the failure-semantics note below).
 4. Any core failure → `ProcessingResult.error` + `ShutdownControllerModule.shutdown(1)`.
 
 ### Phase 1 — L2 starter (`L2AppStarterImpl.processingWithResult`)
@@ -156,7 +161,9 @@ exposure as the old exception path.
    loop. While Spring runs, the embedded Tomcat threads are non-daemon and
    keep the JVM alive; after `$ spring-stop` closes the context they exit, and
    it is the **non-daemon terminal thread** (`initTerminal(false)`, Phase 0)
-   that alone keeps the process — and every other `$` command — alive.
+   that keeps the process — and every other `$` command — alive. Under the
+   survivable flags the `jvm-liveness-sentinel` thread is a second non-daemon
+   pin alongside it (it never initiates shutdown itself).
 3. Runtime control lives in the holder behind two thin commands:
    `$ spring-stop` closes the context gracefully (in-flight HTTP requests
    drain, new connections are refused, bounded by the 30s shutdown-phase
@@ -194,12 +201,20 @@ exposure as the old exception path.
 Every `shutdown(status != 0)` call above goes through core's
 `ShutdownControllerModule`, which two opt-in `MAIN_MODULE_*` switches can
 suppress: `MAIN_MODULE_FAILSAFE_MODE=true` keeps the process alive on a core
-bootstrap failure (terminal keep-alive while the lifecycle stays `FAILED`) and
-suppresses `status != 0` shutdowns while the bootstrap window is open;
+bootstrap failure (terminal keep-alive while the lifecycle stays `FAILED`)
+and suppresses `status != 0` shutdowns **only while the bootstrap window is
+open** — once `ModuleManager.getTerminal().start()` latches a normal
+terminal session (`NORMAL_TERMINAL_SESSION_ESTABLISHED`) the failsafe is
+permanently inert for the session;
 `MAIN_MODULE_NEVER_TERMINATE_MODE=true` suppresses **all** `status != 0`
-shutdowns for the process lifetime. Both are re-read from the environment at
-shutdown-call time, and normal `status == 0` termination is never suppressed —
-see the core `variables/main/` pages.
+shutdowns for the process lifetime. Either flag also engages core's
+non-daemon `jvm-liveness-sentinel` thread right after `BASIC_STARTED`
+(`CoreStarterModule`) as a second JVM pin, and `NEVER_TERMINATE_MODE`
+additionally engages the non-daemon terminal keep-alive during core
+bootstrap — `Main`'s `initTerminal(false)` then finds the terminal already
+running and no-ops. All flags are re-read from the environment at
+shutdown-call time, and normal `status == 0` termination is never
+suppressed — see the core `variables/main/` pages.
 
 `ProcessingResult` details: see
 [DOCUMENTATION_STANDARDS.md](../DOCUMENTATION_STANDARDS.md) and the request
@@ -213,4 +228,4 @@ path in [request-flow.md](request-flow.md).
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-19
+**Last verified:** 2.0.0-beta-01 — 2026-12-20

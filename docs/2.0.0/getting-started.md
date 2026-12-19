@@ -82,8 +82,8 @@ export MAIN_MODULE_APP_NAME=infra-plane        # default: "not-set" (used in log
 export MAIN_MODULE_APP_PORT=8080               # core network-module port; see note below
 export MAIN_MODULE_CORE_AUTO_START=false       # default: false — see the /status caveat in §6
 export MAIN_MODULE_IS_APP_ACTIVE=false         # default: false
-export MAIN_MODULE_FAILSAFE_MODE=false         # default: false — survivable bootstrap-failure keep-alive
-export MAIN_MODULE_NEVER_TERMINATE_MODE=false  # default: false — suppresses all status!=0 shutdowns
+export MAIN_MODULE_FAILSAFE_MODE=false         # default: false — bootstrap-window survivability; engages the jvm-liveness-sentinel pin
+export MAIN_MODULE_NEVER_TERMINATE_MODE=false  # default: false — suppresses all status!=0 shutdowns for the process lifetime; engages sentinel + terminal keep-alive
 ```
 
 > **Port note:** with the default `MAIN_MODULE_CORE_AUTO_START=false` the core
@@ -231,6 +231,12 @@ Since `2.0.0-beta-01-SNAPSHOT` core writes a two-level session tree
   disabled or not loaded — `MONGO_DB_USE=false` is a degraded run mode, not
   a supported one (see [known-issues.md](known-issues.md)).
 - **Process stays alive after a bootstrap failure** — check
-  `MAIN_MODULE_FAILSAFE_MODE` and `MAIN_MODULE_NEVER_TERMINATE_MODE`; both
-  suppress `status != 0` shutdowns (see
+  `MAIN_MODULE_FAILSAFE_MODE` and `MAIN_MODULE_NEVER_TERMINATE_MODE`. Either
+  flag engages core's non-daemon `jvm-liveness-sentinel` thread at bootstrap
+  (a second JVM pin alongside the terminal thread; it never initiates
+  shutdown itself and is visible in thread dumps). `FAILSAFE_MODE` suppresses
+  `status != 0` shutdowns only until a normal terminal session is
+  established — after `terminal.start()` it is permanently inert;
+  `NEVER_TERMINATE_MODE` suppresses them for the whole process lifetime and
+  also engages the non-daemon terminal keep-alive during core bootstrap (see
   [../architecture/boot-sequence.md](../architecture/boot-sequence.md)).

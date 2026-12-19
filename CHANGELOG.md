@@ -67,6 +67,20 @@ Keep a Changelog, and the project uses semantic versioning once published.
   documented env surface grew from 149 to 152 variables, and core
   `FileLoggingModule` now owns the `.log` suffix — `FILE_LOGGING_*_FILE_NAME`
   values are normalized automatically.
+- Core resynced to `1f940de`: the `TRUST_EVERY_ONE_HTTP_CLIENT` is now an
+  OkHttp-backed client that genuinely bypasses both chain-of-trust and HTTPS
+  SAN/hostname verification (the previous JDK client only bypassed chain
+  validation); the SEC-001 double opt-in
+  (`BUILD_TRUST_EVERY_ONE_HTTP_CLIENT` + `TRUST_EVERY_ONE_HTTP_CLIENT_OVERRIDE`)
+  is unchanged and the client still must never be enabled in production. Core's
+  survivable modes gained the non-daemon `jvm-liveness-sentinel` thread —
+  engaged at bootstrap when `MAIN_MODULE_FAILSAFE_MODE` or
+  `MAIN_MODULE_NEVER_TERMINATE_MODE` is set — and
+  `MAIN_MODULE_NEVER_TERMINATE_MODE` additionally engages the non-daemon
+  terminal keep-alive during core bootstrap, while
+  `MAIN_MODULE_FAILSAFE_MODE` suppresses `status != 0` shutdowns only until a
+  normal terminal session is established. Core's documented env surface is
+  unchanged at 152 variables; no infra-plane code changes.
 - Filled env example variants: `docker/java-21/infra-plane-env/` gained a
   `*.filled.env.example` sibling per template — every documented variable set
   to a concrete custom value (`*_IS_CUSTOM=true` for core module families),

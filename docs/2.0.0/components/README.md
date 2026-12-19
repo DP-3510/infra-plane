@@ -21,7 +21,7 @@ machinery lives in the evergreen tree — linked per group below.
 
 | Component | Package | Role |
 |-----------|---------|------|
-| `Main` | root | Entry point: core bootstrap → non-daemon terminal init (`initTerminal(false)`, keeps the JVM alive after `$ spring-stop`) → L2 start → `SpringRuntimeModule.launchInitial` → `clearSecrets` → terminal start |
+| `Main` | root | Entry point: core bootstrap → non-daemon terminal init (`initTerminal(false)`, keeps the JVM alive after `$ spring-stop`; under `MAIN_MODULE_FAILSAFE_MODE`/`MAIN_MODULE_NEVER_TERMINATE_MODE` core's `jvm-liveness-sentinel` is a second non-daemon JVM pin) → L2 start → `SpringRuntimeModule.launchInitial` → `clearSecrets` → terminal start |
 | `L2AppStarterImpl` | `main` | L2 `LxAppStarterInt`: `l2-bootstrap` progress session → `L2DataLoadController` env-data/env-secrets/remote-secrets → `L1CommandSetter` |
 | `L2DataLoadController` | `loaders` | `LxDataLoadControllerInt`: runs `MongoDBModule_EnvLoader`, registers + builds `InfraPlanePerformanceModule`, runs `MongoDBSecrets_EnvLoader`, `AdditionalVaultSecrets_EnvLoader`, `AdditionalSecrets_Loader` |
 | `MongoDBModule_EnvLoader` / `MongoDBSecrets_EnvLoader` / `AdditionalVaultSecrets_EnvLoader` | `loaders.env` | Env-source loaders for the all-or-nothing `MONGO_DB_*` group and the `MONGO_DB_AUTH_*`/`ADDITIONAL_VAULT_*` secrets |
