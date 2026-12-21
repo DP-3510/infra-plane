@@ -1,0 +1,11 @@
+{
+  "_id": "template-config-01",
+  "isActive": true,
+  "owners": [
+    "market-data-collector"
+  ],
+  "content": {
+    "_comment": "EXAMPLE Config_Model document \u2014 copy this shape for app remote-configuration documents. Real config documents are seeded by each app's own presets/infra-plane/ directory (e.g. market-data-collector-config-01); 'owners' must list every service allowed to fetch it and each owner's service document must list this id in ownedConfigs.",
+    "example_key": "example_value"
+  }
+}

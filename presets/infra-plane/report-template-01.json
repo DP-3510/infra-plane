@@ -1,0 +1,10 @@
+{
+  "_id": "template-service-report-01",
+  "isActive": true,
+  "owners": [
+    "market-data-collector"
+  ],
+  "content": {
+    "_comment": "EXAMPLE ServiceReport_Model document \u2014 copy this shape for app service-report documents. Real report documents are seeded by each app's own presets/infra-plane/ directory; 'owners' must list every service allowed to fetch/replace it and each owner's service document must map this id to its permissions in ownedServiceReports."
+  }
+}

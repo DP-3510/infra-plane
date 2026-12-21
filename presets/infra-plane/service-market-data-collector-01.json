@@ -1,0 +1,671 @@
+{
+  "_id": "market-data-collector",
+  "isActive": true,
+  "authHashKey": "e6e2e364bccffb3ee26f1276b8a852eb0140368ee408611f4f1aac19a7285508",
+  "ownedConfigs": [
+    "market-data-collector-config-01"
+  ],
+  "ownedServiceReports": {
+    "market-data-collector-report-01": [
+      "READ",
+      "WRITE"
+    ]
+  },
+  "ownedTokens": [],
+  "dataBaseList": {
+    "infra_plane_db": {
+      "collectionList": {
+        "infra_plane_configs": [
+          "READ"
+        ],
+        "infra_plane_service_reports": [
+          "READ"
+        ]
+      }
+    },
+    "klines_archive_market_data": {
+      "collectionList": {
+        "xau_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "btc_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "eth_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "sol_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "bnb_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "xrp_usdt": [
+          "READ",
+          "WRITE"
+        ]
+      }
+    },
+    "agg_trades_archive_market_data": {
+      "collectionList": {
+        "xau_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "btc_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "eth_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "sol_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "bnb_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "xrp_usdt": [
+          "READ",
+          "WRITE"
+        ]
+      }
+    },
+    "usdm_klines_archive_market_data": {
+      "collectionList": {
+        "xau_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "btc_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "eth_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "sol_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "bnb_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "xrp_usdt": [
+          "READ",
+          "WRITE"
+        ]
+      }
+    },
+    "usdm_agg_trades_archive_market_data": {
+      "collectionList": {
+        "xau_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "btc_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "eth_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "sol_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "bnb_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "xrp_usdt": [
+          "READ",
+          "WRITE"
+        ]
+      }
+    },
+    "coinm_klines_archive_market_data": {
+      "collectionList": {
+        "xau_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "btc_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "eth_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "sol_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "bnb_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "xrp_usd": [
+          "READ",
+          "WRITE"
+        ]
+      }
+    },
+    "coinm_agg_trades_archive_market_data": {
+      "collectionList": {
+        "xau_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "btc_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "eth_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "sol_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "bnb_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "xrp_usd": [
+          "READ",
+          "WRITE"
+        ]
+      }
+    },
+    "trades_archive_market_data": {
+      "collectionList": {
+        "xau_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "btc_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "eth_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "sol_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "bnb_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "xrp_usdt": [
+          "READ",
+          "WRITE"
+        ]
+      }
+    },
+    "usdm_trades_archive_market_data": {
+      "collectionList": {
+        "xau_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "btc_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "eth_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "sol_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "bnb_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "xrp_usdt": [
+          "READ",
+          "WRITE"
+        ]
+      }
+    },
+    "coinm_trades_archive_market_data": {
+      "collectionList": {
+        "xau_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "btc_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "eth_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "sol_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "bnb_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "xrp_usd": [
+          "READ",
+          "WRITE"
+        ]
+      }
+    },
+    "usdm_mark_price_klines_archive_market_data": {
+      "collectionList": {
+        "xau_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "btc_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "eth_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "sol_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "bnb_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "xrp_usdt": [
+          "READ",
+          "WRITE"
+        ]
+      }
+    },
+    "coinm_mark_price_klines_archive_market_data": {
+      "collectionList": {
+        "xau_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "btc_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "eth_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "sol_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "bnb_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "xrp_usd": [
+          "READ",
+          "WRITE"
+        ]
+      }
+    },
+    "usdm_premium_index_klines_archive_market_data": {
+      "collectionList": {
+        "xau_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "btc_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "eth_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "sol_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "bnb_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "xrp_usdt": [
+          "READ",
+          "WRITE"
+        ]
+      }
+    },
+    "coinm_premium_index_klines_archive_market_data": {
+      "collectionList": {
+        "xau_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "btc_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "eth_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "sol_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "bnb_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "xrp_usd": [
+          "READ",
+          "WRITE"
+        ]
+      }
+    },
+    "usdm_index_price_klines_archive_market_data": {
+      "collectionList": {
+        "xau_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "btc_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "eth_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "sol_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "bnb_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "xrp_usdt": [
+          "READ",
+          "WRITE"
+        ]
+      }
+    },
+    "coinm_index_price_klines_archive_market_data": {
+      "collectionList": {
+        "xau_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "btc_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "eth_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "sol_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "bnb_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "xrp_usd": [
+          "READ",
+          "WRITE"
+        ]
+      }
+    },
+    "usdm_derivatives_metrics_archive_market_data": {
+      "collectionList": {
+        "xau_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "btc_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "eth_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "sol_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "bnb_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "xrp_usdt": [
+          "READ",
+          "WRITE"
+        ]
+      }
+    },
+    "coinm_derivatives_metrics_archive_market_data": {
+      "collectionList": {
+        "xau_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "btc_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "eth_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "sol_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "bnb_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "xrp_usd": [
+          "READ",
+          "WRITE"
+        ]
+      }
+    },
+    "usdm_funding_rate_archive_market_data": {
+      "collectionList": {
+        "xau_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "btc_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "eth_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "sol_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "bnb_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "xrp_usdt": [
+          "READ",
+          "WRITE"
+        ]
+      }
+    },
+    "coinm_funding_rate_archive_market_data": {
+      "collectionList": {
+        "xau_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "btc_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "eth_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "sol_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "bnb_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "xrp_usd": [
+          "READ",
+          "WRITE"
+        ]
+      }
+    },
+    "usdm_book_ticker_archive_market_data": {
+      "collectionList": {
+        "xau_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "btc_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "eth_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "sol_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "bnb_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "xrp_usdt": [
+          "READ",
+          "WRITE"
+        ]
+      }
+    },
+    "coinm_book_ticker_archive_market_data": {
+      "collectionList": {
+        "xau_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "btc_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "eth_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "sol_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "bnb_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "xrp_usd": [
+          "READ",
+          "WRITE"
+        ]
+      }
+    },
+    "usdm_book_depth_archive_market_data": {
+      "collectionList": {
+        "xau_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "btc_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "eth_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "sol_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "bnb_usdt": [
+          "READ",
+          "WRITE"
+        ],
+        "xrp_usdt": [
+          "READ",
+          "WRITE"
+        ]
+      }
+    },
+    "coinm_book_depth_archive_market_data": {
+      "collectionList": {
+        "xau_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "btc_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "eth_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "sol_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "bnb_usd": [
+          "READ",
+          "WRITE"
+        ],
+        "xrp_usd": [
+          "READ",
+          "WRITE"
+        ]
+      }
+    }
+  }
+}
