@@ -49,7 +49,7 @@ export INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE=1000
 
 ## Notes
 
-Part of the all-or-nothing `infra-plane-performance` group: if any of the four
+Part of the all-or-nothing `infra-plane-performance` group: if any of the five
 `INFRA_PLANE_*` performance variables fails to parse or is out of range, the whole build
 fails and **all** knobs fall back to defaults — a per-knob mix is never applied.
 The failure is non-fatal: bootstrap logs the builder error and continues on defaults.

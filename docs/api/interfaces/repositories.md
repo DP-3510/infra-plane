@@ -129,6 +129,11 @@ the contract surface is:
 | `replaceManyById` | `(String dataBase, String collection, List<Document> bodies)` | `String` (null data) | Validates **every** body has a non-empty `_id` up front (`ERROR` naming the offending index), then chunked unordered `bulkWrite` of `ReplaceOneModel`s. |
 | `removeById` | `(String dataBase, String collection, String id)` | `String` (null data) | `deleteOne`; no existence check — deleting a missing id still succeeds. |
 | `removeManyById` | `(String dataBase, String collection, List<String> ids)` | `String` (null data) | Chunked `deleteMany(in("_id", …))`; success message includes the total deleted count. |
+| `placeBinaryArtifact` | `(String dataBase, String collection, String artifactId, String contentType, String sha256, String metadataJson, boolean overwrite, Long contentLength, InputStream content)` | `String` (artifact id) | GridFS upload into bucket `<collection>_fs`; `artifactId`→`metadata.artifactId` resolution; duplicate → `WARNING` unless `overwrite`; `INFRA_PLANE_BINARY_MAX_BYTES` cap on declared length + streamed bytes; streams via `GridFSUploadStream` (O(chunk) RAM). See [universal-repository.md](../components/universal-repository.md#binary-artifacts--gridfs). |
+| `fetchBinaryArtifact` | `(String dataBase, String collection, String artifactId)` | `BinaryArtifactDownload` | Open `GridFSDownloadStream` + length/contentType; missing → `WARNING`; caller owns closing the stream. |
+| `fetchBinaryArtifactMetadata` | `(String dataBase, String collection, String artifactId)` | `Document` | GridFS file doc (`_id` locator, `filename`, `length`, `chunkSize`, `uploadDate`, `metadata`) — no payload; missing → `WARNING`. |
+| `checkBinaryArtifactExistence` | `(String dataBase, String collection, String artifactId)` | `Boolean` | `success=true` with the boolean in both cases (no `INFO`-false quirk). |
+| `removeBinaryArtifact` | `(String dataBase, String collection, String artifactId)` | `String` (null data) | `bucket.delete` of file + chunks; missing → `WARNING`. |
 
 ## Wiring and module registration
 

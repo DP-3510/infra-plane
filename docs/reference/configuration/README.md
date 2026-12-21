@@ -119,6 +119,7 @@ module and in `BuilderRegistry` under key `"infra-plane-performance"`.
 | `INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE` | int (`-1` = unlimited) | `10000` | never (optional) | `InfraPlanePerformanceModuleBuilder.java:41` |
 | `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` | int (`>= 1`) | `1000` | never (optional); `<= 0` fails the build | `InfraPlanePerformanceModuleBuilder.java:44`, range check `:58` |
 | `INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE` | int (`>= 1`) | `1000` | never (optional); `<= 0` fails the build | `InfraPlanePerformanceModuleBuilder.java:45`, range check `:63` |
+| `INFRA_PLANE_BINARY_MAX_BYTES` | long (`>= 1`) | `536870912` | never (optional); `<= 0` fails the build | `InfraPlanePerformanceModuleBuilder.java:48`, range check `:73` |
 
 The group is **all-or-nothing**: any parse failure or out-of-range value fails
 the whole build and every knob falls back to defaults — a per-knob mix is never

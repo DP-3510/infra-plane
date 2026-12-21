@@ -1,7 +1,7 @@
 # InfraPlanePerformanceModule — tunable performance knobs
 
 `io.github.dp3510.infra_plane.modules.InfraPlanePerformanceModule` is a
-plain configuration module (not a core `LxModule`) holding the four
+plain configuration module (not a core `LxModule`) holding the five
 env-tunable performance knobs of infra-plane. It is built during
 `L2DataLoadController.loadEnvData()`, registered in core's typed module
 registry (`ModuleManager.addModule`/`replaceModule` under
@@ -21,6 +21,7 @@ registry (`ModuleManager.addModule`/`replaceModule` under
 | `SAVED_ENTITIES_MAX_SIZE` (`int`) | `getSavedEntitiesMaxSize()` | `INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE` | `10000` | `-1` = unlimited (bound check skipped) | `Saved*` stores' oldest-activity eviction |
 | `UNIVERSAL_BATCH_SIZE` (`int`) | `getUniversalBatchSize()` | `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` | `1000` | must be `>= 1`; out-of-range fails the whole build | `Universal_RepositoryImpl` chunking (see [universal-repository.md](universal-repository.md)) |
 | `UNIVERSAL_SCAN_PAGE_SIZE` (`int`) | `getUniversalScanPageSize()` | `INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE` | `1000` | must be `>= 1`; out-of-range fails the whole build | `Universal_RepositoryImpl` time-range scan default page size when the request omits `limit` (hard ceiling `10000` applied on top) |
+| `BINARY_MAX_BYTES` (`long`) | `getBinaryMaxBytes()` | `INFRA_PLANE_BINARY_MAX_BYTES` | `536870912` (512 MiB) | must be `>= 1`; out-of-range fails the whole build | `Universal_RepositoryImpl.placeBinaryArtifact` — declared `Content-Length` pre-check + streaming byte counter on the universal GridFS upload endpoints |
 
 Defaults are duplicated in two places by design: the no-arg constructor
 (`ARE_SET = false`) and the builder's `environment.parseLong/parseInt`
@@ -92,7 +93,8 @@ picked up lazily on next access.
   [INFRA_PLANE_SAVED_ENTITIES_IDLE_TTL_MS](../../2.0.0/arguments/infra-plane/INFRA_PLANE_SAVED_ENTITIES_IDLE_TTL_MS.md),
   [INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE](../../2.0.0/arguments/infra-plane/INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE.md),
   [INFRA_PLANE_UNIVERSAL_BATCH_SIZE](../../2.0.0/arguments/infra-plane/INFRA_PLANE_UNIVERSAL_BATCH_SIZE.md),
-  [INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE](../../2.0.0/arguments/infra-plane/INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE.md).
+  [INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE](../../2.0.0/arguments/infra-plane/INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE.md),
+  [INFRA_PLANE_BINARY_MAX_BYTES](../../2.0.0/arguments/infra-plane/INFRA_PLANE_BINARY_MAX_BYTES.md).
 
 ---
 

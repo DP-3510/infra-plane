@@ -45,6 +45,6 @@ export INFRA_PLANE_SAVED_ENTITIES_IDLE_TTL_MS=600000
 
 ## Notes
 
-Part of the all-or-nothing `infra-plane-performance` group: if any of the four
+Part of the all-or-nothing `infra-plane-performance` group: if any of the five
 `INFRA_PLANE_*` performance variables fails to parse or is out of range, the whole build
 fails and **all** knobs fall back to defaults — a per-knob mix is never applied.

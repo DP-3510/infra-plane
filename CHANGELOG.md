@@ -124,7 +124,7 @@ Keep a Changelog, and the project uses semantic versioning once published.
   `CONNECTION` probe rows, and per-collection `EXISTS`/`MISSING`/`UNKNOWN`/
   `SKIPPED` status — a down client never reads as "collections absent".
 - `$ iperf-stats` terminal command reporting `InfraPlanePerformanceModule`
-  registration, `ARE_SET`, and the three `INFRA_PLANE_*` tuning knobs.
+  registration, `ARE_SET`, and the `INFRA_PLANE_*` tuning knobs.
 - `$ rb-modules` now covers infra-plane configuration modules: the command is
   overlaid by `InfraPlaneBuildModulesCommand`, which runs the core rebuild
   first and then reloads the L2 env data (`MongoDBModule` statics +
@@ -142,6 +142,23 @@ Keep a Changelog, and the project uses semantic versioning once published.
   Spring is stopped or mongo is effectively unavailable instead of wiping
   the RAM caches; `$ env-edit` is honored by lifecycle commands through
   env-identity refresh of the data-load controllers.
+- Universal GridFS binary artifact endpoints (public REST surface — see
+  `docs/api/interfaces/endpoints.md` for the pinned contract):
+  `POST /infra-plane/universal/place-binary` (streamed
+  `application/octet-stream` upload, optional `contentType`/`sha256`/
+  `metadata`/`overwrite` params), `GET /infra-plane/universal/fetch-binary`
+  (the one GET exception to the all-POST convention — 200 streams
+  `application/octet-stream`, every failure returns a non-2xx JSON
+  `ProcessingResult` envelope; no `Range` support in v1),
+  `POST .../fetch-binary-metadata`, `POST .../exist-binary-by-id`, and
+  `POST .../remove-binary`. Caller-facing artifact ids live in GridFS
+  `metadata.artifactId` behind a unique index ensured at bucket setup
+  (`<collectionName>_fs` bucket per logical collection); uploads/downloads
+  stream through `GridFSUploadStream`/`GridFSDownloadStream` (O(chunk) RAM,
+  no payload buffering). Reuses the READ/WRITE/DELETE per-collection ACL.
+  New env knob `INFRA_PLANE_BINARY_MAX_BYTES` (default 536870912 = 512 MiB)
+  caps `place-binary` uploads server-side, enforced on the declared
+  `Content-Length` and while streaming.
 
 ### Changed
 

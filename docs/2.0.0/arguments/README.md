@@ -84,6 +84,7 @@ by `ADDITIONAL_VAULT_SECRET_PATH`/`ADDITIONAL_VAULT_SECRET_TOKEN` (or the core
 | `INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE` | int (`-1` = unlimited) | `10000` | [infra-plane/INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE.md](infra-plane/INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE.md) |
 | `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` | int (`>= 1`) | `1000` | [infra-plane/INFRA_PLANE_UNIVERSAL_BATCH_SIZE.md](infra-plane/INFRA_PLANE_UNIVERSAL_BATCH_SIZE.md) |
 | `INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE` | int (`>= 1`) | `1000` | [infra-plane/INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE.md](infra-plane/INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE.md) |
+| `INFRA_PLANE_BINARY_MAX_BYTES` | long (`>= 1`) | `536870912` | [infra-plane/INFRA_PLANE_BINARY_MAX_BYTES.md](infra-plane/INFRA_PLANE_BINARY_MAX_BYTES.md) |
 
 **Loaded in:** L2 environment-data stage (`L2DataLoadController.loadEnvData`)
 

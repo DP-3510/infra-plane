@@ -3,9 +3,9 @@
 Complete enumeration of every HTTP endpoint served by infra-plane, verified
 against `io.github.dp3510.infra_plane.controllers.*` and the
 `io.github.dp3510.infra_plane.modules.EndPointModule` path constants. There are
-**39 mapped endpoints across 6 controllers** (the plan estimate of ~43 was
+**44 mapped endpoints across 6 controllers** (the plan estimate of ~43 was
 high; the grep-verified count was 37 before the two universal time-range
-scan endpoints were added).
+scan endpoints and the five universal GridFS binary endpoints were added).
 
 **Source:** `io.github.dp3510.infra_plane.controllers`,
 `io.github.dp3510.infra_plane.modules.EndPointModule`,
@@ -110,6 +110,7 @@ flowchart LR
         U1["POST exist/fetch (+many variants)"]
         U2["POST place(+many) / PUT replace(+many)-by-id"]
         U3["POST remove(+many)-by-id"]
+        U4["GridFS binary: POST place-binary / GET fetch-binary /<br/>POST fetch-binary-metadata / exist-binary-by-id / remove-binary"]
     end
 ```
 
@@ -232,6 +233,68 @@ must contain an `_id` field; bulk variants are chunked by
 | PUT | `/infra-plane/universal/replace-many-by-id` | `dataBaseName`, `collectionName` (query) | `List<Document>` | `String` | WRITE on the named collection |
 | POST | `/infra-plane/universal/remove-by-id` | `dataBaseName`, `collectionName` (query) | `String` id | `String` | DELETE on the named collection |
 | POST | `/infra-plane/universal/remove-many-by-id` | `dataBaseName`, `collectionName` (query) | `List<String>` ids | `String` | DELETE on the named collection |
+| POST | `/infra-plane/universal/place-binary` | `dataBaseName`, `collectionName`, `id`, optional `contentType`, `sha256`, `metadata` (JSON object string), `overwrite` (query); body = raw `application/octet-stream` bytes | streamed binary body | `String` (artifact id) | WRITE on the named collection |
+| GET | `/infra-plane/universal/fetch-binary` | `dataBaseName`, `collectionName`, `id` (query) | — | streamed `application/octet-stream` body — **see binary section for the non-2xx JSON error contract** | READ on the named collection |
+| POST | `/infra-plane/universal/fetch-binary-metadata` | `dataBaseName`, `collectionName`, `id` (query) | — | `Document` (GridFS file doc — see binary section) | READ on the named collection |
+| POST | `/infra-plane/universal/exist-binary-by-id` | `dataBaseName`, `collectionName`, `id` (query) | — | `Boolean` | READ on the named collection |
+| POST | `/infra-plane/universal/remove-binary` | `dataBaseName`, `collectionName`, `id` (query) | — | `String` | DELETE on the named collection |
+
+### Binary artifact endpoints (GridFS)
+
+The five `*-binary` endpoints store arbitrary binary payloads (model zips,
+artifacts) in MongoDB GridFS instead of BSON documents, so payloads are not
+bound by the 16 MB document ceiling. Storage layout: each logical collection
+`<collectionName>` gets its own GridFS bucket `<collectionName>_fs` inside the
+caller-supplied `dataBaseName` (its `*.files`/`*.chunks` collections are created
+lazily by the driver on first upload). Like every other universal endpoint the
+target collection must already exist and the caller's service document must
+grant the matching `Permissions_Model` action on `(dataBaseName,
+collectionName)`.
+
+**Id mapping.** The caller-facing artifact id (the `id` query param, e.g.
+`ma-<kind>-<seq>`) is stored in the GridFS file's `metadata.artifactId`;
+the GridFS file `_id` (`ObjectId`) is the internal locator only. Every
+endpoint resolves `?id` through `metadata.artifactId`. `place-binary`
+rejects an existing id with a `WARNING` result unless `overwrite=true` is
+passed, in which case the old file is deleted before the new upload; a
+**unique** index on `files.metadata.artifactId` is ensured at bucket setup
+(`MongoCollectionFactory.getGridFSBucket`) so concurrent duplicate places
+fail atomically at file-insert time.
+
+**`place-binary`.** `POST` with `Content-Type: application/octet-stream`;
+the request body streams into `GridFSUploadStream` in 64 KiB chunks — RAM
+stays O(chunk), never O(payload). Optional query params: `contentType`,
+`sha256`, `metadata` (a JSON object string whose fields merge into the file
+metadata — server-owned keys `artifactId`, `collectionName`, `contentType`,
+`sha256` always win), `overwrite` (default `false`). The upload is capped
+server-side by `INFRA_PLANE_BINARY_MAX_BYTES` (default 512 MiB): a declared
+`Content-Length` above the cap is rejected up front and the streaming byte
+counter aborts the upload otherwise. Success returns
+`ProcessingResult<String>` carrying the artifact id.
+
+**`fetch-binary`.** `GET` — the one deliberate exception to the all-POST
+universal convention (binary download is a read where GET + streamed
+`application/octet-stream` is the correct REST shape). Pinned semantics:
+
+- Success → HTTP `200`, `Content-Type: application/octet-stream`,
+  `Content-Length` set, body = the raw GridFS bytes streamed through
+  `GridFSDownloadStream` (no `Range` support in v1).
+- Any failure → a **non-2xx** status with a JSON `ProcessingResult`-shaped
+  error body (the same envelope the SDK already parses):
+  `SECURITY` → `403`, `WARNING` (artifact/namespace not found) → `404`,
+  `ERROR` (bad input) → `400`, `EXCEPTION`/other → `500`.
+
+**`fetch-binary-metadata`.** `POST` → `ProcessingResult<Document>` carrying
+the GridFS file document — `_id` (internal `ObjectId` locator), `filename`,
+`length`, `chunkSize`, `uploadDate`, `metadata` — never the payload.
+
+**`exist-binary-by-id`** → `ProcessingResult<Boolean>`;
+**`remove-binary`** → `ProcessingResult<String>` (missing artifact →
+`WARNING`, nothing deleted).
+
+**Degraded mode.** With `MONGO_DB_USE=false` the Mongo client bean is absent
+and every binary endpoint returns a clean `ProcessingResult` error
+(`"Mongo client is not available."`) — same shape as the document endpoints.
 
 ### Time-range scan endpoints
 

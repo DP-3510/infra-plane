@@ -5,7 +5,7 @@
 `repositories/implementations/Universal_RepositoryImpl.java`) is infra-plane's
 generic MongoDB escape hatch: every method accepts a caller-supplied
 `(dataBase, collection)` pair and operates on raw `org.bson.Document` bodies —
-no entity model, no fixed namespace. It backs the twelve
+no entity model, no fixed namespace. It backs the seventeen
 `/infra-plane/universal/*` endpoints (see [endpoints.md](../interfaces/endpoints.md))
 through `Universal_Service`, which adds the `SecurityController` permission
 check on the requested namespace before delegating.
@@ -139,6 +139,54 @@ Documented limitations:
 - `createIndex` is idempotent but a **dropped index is not re-created**
   while its key remains cached — clearing requires a process restart (or
   the cache entry to be absent).
+
+## Binary artifacts — GridFS
+
+The five `*-binary` methods (`// BINARY (GridFS)` section) operate on
+`com.mongodb.client.gridfs.GridFSBucket` instead of `MongoCollection` —
+see [mongo-collection-factory.md](mongo-collection-factory.md)
+for bucket resolution. Semantics verified against source:
+
+- **Namespace**: bucket `<collectionName>_fs` inside `dataBaseName`; the
+  target collection must exist (same `collectionExistenceCheck` as
+  `getCollection`).
+- **Id mapping**: `artifactId` lives in `metadata.artifactId`; every method
+  resolves it via `bucket.find(eq("metadata.artifactId", id)).first()` —
+  the GridFS `ObjectId` is never exposed to callers except inside the
+  metadata document's `_id`.
+- **placeBinaryArtifact**: rejects null/empty `artifactId` and null
+  `content` (`ERROR`); rejects a declared `contentLength` above
+  `getBinaryMaxBytes()` before streaming (`ERROR`); rejects an existing
+  `artifactId` with `WARNING` unless `overwrite=true` (delete-then-upload);
+  merges caller `metadataJson` (must parse as a JSON object — `Document.parse`,
+  invalid → `ERROR`) with server-owned keys (`artifactId`, `collectionName`,
+  `contentType`, `sha256` appended last so they always win); streams the
+  `InputStream` through `GridFSUploadStream` in 64 KiB
+  (`BINARY_COPY_BUFFER_SIZE`) chunks with a running byte counter —
+  exceeding `getBinaryMaxBytes()` calls `uploadStream.abort()` (partial
+  upload discarded) and returns `ERROR`; transport/parse failures abort
+  best-effort and return `EXCEPTION`. Success returns the `artifactId`
+  as data.
+- **fetchBinaryArtifact**: missing artifact → `WARNING` ("No binary
+  artifact found…"); success returns `BinaryArtifactDownload` wrapping
+  the open `GridFSDownloadStream` — the caller owns closing it; `contentType`
+  is read back from `metadata.contentType` (may be `null`).
+- **fetchBinaryArtifactMetadata**: returns the file document shape —
+  `_id` (internal `BsonValue` locator), `filename`, `length`, `chunkSize`,
+  `uploadDate`, `metadata` — never a payload.
+- **checkBinaryArtifactExistence**: `ProcessingResult<Boolean>` with
+  `success=true` in both cases (unlike `checkExistanceById`'s
+  `INFO`-level-false quirk).
+- **removeBinaryArtifact**: missing artifact → `WARNING`; otherwise
+  `bucket.delete(file.getId())` removes file doc + chunks.
+- **Upload cap**: `InfraPlanePerformanceModule.getBinaryMaxBytes()` — env
+  var **`INFRA_PLANE_BINARY_MAX_BYTES`**, default **`536870912`** (512 MiB),
+  `>= 1`, all-or-nothing with the other `INFRA_PLANE_*` knobs (see
+  [performance-module.md](performance-module.md) and the
+  [argument page](../../2.0.0/arguments/infra-plane/INFRA_PLANE_BINARY_MAX_BYTES.md)).
+  Downloads are uncapped.
+- **No `Range` support** in v1 — `GridFSDownloadStream` always starts at
+  offset 0.
 
 ## Security posture
 

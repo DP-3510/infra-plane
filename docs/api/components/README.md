@@ -14,7 +14,7 @@ them.
 | [auth-hash-support.md](auth-hash-support.md) | `AuthHashSupport.hashAuthClearKey`/`hashHeaderValue` — SHA-256 contract and call sites | landed (docs-09b) |
 | [quick-entities-access.md](quick-entities-access.md) | `QuickEntitiesAccess` read-through facade over the `Saved*` stores | landed (docs-09b) |
 | [mongo-collection-factory.md](mongo-collection-factory.md) | `MongoCollectionFactory` existence-checked collection resolution + `MongoClient` bean | landed (docs-09b) |
-| [universal-repository.md](universal-repository.md) | Arbitrary-namespace ops, `_id` rules, `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` chunking, time-range scan + lazy index ensure | landed (docs-09b) |
+| [universal-repository.md](universal-repository.md) | Arbitrary-namespace ops, `_id` rules, `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` chunking, time-range scan + lazy index ensure, GridFS binary artifacts | landed (docs-09b) |
 | [performance-module.md](performance-module.md) | `InfraPlanePerformanceModule` knobs, env builder, BuilderRegistry + typed-registry wiring | landed (docs-09b) |
 
 See [DOCUMENTATION_STANDARDS.md](../../DOCUMENTATION_STANDARDS.md) for page

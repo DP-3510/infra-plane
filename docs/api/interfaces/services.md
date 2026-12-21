@@ -129,6 +129,11 @@ arrives as method arguments and is forwarded to both the
 | `replaceManyById` | `(String dataBaseName, String collectionName, List<Document> documents)` | same, `WRITE` | `String` |
 | `removeById` | `(String dataBaseName, String collectionName, String id)` | same, `DELETE` | `String` |
 | `removeManyById` | `(String dataBaseName, String collectionName, List<String> ids)` | same, `DELETE` | `String` |
+| `placeBinaryArtifact` | `(String dataBaseName, String collectionName, String artifactId, String contentType, String sha256, String metadataJson, boolean overwrite, Long contentLength, InputStream content)` | same, `WRITE` | `String` (artifact id) |
+| `fetchBinaryArtifact` | `(String dataBaseName, String collectionName, String artifactId)` | same, `READ` | `BinaryArtifactDownload` |
+| `fetchBinaryArtifactMetadata` | `(String dataBaseName, String collectionName, String artifactId)` | same, `READ` | `Document` |
+| `checkBinaryArtifactExistence` | `(String dataBaseName, String collectionName, String artifactId)` | same, `READ` | `Boolean` |
+| `removeBinaryArtifact` | `(String dataBaseName, String collectionName, String artifactId)` | same, `DELETE` | `String` |
 
 The permission check is identical in shape to the fixed services, but
 `ValidateAction.serviceToCollection` resolves the permission against the
