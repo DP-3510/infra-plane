@@ -19,7 +19,7 @@ and the `ModuleManager` touchpoints. The boot order is covered separately in
 | `io.github.dp3510.infra_plane` (root) | Spring Boot entry point | `Main` — `@SpringBootApplication` + `@ComponentScan(basePackages = {"io.github.dp3510.infra_plane", "io.github.dp3510.core"})` |
 | `main/` | L2 starter | `L2AppStarterImpl implements LxAppStarterInt` |
 | `modules/` | Static configuration holders + perf config POJO + spring runtime holder | `MongoDBModule` (public static, non-`volatile` fields + `WERE_LOADED` flag), `EndPointModule` (`/infra-plane` endpoint path constants), `InfraPlanePerformanceModule` (immutable knobs, `resolve()` via `ModuleManager.getModule`), `SpringRuntimeModule` (the `"spring-runtime"` additional-module holder owning the volatile `ConfigurableApplicationContext` + lifecycle lock; `start()`/`stop()`/`restart()`/`launchInitial()`/`clearSecrets()`/`rebuildConfigurationModules()`/`getBean`, env-identity refresh of the two data-load controllers), `SpringApplicationRunnerInt` + `SpringBootApplicationRunner` (production runner pinning `DEFAULT_PROPERTIES` graceful-shutdown values) |
-| `builders/env/modules/` | Env-var builder | `InfraPlanePerformanceModuleBuilder implements LxBuildableInt<InfraPlanePerformanceModule>`; parses `INFRA_PLANE_SAVED_ENTITIES_IDLE_TTL_MS`, `INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE`, `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` |
+| `builders/env/modules/` | Env-var builder | `InfraPlanePerformanceModuleBuilder implements LxBuildableInt<InfraPlanePerformanceModule>`; parses `INFRA_PLANE_SAVED_ENTITIES_IDLE_TTL_MS`, `INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE`, `INFRA_PLANE_UNIVERSAL_BATCH_SIZE`, `INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE` |
 | `loaders/` | L2 load orchestration | `L2DataLoadController implements LxDataLoadControllerInt` (`loadEnvData`, `loadRemoteData`, `loadEnvSecrets`, `loadRemoteSecrets`) |
 | `loaders/env/` | Environment-variable loaders | `MongoDBModule_EnvLoader` (parses `MONGO_DB_*` + collection names into `MongoDBModule` statics), `MongoDBSecrets_EnvLoader` (`MONGO_DB_AUTH_*` into the secret store), `AdditionalVaultSecrets_EnvLoader` (`ADDITIONAL_VAULT_SECRET_PATH`/`TOKEN`) |
 | `loaders/remote/` | Remote (Vault) secrets | `AdditionalSecrets_Loader` — reads Vault coordinates from the secret store and fetches secrets via core `VaultServerAdapterModule.fetchSecrets` |
@@ -156,4 +156,4 @@ operate on the `Saved*` stores directly — see
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-19
+**Last verified:** 2.0.0-beta-01 — 2026-12-21

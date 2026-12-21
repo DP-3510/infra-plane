@@ -3,8 +3,9 @@
 Complete enumeration of every HTTP endpoint served by infra-plane, verified
 against `io.github.dp3510.infra_plane.controllers.*` and the
 `io.github.dp3510.infra_plane.modules.EndPointModule` path constants. There are
-**37 mapped endpoints across 6 controllers** (the plan estimate of ~43 was
-high; the grep-verified count is 37).
+**39 mapped endpoints across 6 controllers** (the plan estimate of ~43 was
+high; the grep-verified count was 37 before the two universal time-range
+scan endpoints were added).
 
 **Source:** `io.github.dp3510.infra_plane.controllers`,
 `io.github.dp3510.infra_plane.modules.EndPointModule`,
@@ -223,12 +224,64 @@ must contain an `_id` field; bulk variants are chunked by
 | POST | `/infra-plane/universal/exist-many-by-id` | `dataBaseName`, `collectionName` (query) | `List<String>` ids | `HashMap<String, Boolean>` (id → exists) | READ on the named collection |
 | POST | `/infra-plane/universal/fetch-by-id` | `dataBaseName`, `collectionName` (query) | `String` id | `Document` | READ on the named collection |
 | POST | `/infra-plane/universal/fetch-many-by-id` | `dataBaseName`, `collectionName` (query) | `List<String>` ids | `List<Document>` | READ on the named collection |
+| POST | `/infra-plane/universal/fetch-ids-by-time-range` | `dataBaseName`, `collectionName` (query) | `TimeRangeScanRequest` JSON | `TimeRangeIdsPage` — `{"ids":[...],"nextCursor":"...","hasMore":bool}` | READ on the named collection |
+| POST | `/infra-plane/universal/fetch-docs-by-time-range` | `dataBaseName`, `collectionName` (query) | `TimeRangeScanRequest` JSON | `TimeRangeDocumentsPage` — `{"documents":[...],"nextCursor":"...","hasMore":bool}` | READ on the named collection |
 | POST | `/infra-plane/universal/place` | `dataBaseName`, `collectionName` (query) | `Document` (must contain `_id`) | `String` | WRITE on the named collection |
 | POST | `/infra-plane/universal/place-many` | `dataBaseName`, `collectionName` (query) | `List<Document>` | `String` | WRITE on the named collection |
 | PUT | `/infra-plane/universal/replace-by-id` | `dataBaseName`, `collectionName` (query) | `Document` (must contain `_id`) | `String` | WRITE on the named collection |
 | PUT | `/infra-plane/universal/replace-many-by-id` | `dataBaseName`, `collectionName` (query) | `List<Document>` | `String` | WRITE on the named collection |
 | POST | `/infra-plane/universal/remove-by-id` | `dataBaseName`, `collectionName` (query) | `String` id | `String` | DELETE on the named collection |
 | POST | `/infra-plane/universal/remove-many-by-id` | `dataBaseName`, `collectionName` (query) | `List<String>` ids | `String` | DELETE on the named collection |
+
+### Time-range scan endpoints
+
+`fetch-ids-by-time-range` and `fetch-docs-by-time-range` are the bounded,
+cursor-paged scan pair for event-keyed series (documents whose `_id` is not
+time-ordered). Both take the same `TimeRangeScanRequest` JSON body
+(`models/universal/TimeRangeScanRequest.java`):
+
+| Field | Type | Required | Semantics |
+|-------|------|----------|-----------|
+| `timeField` | string | yes | Top-level field path holding the event time as a **BSON numeric** value (string timestamps never match the numeric range bounds). Validated against `^[A-Za-z_][A-Za-z0-9_.]*$` and additionally rejects `_id`, paths containing `..`, and leading/trailing `.` |
+| `fromInclusive` | long | yes | `timeField >= fromInclusive`; boxed `Long` — an absent field is `ERROR`, never a silent epoch-0 |
+| `toExclusive` | long | yes | `timeField < toExclusive`; `fromInclusive == toExclusive` yields an empty page, `fromInclusive > toExclusive` is `ERROR` |
+| `limit` | integer | no | Page size; absent → `INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE` (default `1000`); `< 1` → `ERROR`; values above `10000` are clamped to `10000` |
+| `cursor` | string | no | Opaque `nextCursor` from a previous page; absent/empty → first page; malformed → `ERROR` |
+
+The ids variant returns `{"ids":[...],"nextCursor":"...","hasMore":bool}`
+(`_id` strings, projected `_id`+`timeField` server-side so the cursor can be
+encoded); the docs variant returns full BSON documents under `documents`.
+`nextCursor` is opaque — Base64-url of `"<lastTimeUs>:<lastId>"` — pass it
+back verbatim; it is `null` when `hasMore` is `false`. Consumers MUST page
+until `hasMore == false`; one call never materializes a whole window.
+
+Each page is a single indexed range query: filter
+`timeField >= fromInclusive AND timeField < toExclusive` plus a
+strictly-after resume predicate on `(timeField, _id)` when a cursor is
+present, sorted `(timeField ASC, _id ASC)`, fetching `pageSize + 1`
+documents as the `hasMore` probe. Before the first scan of a
+`(dataBaseName, collectionName, timeField)` triple the repository lazily
+ensures a compound `(timeField ASC, _id ASC)` index — see
+[universal-repository.md](../components/universal-repository.md#time-range-scan--lazy-index-ensure)
+for the ensure semantics and limitations. A `createIndex` failure returns
+`EXCEPTION` and is never cached, so the next request retries; the scan never
+runs unindexed.
+
+Error semantics: request validation failures return `ERROR`, permission
+denials `SECURITY`, unexpected throwables `EXCEPTION` — all inside the
+HTTP-200 `ProcessingResult` envelope. Two boundary caveats apply:
+
+- Spring deserializes `@RequestBody TimeRangeScanRequest` **before** the
+  controller runs: malformed JSON or wrong JSON types (e.g.
+  `"fromInclusive": "abc"`) surface as an HTTP 4xx/5xx transport error, NOT
+  an envelope payload. Consumers must tolerate HTTP-level failures in
+  addition to `success=false` results.
+- Failures propagated via `ProcessingResult.error(result.getLog())` surface
+  `logStatus=ERROR` in the response envelope regardless of the inner status
+  (`ProcessingResult.error(String)` always emits `ERROR`; the true inner
+  status is still written to the log at construction time). This is the
+  repo-wide propagation idiom shared by every universal endpoint, not a
+  scan-specific behavior.
 
 ## Related
 
@@ -242,4 +295,4 @@ must contain an `_id` field; bulk variants are chunked by
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-21

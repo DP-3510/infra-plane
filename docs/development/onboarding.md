@@ -106,7 +106,7 @@ with the caveat that `/status` answers HTTP 500 under the default
 Runtime configuration is environment-variable driven; there are no
 `application.properties` files for service settings. The complete knob list
 with real defaults is the [configuration reference](../reference/configuration/README.md)
-(17 infra-plane-owned variables) plus the per-variable boot contracts under
+(18 infra-plane-owned variables) plus the per-variable boot contracts under
 [../2.0.0/arguments/](../2.0.0/arguments/); core-owned families are documented in
 the core `docs/2.0.0/arguments/` tree.
 
@@ -159,10 +159,10 @@ the `Last verified` footer.
 - [versioning.md](versioning.md) — how this documentation tree is versioned
 - [maintenance.md](maintenance.md) — docs freshness process and audit cadence
 - [README.md](../README.md) — documentation index and reading order
-- [reference/configuration/README.md](../reference/configuration/README.md) — all 17 infra-plane-owned env knobs with real defaults
+- [reference/configuration/README.md](../reference/configuration/README.md) — all 18 infra-plane-owned env knobs with real defaults
 - [guides/getting-started.md](../guides/getting-started.md) — operator quickstart
 - [RELEASING.md](../../RELEASING.md) — maintainer-only release process (not part of contributing)
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-19
+**Last verified:** 2.0.0-beta-01 — 2026-12-21

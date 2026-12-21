@@ -40,7 +40,8 @@ but the result is degraded.
 - `error(WARNING)` dominates this codebase: missing entities
   (`QuickEntitiesAccess`), cache evictions (`Saved*.java:71` — the put
   succeeded, oldest entries were evicted), out-of-range
-  `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` (`InfraPlanePerformanceModuleBuilder.java:56`),
+  `INFRA_PLANE_UNIVERSAL_BATCH_SIZE`/`INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE`
+  (`InfraPlanePerformanceModuleBuilder.java:59,64`),
   cancelled reload/purge tasks (`execution/SavedEntitiesReloadTask.java:110,129`,
   `execution/SavedEntitiesPurgeTask.java:99`), the sync drain-budget timeout
   (`execution/SavedEntitiesExecutor.java:232`), and duplicate/missing repository
@@ -73,4 +74,4 @@ auth/permission denials per the enum contract.
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-21

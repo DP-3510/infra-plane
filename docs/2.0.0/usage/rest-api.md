@@ -46,7 +46,7 @@ anywhere. Container-level transport errors still surface as HTTP 400/404/405.
 Consumers must inspect the result payload's success/status fields, not just
 the HTTP status.
 
-## Endpoint groups (37 endpoints, 6 controllers)
+## Endpoint groups (39 endpoints, 6 controllers)
 
 | Group | Root | Endpoints | Notes |
 |-------|------|-----------|-------|
@@ -55,7 +55,7 @@ the HTTP status.
 | Configs | `/infra-plane/configs` | 7 | adds `fetch-owned-by-id`, `fetch-owned-list` (ownership-scoped reads) |
 | Tokens | `/infra-plane/tokens` | 6 | `approve-access-to-end-point` is the token-usage oracle; `id` travels in a header |
 | Service reports | `/infra-plane/service-reports` | 8 | adds `replace-content-by-id`; `fetch-owned-list` currently always returns an error payload — documented quirk |
-| Universal | `/infra-plane/universal` | 10 | arbitrary `dataBaseName`/`collectionName` namespaces; many-id batch variants chunked by `INFRA_PLANE_UNIVERSAL_BATCH_SIZE`; carries a stale `// TEMPORALLY NO SECURE LAYERS` comment while the service layer still enforces permissions |
+| Universal | `/infra-plane/universal` | 12 | arbitrary `dataBaseName`/`collectionName` namespaces; many-id batch variants chunked by `INFRA_PLANE_UNIVERSAL_BATCH_SIZE`; adds the cursor-paged `fetch-ids-by-time-range`/`fetch-docs-by-time-range` scan pair (default page size `INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE`); carries a stale `// TEMPORALLY NO SECURE LAYERS` comment while the service layer still enforces permissions |
 
 ## Breaking change on this line
 

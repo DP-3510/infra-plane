@@ -121,6 +121,8 @@ arrives as method arguments and is forwarded to both the
 | `checkExistanceManyById` | `(String dataBaseName, String collectionName, List<String> ids)` | same, `READ` | `HashMap<String, Boolean>` |
 | `fetchById` | `(String dataBaseName, String collectionName, String id)` | same, `READ` | `Document` |
 | `fetchManyById` | `(String dataBaseName, String collectionName, List<String> ids)` | same, `READ` | `List<Document>` |
+| `fetchIdsByTimeRange` | `(String dataBaseName, String collectionName, TimeRangeScanRequest request)` | same, `READ` | `TimeRangeIdsPage` |
+| `fetchDocsByTimeRange` | `(String dataBaseName, String collectionName, TimeRangeScanRequest request)` | same, `READ` | `TimeRangeDocumentsPage` |
 | `place` | `(String dataBaseName, String collectionName, Document document)` | same, `WRITE` | `String` |
 | `placeMany` | `(String dataBaseName, String collectionName, List<Document> documents)` | same, `WRITE` | `String` |
 | `replaceById` | `(String dataBaseName, String collectionName, Document document)` | same, `WRITE` | `String` |
@@ -163,4 +165,4 @@ flowchart TD
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-19
+**Last verified:** 2.0.0-beta-01 — 2026-12-21

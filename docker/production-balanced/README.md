@@ -71,6 +71,6 @@ useful for applying rotated Vault secrets or recovering a wedged web context.
 
 - `core-env/execution.md` / `performance.md` — engine and heap tuning.
 - `core-env/debugging.md` — `ALL_IN_ONE` file logging into `/app/logs`.
-- `app-env/infra-plane.md` — `INFRA_PLANE_*` cache/batch tuning.
+- `app-env/infra-plane.md` — `INFRA_PLANE_*` cache/batch/scan tuning.
 - TLS/mTLS and Vault are documented-but-disabled; see `network.env` /
   `vault.env` comments for the enablement path.

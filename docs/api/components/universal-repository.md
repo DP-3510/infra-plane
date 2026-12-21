@@ -5,7 +5,7 @@
 `repositories/implementations/Universal_RepositoryImpl.java`) is infra-plane's
 generic MongoDB escape hatch: every method accepts a caller-supplied
 `(dataBase, collection)` pair and operates on raw `org.bson.Document` bodies —
-no entity model, no fixed namespace. It backs the ten
+no entity model, no fixed namespace. It backs the twelve
 `/infra-plane/universal/*` endpoints (see [endpoints.md](../interfaces/endpoints.md))
 through `Universal_Service`, which adds the `SecurityController` permission
 check on the requested namespace before delegating.
@@ -66,6 +66,80 @@ Writes are **unordered** (`ordered(false)`), so a chunk continues past
 individual document errors; the Mongo driver's `BulkWriteException` still
 surfaces as `EXCEPTION` on transport-level failure.
 
+## Time-range scan — lazy index ensure
+
+`fetchIdsByTimeRange` and `fetchDocsByTimeRange` (both
+`TimeRangeScanRequest` → page models under `models/universal/`) share ONE
+private core, `scanByTimeRange(db, col, request, idsOnly)`
+(`Universal_RepositoryImpl.java` `// TIME-RANGE SCAN` section). Unlike the
+chunked "many" ops this is a **single bounded range query per page** —
+deliberately not an execution-engine workload, because the result fits the
+synchronous `ProcessingResult` contract.
+
+- **Filter**: `timeField >= fromInclusive AND timeField < toExclusive`,
+  plus — when `cursor` is present — the strictly-after resume predicate
+  `(timeField > lastTimeUs) OR (timeField == lastTimeUs AND _id > lastId)`
+  on the `(timeField, _id)` total order, so no document is returned twice
+  across pages.
+- **Sort**: compound `(timeField ASC, _id ASC)` (`Sorts.orderBy`) — the
+  `_id` tiebreak makes the order total for equal timestamps.
+- **Page probe**: `limit(pageSize + 1)`; the first `pageSize` documents form
+  the page, `hasMore = fetched > pageSize`, and `nextCursor` encodes the
+  LAST RETURNED document (never the probe document). `nextCursor` is
+  `null` when `hasMore == false`.
+- **Page size**: `min(limit, 10000)` where `limit` is the request field when
+  present (`< 1` → `ERROR`) else
+  `InfraPlanePerformanceModule.getUniversalScanPageSize()` — env var
+  **`INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE`**, default **`1000`**, `>= 1`,
+  all-or-nothing with the other `INFRA_PLANE_*` knobs (see
+  [performance-module.md](performance-module.md)). The `10000` ceiling
+  matches the consumer residency bound.
+- **Cursor codec**: `UniversalScanCursor` — Base64-url of
+  `"<lastTimeUs>:<lastId>"`, decoded by splitting on the FIRST `:` only
+  (`_id` may itself contain `:`); malformed input → `ERROR`, never thrown.
+  `extractTimeUs` resolves dotted `timeField` paths down nested documents
+  and requires a numeric terminal value — a matched document without one
+  makes the page `ERROR` (data anomaly surfaced, never a wrong cursor).
+- **Validation**: null request, null/empty `timeField`, the regex
+  `^[A-Za-z_][A-Za-z0-9_.]*$` plus explicit rejection of `_id`, `..`, and
+  leading/trailing `.` (all `ERROR`); null `fromInclusive`/`toExclusive`
+  (boxed `Long`) → `ERROR`; `from > to` → `ERROR` (equality is a legal
+  empty page); `limit < 1` → `ERROR`.
+- **Projection**: the docs variant returns full `Document`s unprojected;
+  the ids variant projects `_id` **and** `timeField` (`_id` alone cannot
+  encode `nextCursor`) and maps `getString("_id")` to `List<String>`.
+
+### Index ensure semantics and limitations
+
+Before the query runs, `ensureScanIndex` lazily creates the compound index
+`Indexes.compoundIndex(ascending(timeField), ascending("_id"))` — it serves
+the range predicate, the total-order sort, and the cursor resume predicate
+without an in-memory sort. Ensures are cached in a
+`ConcurrentHashMap<String, Boolean>` keyed
+`dataBaseName + "." + collectionName + "." + timeField`; **only successful
+`createIndex` calls are cached** — a failure returns `EXCEPTION` and is
+retried by the next request, never permanently disabling the scan. The scan
+is unreachable without a successful ensure: it never runs unindexed
+(COLLSCAN at event-series volume is unacceptable). Racy first-accesses may
+issue a benign duplicate `createIndex` — the same-spec create is idempotent
+server-side — which is the pinned concurrency semantic (proven by
+`UniversalScanRepositoryTest`).
+
+Documented limitations:
+
+- The cache is **unbounded and keyed by caller-controlled**
+  `(dataBaseName, collectionName, timeField)`: any READ-authorized caller
+  can mint arbitrary keys and trigger `createIndex` on arbitrary field
+  paths. Mongo caps ~64 indexes per collection, so index-count exhaustion
+  surfaces as `EXCEPTION` on every subsequent scan of that collection.
+- The first hit per key pays a **synchronous** index build bounded by
+  collection size — trivial on the empty series databases this feature
+  targets; on large pre-existing collections the first scan of a
+  `(db, collection, timeField)` triple pays the build cost once.
+- `createIndex` is idempotent but a **dropped index is not re-created**
+  while its key remains cached — clearing requires a process restart (or
+  the cache entry to be absent).
+
 ## Security posture
 
 `Universal_Controller.java:23` carries the literal comment
@@ -97,4 +171,4 @@ through Spring constructor injection into `Universal_Service`.
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-19
+**Last verified:** 2.0.0-beta-01 — 2026-12-21

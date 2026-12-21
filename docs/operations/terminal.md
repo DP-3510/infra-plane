@@ -229,8 +229,9 @@ Both are `LxNonInteractiveCommandInt` thin adapters registered in the
   client-down state never reads as "collections absent".
 - **`$ iperf-stats`** prints `REGISTRATION` (`REGISTERED`/`NOT_REGISTERED`)
   for the `InfraPlanePerformanceModule` typed module plus `ARE_SET` and
-  the three knobs (`SAVED_ENTITIES_IDLE_TTL_MS`,
-  `SAVED_ENTITIES_MAX_SIZE`, `UNIVERSAL_BATCH_SIZE`).
+  the four knobs (`SAVED_ENTITIES_IDLE_TTL_MS`,
+  `SAVED_ENTITIES_MAX_SIZE`, `UNIVERSAL_BATCH_SIZE`,
+  `UNIVERSAL_SCAN_PAGE_SIZE`).
 
 ## Core built-in commands (28)
 
@@ -352,4 +353,4 @@ core layer        : $ clear $ gc $ start $ stop $ interrupt $ terminate
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-20
+**Last verified:** 2.0.0-beta-01 — 2026-12-21

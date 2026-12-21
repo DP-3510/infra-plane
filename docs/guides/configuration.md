@@ -29,7 +29,7 @@ this page is the task-oriented overview; it does not duplicate the tables.
    context in the `"spring-runtime"` holder; `SpringRuntimeModule.clearSecrets()`
    then wipes the loaded secret values from the in-memory store.
 
-## Infra-plane-owned variables (17)
+## Infra-plane-owned variables (18)
 
 All parsed inside this repository; full tables with types, defaults, and
 `file:line` sources live in the
@@ -40,7 +40,7 @@ All parsed inside this repository; full tables with types, defaults, and
 | MongoDB connection | `MONGO_DB_USE`, `MONGO_DB_HOST`, `MONGO_DB_PORT`, `MONGO_DB_AUTH` | `MONGO_DB_USE` required, no default; the other three required when `true`; all-or-nothing group |
 | Database & collection names | `INFRASTRUCTURE_DATA_BASE_NAME`, `SERVICES_COLLECTION_NAME`, `CONFIGS_COLLECTION_NAME`, `SERVICES_REPORTS_COLLECTION_NAME`, `TOKENS_COLLECTION_NAME` | required when `MONGO_DB_USE=true`; consumed by `MongoCollectionFactory` |
 | Secrets | `MONGO_DB_AUTH_DATA_BASE`, `MONGO_DB_AUTH_USER`, `MONGO_DB_AUTH_PWD`, `ADDITIONAL_VAULT_SECRET_PATH`, `ADDITIONAL_VAULT_SECRET_TOKEN` | `char[]` end-to-end, never `String`, never logged; env or Vault source selected by core's `VAULT_USE` |
-| Performance | `INFRA_PLANE_SAVED_ENTITIES_IDLE_TTL_MS` (default `600000`), `INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE` (default `10000`, `-1` = unlimited), `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` (default `1000`, must be `>= 1`) | optional, all-or-nothing; parsed by `InfraPlanePerformanceModuleBuilder`, registered under builder key `infra-plane-performance` |
+| Performance | `INFRA_PLANE_SAVED_ENTITIES_IDLE_TTL_MS` (default `600000`), `INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE` (default `10000`, `-1` = unlimited), `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` (default `1000`, must be `>= 1`), `INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE` (default `1000`, must be `>= 1`) | optional, all-or-nothing; parsed by `InfraPlanePerformanceModuleBuilder`, registered under builder key `infra-plane-performance` |
 
 Per-variable pages for the 2.0.0 release line:
 [../2.0.0/arguments/](../2.0.0/arguments/README.md).
@@ -164,4 +164,4 @@ semantics, secret `char[]` handling — is documented in the core repository at
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-20
+**Last verified:** 2.0.0-beta-01 — 2026-12-21

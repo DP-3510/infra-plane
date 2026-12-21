@@ -4,7 +4,8 @@ Profile for RAM-constrained hosts: small VMs, many co-located services, or
 shared dev boxes where the JVM heap is the binding constraint. The service
 gets a 2 g heap (`JAVA_OPTS=-Xmx2g -Xms512m`), tighter performance
 thresholds, reduced saved-entity caches, a smaller
-`INFRA_PLANE_UNIVERSAL_BATCH_SIZE`, and lower `EXECUTION_MODULE_*`
+`INFRA_PLANE_UNIVERSAL_BATCH_SIZE`/`INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE`,
+and lower `EXECUTION_MODULE_*`
 ceilings than `production-balanced` — all aligned with the ecosystem
 `production-memory-bound` preset convention.
 
@@ -64,7 +65,8 @@ module and per-collection state.
   (`execution.md`: 4 concurrent / 4 workloads / 2 parallel per workload,
   queue 512, 15 s drain); the memory savings also come from the 2 g heap,
   `PERF_MAX_WORKER_THREADS=8`, reduced saved-entity caches,
-  `INFRA_PLANE_UNIVERSAL_BATCH_SIZE=250` (`infra-plane.md`), and tighter
+  `INFRA_PLANE_UNIVERSAL_BATCH_SIZE=250` / `INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE=500`
+  (`infra-plane.md`), and tighter
   heap thresholds. Shared core-env values follow the ecosystem
   `production-memory-bound` preset convention.
 - SSL/mTLS are off (`network.env`); terminate TLS at a reverse proxy if

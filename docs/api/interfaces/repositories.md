@@ -121,6 +121,8 @@ the contract surface is:
 | `checkExistanceManyById` | `(String dataBase, String collection, List<String> ids)` | `HashMap<String, Boolean>` | Pre-seeds every id → `false`, then flips found ids → `true` via chunked `in("_id", …)` queries. `null`/empty `ids` → `ERROR`. |
 | `fetchById` | `(String dataBase, String collection, String id)` | `Document` | Missing document → `error(INFO, "No data found.")` — `success=false` at `INFO`. |
 | `fetchManyById` | `(String dataBase, String collection, List<String> ids)` | `List<Document>` | Chunked `in` queries concatenated; **order is not guaranteed** to match the input `ids` order. |
+| `fetchIdsByTimeRange` | `(String dataBase, String collection, TimeRangeScanRequest request)` | `TimeRangeIdsPage` (`ids`, `nextCursor`, `hasMore`) | One indexed range query per page over a validated numeric `timeField`; `_id`+`timeField` projection; shares `scanByTimeRange` with the docs variant. See [universal-repository.md](../components/universal-repository.md#time-range-scan--lazy-index-ensure). |
+| `fetchDocsByTimeRange` | `(String dataBase, String collection, TimeRangeScanRequest request)` | `TimeRangeDocumentsPage` (`documents`, `nextCursor`, `hasMore`) | Same scan core, unprojected full `Document`s. |
 | `place` | `(String dataBase, String collection, Document body)` | `String` (null data) | `null`/empty body or missing `_id` → `ERROR`; existing `_id` → `WARNING`; else `insertOne`. |
 | `placeMany` | `(String dataBase, String collection, List<Document> bodies)` | `String` (null data) | Chunked unordered `bulkWrite` of `InsertOneModel`s. Does **not** pre-check `_id` presence or duplicates. |
 | `replaceById` | `(String dataBase, String collection, Document body)` | `String` (null data) | Requires `_id` in body; `replaceOne` with no existence check. |
@@ -170,4 +172,4 @@ flowchart LR
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-19
+**Last verified:** 2.0.0-beta-01 — 2026-12-21

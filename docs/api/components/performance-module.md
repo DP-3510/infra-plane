@@ -1,7 +1,7 @@
 # InfraPlanePerformanceModule — tunable performance knobs
 
 `io.github.dp3510.infra_plane.modules.InfraPlanePerformanceModule` is a
-plain configuration module (not a core `LxModule`) holding the three
+plain configuration module (not a core `LxModule`) holding the four
 env-tunable performance knobs of infra-plane. It is built during
 `L2DataLoadController.loadEnvData()`, registered in core's typed module
 registry (`ModuleManager.addModule`/`replaceModule` under
@@ -20,12 +20,14 @@ registry (`ModuleManager.addModule`/`replaceModule` under
 | `SAVED_ENTITIES_IDLE_TTL_MS` (`long`) | `getSavedEntitiesIdleTtlMs()` | `INFRA_PLANE_SAVED_ENTITIES_IDLE_TTL_MS` | `600000` (10 min) | none — `-1` is parsed as a plain long, not special-cased | `Saved*` stores' `tryToClear()` idle eviction |
 | `SAVED_ENTITIES_MAX_SIZE` (`int`) | `getSavedEntitiesMaxSize()` | `INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE` | `10000` | `-1` = unlimited (bound check skipped) | `Saved*` stores' oldest-activity eviction |
 | `UNIVERSAL_BATCH_SIZE` (`int`) | `getUniversalBatchSize()` | `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` | `1000` | must be `>= 1`; out-of-range fails the whole build | `Universal_RepositoryImpl` chunking (see [universal-repository.md](universal-repository.md)) |
+| `UNIVERSAL_SCAN_PAGE_SIZE` (`int`) | `getUniversalScanPageSize()` | `INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE` | `1000` | must be `>= 1`; out-of-range fails the whole build | `Universal_RepositoryImpl` time-range scan default page size when the request omits `limit` (hard ceiling `10000` applied on top) |
 
 Defaults are duplicated in two places by design: the no-arg constructor
 (`ARE_SET = false`) and the builder's `environment.parseLong/parseInt`
 fallback arguments (`ARE_SET = true` on builder-produced instances). The
-builder is all-or-nothing: any parse failure or the `UNIVERSAL_BATCH_SIZE <=
-0` range check fails `build()` and the loader substitutes a
+builder is all-or-nothing: any parse failure or a `<= 0` range check on
+`UNIVERSAL_BATCH_SIZE`/`UNIVERSAL_SCAN_PAGE_SIZE` fails `build()` and the
+loader substitutes a
 default-constructed module — **performance knobs are non-fatal to boot**
 (`L2DataLoadController.java:52-63`).
 
@@ -81,7 +83,7 @@ picked up lazily on next access.
 ## Related
 
 - [universal-repository.md](universal-repository.md) — `UNIVERSAL_BATCH_SIZE`
-  in action.
+  chunking and `UNIVERSAL_SCAN_PAGE_SIZE` scan paging in action.
 - [quick-entities-access.md](quick-entities-access.md) — the `Saved*` stores
   bounded by the other two knobs.
 - [saved-entities.md](../../architecture/saved-entities.md) — eviction
@@ -89,8 +91,9 @@ picked up lazily on next access.
 - Argument pages:
   [INFRA_PLANE_SAVED_ENTITIES_IDLE_TTL_MS](../../2.0.0/arguments/infra-plane/INFRA_PLANE_SAVED_ENTITIES_IDLE_TTL_MS.md),
   [INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE](../../2.0.0/arguments/infra-plane/INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE.md),
-  [INFRA_PLANE_UNIVERSAL_BATCH_SIZE](../../2.0.0/arguments/infra-plane/INFRA_PLANE_UNIVERSAL_BATCH_SIZE.md).
+  [INFRA_PLANE_UNIVERSAL_BATCH_SIZE](../../2.0.0/arguments/infra-plane/INFRA_PLANE_UNIVERSAL_BATCH_SIZE.md),
+  [INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE](../../2.0.0/arguments/infra-plane/INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE.md).
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-19
+**Last verified:** 2.0.0-beta-01 — 2026-12-21

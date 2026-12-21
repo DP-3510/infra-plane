@@ -57,7 +57,7 @@ Verified against the boot path and core platform constraints:
   collections implicitly; a namespace created after boot resolves on the next
   call without a restart (each call pays a live metadata probe — see
   `$ mongo-status` for the live `EXISTS`/`MISSING` state).
-- **Env vars** — the full set is the 17 infra-plane-owned variables plus the
+- **Env vars** — the full set is the 18 infra-plane-owned variables plus the
   core families; see [../configuration.md](../configuration.md) and
   [../../reference/configuration/README.md](../../reference/configuration/README.md).
   Secret variables (`MONGO_DB_AUTH_*`, `ADDITIONAL_VAULT_*`, `KEY_STORE_PWD`,
@@ -88,4 +88,4 @@ Verified against the boot path and core platform constraints:
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-20
+**Last verified:** 2.0.0-beta-01 — 2026-12-21

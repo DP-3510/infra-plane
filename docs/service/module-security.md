@@ -151,7 +151,7 @@ no `ModuleManager` registration, and no operations to gate;
   discipline adjacent to the token-credential machinery.
 - [../api/components/performance-module.md](../api/components/performance-module.md)
   — the module's env-tunable knobs (`INFRA_PLANE_SAVED_ENTITIES_*`,
-  `INFRA_PLANE_UNIVERSAL_BATCH_SIZE`).
+  `INFRA_PLANE_UNIVERSAL_BATCH_SIZE`, `INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE`).
 - [../architecture/module-orientation.md](../architecture/module-orientation.md)
   — package map and module registration.
 - Core reference (read-only upstream): `core/docs/core/module-security.md`
@@ -160,4 +160,4 @@ no `ModuleManager` registration, and no operations to gate;
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-19
+**Last verified:** 2.0.0-beta-01 — 2026-12-21

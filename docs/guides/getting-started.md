@@ -63,7 +63,7 @@ launches, and every MongoDB-backed call fails per-request with a clean
 production mode — always run with `MONGO_DB_USE=true` and a reachable
 MongoDB.
 
-For the full variable reference — all 17 infra-plane-owned variables plus the
+For the full variable reference — all 18 infra-plane-owned variables plus the
 core-owned families — see [../reference/configuration/README.md](../reference/configuration/README.md).
 Per-variable pages for the 2.0.0 line live under
 [../2.0.0/arguments/](../2.0.0/arguments/).
@@ -219,4 +219,4 @@ are handled as `char[]` end-to-end — see
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-20
+**Last verified:** 2.0.0-beta-01 — 2026-12-21

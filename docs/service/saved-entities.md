@@ -78,9 +78,10 @@ Two knobs bound every store, parsed by
 | `INFRA_PLANE_SAVED_ENTITIES_IDLE_TTL_MS` | `SAVED_ENTITIES_IDLE_TTL_MS` | `600000` (10 min) | entries idle longer than this are evicted from both maps on the next store access |
 | `INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE` | `SAVED_ENTITIES_MAX_SIZE` | `10000` | while `size > max`, the entry with the oldest `lastActivity` is evicted; `-1` disables the bound entirely |
 
-The builder parses all three module knobs (`INFRA_PLANE_SAVED_ENTITIES_*` plus
-`INFRA_PLANE_UNIVERSAL_BATCH_SIZE`, which belongs to
-`Universal_RepositoryImpl` batching, not to these stores) all-or-nothing: any
+The builder parses all four module knobs (`INFRA_PLANE_SAVED_ENTITIES_*` plus
+`INFRA_PLANE_UNIVERSAL_BATCH_SIZE` and `INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE`,
+which belong to `Universal_RepositoryImpl` batching/scanning, not to these
+stores) all-or-nothing: any
 parse failure or out-of-range value fails the whole build and the loader
 falls back to a default-constructed module. Size-overflow eviction logs
 `LogStatus.WARNING` ("Saved ... cache exceeded [max], evicted oldest entries.").
@@ -252,4 +253,4 @@ flowchart LR
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-19
+**Last verified:** 2.0.0-beta-01 — 2026-12-21

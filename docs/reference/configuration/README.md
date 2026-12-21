@@ -6,7 +6,7 @@
 ## Purpose
 
 This page is the consolidated index of **every environment variable infra-plane
-reads**: the **17 variables owned by this repository** (documented in full below,
+reads**: the **18 variables owned by this repository** (documented in full below,
 each verified against its `LxEnvironmentInt.parse*` call site) plus **pointers to
 the 152 core-owned variables** that are in effect because infra-plane boots on
 `io.github.dp-3510:core:2.0.0-beta-01-SNAPSHOT` (`infra-plane/pom.xml`). Core
@@ -117,7 +117,8 @@ module and in `BuilderRegistry` under key `"infra-plane-performance"`.
 |----------|------|---------|---------------|--------|
 | `INFRA_PLANE_SAVED_ENTITIES_IDLE_TTL_MS` | long (ms) | `600000` | never (optional) | `InfraPlanePerformanceModuleBuilder.java:40` |
 | `INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE` | int (`-1` = unlimited) | `10000` | never (optional) | `InfraPlanePerformanceModuleBuilder.java:41` |
-| `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` | int (`>= 1`) | `1000` | never (optional); `<= 0` fails the build | `InfraPlanePerformanceModuleBuilder.java:44`, range check `:55` |
+| `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` | int (`>= 1`) | `1000` | never (optional); `<= 0` fails the build | `InfraPlanePerformanceModuleBuilder.java:44`, range check `:58` |
+| `INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE` | int (`>= 1`) | `1000` | never (optional); `<= 0` fails the build | `InfraPlanePerformanceModuleBuilder.java:45`, range check `:63` |
 
 The group is **all-or-nothing**: any parse failure or out-of-range value fails
 the whole build and every knob falls back to defaults — a per-knob mix is never
@@ -220,4 +221,4 @@ canonical list.
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-20
+**Last verified:** 2.0.0-beta-01 — 2026-12-21

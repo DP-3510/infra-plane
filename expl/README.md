@@ -190,9 +190,10 @@ or without `MAIN_MODULE_CORE_AUTO_START`.
 ### `environment/infra-plane-performance.env.example`
 
 [This file](environment/infra-plane-performance.env.example) documents the
-three infra-plane-owned tuning knobs
+four infra-plane-owned tuning knobs
 (`INFRA_PLANE_SAVED_ENTITIES_IDLE_TTL_MS`,
-`INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE`, `INFRA_PLANE_UNIVERSAL_BATCH_SIZE`).
+`INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE`, `INFRA_PLANE_UNIVERSAL_BATCH_SIZE`,
+`INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE`).
 All are optional with defaults; non-secret numeric values only.
 
 ## Vault artifacts
