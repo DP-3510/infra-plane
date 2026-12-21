@@ -1,5 +1,6 @@
 package io.github.dp3510.infra_plane.services;
 // java
+import java.io.InputStream;
 import java.util.List;
 import java.util.HashMap;
 // mvn
@@ -12,6 +13,7 @@ import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 import io.github.dp3510.infra_plane.repositories.implementations.Universal_RepositoryImpl;
 import io.github.dp3510.infra_plane.security.SecurityController;
 import io.github.dp3510.infra_plane.models.service.*;
+import io.github.dp3510.infra_plane.models.universal.BinaryArtifactDownload;
 import io.github.dp3510.infra_plane.models.universal.TimeRangeScanRequest;
 import io.github.dp3510.infra_plane.models.universal.TimeRangeIdsPage;
 import io.github.dp3510.infra_plane.models.universal.TimeRangeDocumentsPage;
@@ -245,6 +247,105 @@ public class Universal_Service {
         }
         catch(Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while removing data by id", e);
+        }
+    }
+
+    // BINARY — GridFS artifacts; same per-collection ACL model as the
+    // document endpoints (WRITE for place, READ for fetch/metadata/
+    // exist, DELETE for remove)
+    public ProcessingResult<String> placeBinaryArtifact(
+        String requestMakerId,
+        String authHashKey,
+        String dataBaseName,
+        String collectionName,
+        String artifactId,
+        String contentType,
+        String sha256,
+        String metadataJson,
+        boolean overwrite,
+        Long contentLength,
+        InputStream content
+    ) {
+        try {
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
+                return universalRepository.placeBinaryArtifact(dataBaseName, collectionName, artifactId, contentType, sha256, metadataJson, overwrite, contentLength, content);
+
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
+        }
+        catch(Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while placing binary artifact", e);
+        }
+    }
+
+    public ProcessingResult<BinaryArtifactDownload> fetchBinaryArtifact(
+        String requestMakerId,
+        String authHashKey,
+        String dataBaseName,
+        String collectionName,
+        String artifactId
+    ) {
+        try {
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
+                return universalRepository.fetchBinaryArtifact(dataBaseName, collectionName, artifactId);
+
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
+        }
+        catch(Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching binary artifact", e);
+        }
+    }
+
+    public ProcessingResult<Document> fetchBinaryArtifactMetadata(
+        String requestMakerId,
+        String authHashKey,
+        String dataBaseName,
+        String collectionName,
+        String artifactId
+    ) {
+        try {
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
+                return universalRepository.fetchBinaryArtifactMetadata(dataBaseName, collectionName, artifactId);
+
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
+        }
+        catch(Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching binary artifact metadata", e);
+        }
+    }
+
+    public ProcessingResult<Boolean> checkBinaryArtifactExistence(
+        String requestMakerId,
+        String authHashKey,
+        String dataBaseName,
+        String collectionName,
+        String artifactId
+    ) {
+        try {
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
+                return universalRepository.checkBinaryArtifactExistence(dataBaseName, collectionName, artifactId);
+
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
+        }
+        catch(Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while checking binary artifact existance", e);
+        }
+    }
+
+    public ProcessingResult<String> removeBinaryArtifact(
+        String requestMakerId,
+        String authHashKey,
+        String dataBaseName,
+        String collectionName,
+        String artifactId
+    ) {
+        try {
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.DELETE))
+                return universalRepository.removeBinaryArtifact(dataBaseName, collectionName, artifactId);
+
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
+        }
+        catch(Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while removing binary artifact", e);
         }
     }
 }

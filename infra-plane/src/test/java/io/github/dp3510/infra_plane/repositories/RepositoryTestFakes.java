@@ -14,6 +14,7 @@ import com.mongodb.MongoClientSettings;
 import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoCursor;
+import com.mongodb.client.gridfs.GridFSBucket;
 import com.mongodb.client.model.IndexModel;
 import com.mongodb.client.model.IndexOptions;
 import org.bson.Document;
@@ -515,6 +516,7 @@ public final class RepositoryTestFakes {
         private final List<RecordedFindCall> findCalls = Collections.synchronizedList(new ArrayList<>());
         private final List<RecordedIndexSpec> indexSpecs = Collections.synchronizedList(new ArrayList<>());
         private ProcessingResult<MongoCollection<Document>> scriptedResult;
+        private ProcessingResult<GridFSBucket> scriptedGridFSBucketResult;
         private Document findResult;
         private List<Document> findResults = new ArrayList<>();
         private RuntimeException indexCreationFailure;
@@ -600,6 +602,40 @@ public final class RepositoryTestFakes {
             String createdIndexName
         ) {
             this.createdIndexName = createdIndexName;
+        }
+
+        // binary (GridFS) resolution override: scripts the bucket a
+        // getGridFSBucket call returns — pass BinaryTestFakes.inMemoryBucket()
+        // for a stateful round-trip fake or an error result for the
+        // degraded/unavailable paths; the call is still recorded under
+        // the "gridfs:" prefix so tests can assert reachability
+        @Override
+        public ProcessingResult<GridFSBucket> getGridFSBucket(
+            String dataBaseName,
+            String collectionName
+        ) {
+            this.calls.add("gridfs:" + dataBaseName + "." + collectionName);
+
+            if (this.scriptedGridFSBucketResult != null)
+                return this.scriptedGridFSBucketResult;
+
+            return ProcessingResult.error(LogStatus.ERROR,
+                "No GridFS bucket was scripted for [" + collectionName + "] in database [" + dataBaseName + "].");
+        }
+
+        public void setGridFSBucket(
+            GridFSBucket gridFSBucket
+        ) {
+            this.scriptedGridFSBucketResult = gridFSBucket == null
+                ? null
+                : ProcessingResult.successWithoutOutput(LogStatus.INFO,
+                    "Fake GridFS bucket was retrieved.", gridFSBucket);
+        }
+
+        public void setGridFSBucketResult(
+            ProcessingResult<GridFSBucket> scriptedGridFSBucketResult
+        ) {
+            this.scriptedGridFSBucketResult = scriptedGridFSBucketResult;
         }
 
         // clears the find()/index recordings only — the getCollection

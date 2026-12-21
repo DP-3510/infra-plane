@@ -44,15 +44,20 @@ public class InfraPlanePerformanceModuleBuilder implements LxBuildableInt<InfraP
         ProcessingResult<Integer> universalBatchSizeResult = environment.parseInt("INFRA_PLANE_UNIVERSAL_BATCH_SIZE", 1000);
         ProcessingResult<Integer> universalScanPageSizeResult = environment.parseInt("INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE", 1000);
 
+        // universal GridFS binary upload cap in bytes (512 MiB default)
+        ProcessingResult<Long> binaryMaxBytesResult = environment.parseLong("INFRA_PLANE_BINARY_MAX_BYTES", 536870912L);
+
         if (savedEntitiesIdleTtlMsResult.getSuccess() &&
             savedEntitiesMaxSizeResult.getSuccess() &&
             universalBatchSizeResult.getSuccess() &&
-            universalScanPageSizeResult.getSuccess()
+            universalScanPageSizeResult.getSuccess() &&
+            binaryMaxBytesResult.getSuccess()
         ) {
             long savedEntitiesIdleTtlMs = savedEntitiesIdleTtlMsResult.getData();
             int savedEntitiesMaxSize = savedEntitiesMaxSizeResult.getData();
             int universalBatchSize = universalBatchSizeResult.getData();
             int universalScanPageSize = universalScanPageSizeResult.getData();
+            long binaryMaxBytes = binaryMaxBytesResult.getData();
 
             // range post-check, any out-of-range knob fails the whole build
             if (universalBatchSize <= 0) {
@@ -65,11 +70,18 @@ public class InfraPlanePerformanceModuleBuilder implements LxBuildableInt<InfraP
                 return null;
             }
 
+            if (binaryMaxBytes <= 0) {
+                ProcessingResult.error(LogStatus.WARNING, "Environment variable [INFRA_PLANE_BINARY_MAX_BYTES] value [" + binaryMaxBytes + "] is out of range [>= 1], all defaults are used.");
+                return null;
+            }
+
             return new InfraPlanePerformanceModule(
                 savedEntitiesIdleTtlMs,
                 savedEntitiesMaxSize,
                 universalBatchSize,
-                universalScanPageSize);
+                universalScanPageSize,
+                binaryMaxBytes,
+                null);
         }
         return null;
     }

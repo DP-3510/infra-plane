@@ -18,7 +18,9 @@ import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // (10000, -1 is the explicit unlimited escape hatch), ARE_SET marks
 // builder-produced instances and the module is registered in the typed module
 // registry under InfraPlanePerformanceModule.class; UNIVERSAL_SCAN_PAGE_SIZE is
-// the page-size knob of the universal time-range scan (default 1000)
+// the page-size knob of the universal time-range scan (default 1000);
+// BINARY_MAX_BYTES is the server-side upload cap of the universal GridFS
+// binary endpoints in bytes (default 536870912 = 512 MiB)
 //
 // feat-03 module security contract (core 2.0 LxModuleSecInt adoption,
 // opt-in per D-SEC-3): the module exposes its protection state,
@@ -41,6 +43,7 @@ public class InfraPlanePerformanceModule implements LxModuleSecInt {
     public final int SAVED_ENTITIES_MAX_SIZE;
     public final int UNIVERSAL_BATCH_SIZE;
     public final int UNIVERSAL_SCAN_PAGE_SIZE;
+    public final long BINARY_MAX_BYTES;
 
     public final boolean ARE_SET;
 
@@ -56,6 +59,7 @@ public class InfraPlanePerformanceModule implements LxModuleSecInt {
         this.SAVED_ENTITIES_MAX_SIZE = 10000;
         this.UNIVERSAL_BATCH_SIZE = 1000;
         this.UNIVERSAL_SCAN_PAGE_SIZE = 1000;
+        this.BINARY_MAX_BYTES = 536870912L;
 
         this.ARE_SET = false;
 
@@ -69,7 +73,7 @@ public class InfraPlanePerformanceModule implements LxModuleSecInt {
         int savedEntitiesMaxSize,
         int universalBatchSize
     ) {
-        this(savedEntitiesIdleTtlMs, savedEntitiesMaxSize, universalBatchSize, 1000, null);
+        this(savedEntitiesIdleTtlMs, savedEntitiesMaxSize, universalBatchSize, 1000, 536870912L, null);
     }
 
     public InfraPlanePerformanceModule(
@@ -78,7 +82,7 @@ public class InfraPlanePerformanceModule implements LxModuleSecInt {
         int universalBatchSize,
         int universalScanPageSize
     ) {
-        this(savedEntitiesIdleTtlMs, savedEntitiesMaxSize, universalBatchSize, universalScanPageSize, null);
+        this(savedEntitiesIdleTtlMs, savedEntitiesMaxSize, universalBatchSize, universalScanPageSize, 536870912L, null);
     }
 
     // policy injection point (feat-03): a null policy falls back to the
@@ -91,7 +95,7 @@ public class InfraPlanePerformanceModule implements LxModuleSecInt {
         int universalBatchSize,
         LxSecurityPolicyInt securityPolicy
     ) {
-        this(savedEntitiesIdleTtlMs, savedEntitiesMaxSize, universalBatchSize, 1000, securityPolicy);
+        this(savedEntitiesIdleTtlMs, savedEntitiesMaxSize, universalBatchSize, 1000, 536870912L, securityPolicy);
     }
 
     // policy injection point with an explicit universal scan page size:
@@ -103,10 +107,25 @@ public class InfraPlanePerformanceModule implements LxModuleSecInt {
         int universalScanPageSize,
         LxSecurityPolicyInt securityPolicy
     ) {
+        this(savedEntitiesIdleTtlMs, savedEntitiesMaxSize, universalBatchSize, universalScanPageSize, 536870912L, securityPolicy);
+    }
+
+    // full ctor: every performance knob explicit plus the optional
+    // security policy; the binary max-bytes knob is the server-side
+    // upload cap of the universal GridFS endpoints (bytes)
+    public InfraPlanePerformanceModule(
+        long savedEntitiesIdleTtlMs,
+        int savedEntitiesMaxSize,
+        int universalBatchSize,
+        int universalScanPageSize,
+        long binaryMaxBytes,
+        LxSecurityPolicyInt securityPolicy
+    ) {
         this.SAVED_ENTITIES_IDLE_TTL_MS = savedEntitiesIdleTtlMs;
         this.SAVED_ENTITIES_MAX_SIZE = savedEntitiesMaxSize;
         this.UNIVERSAL_BATCH_SIZE = universalBatchSize;
         this.UNIVERSAL_SCAN_PAGE_SIZE = universalScanPageSize;
+        this.BINARY_MAX_BYTES = binaryMaxBytes;
 
         this.ARE_SET = true;
 
@@ -127,6 +146,9 @@ public class InfraPlanePerformanceModule implements LxModuleSecInt {
 
     // UNIVERSAL_SCAN_PAGE_SIZE
     public int getUniversalScanPageSize() { return this.UNIVERSAL_SCAN_PAGE_SIZE; }
+
+    // BINARY_MAX_BYTES
+    public long getBinaryMaxBytes() { return this.BINARY_MAX_BYTES; }
 
     // ARE_SET
     public boolean getAreSet() { return this.ARE_SET; }

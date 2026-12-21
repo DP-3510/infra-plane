@@ -32,6 +32,7 @@ public class InfraPlanePerformanceModuleBuilderTest {
         assertEquals(10000, configurations.getSavedEntitiesMaxSize());
         assertEquals(1000, configurations.getUniversalBatchSize());
         assertEquals(1000, configurations.getUniversalScanPageSize());
+        assertEquals(536870912L, configurations.getBinaryMaxBytes());
         assertTrue(configurations.getAreSet());
     }
 
@@ -42,6 +43,7 @@ public class InfraPlanePerformanceModuleBuilderTest {
         variables.put("INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE", "-1");
         variables.put("INFRA_PLANE_UNIVERSAL_BATCH_SIZE", "250");
         variables.put("INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE", "42");
+        variables.put("INFRA_PLANE_BINARY_MAX_BYTES", "1048576");
 
         ProcessingResult<InfraPlanePerformanceModule> result =
             new InfraPlanePerformanceModuleBuilder(EnvironmentModule.of(variables))
@@ -53,6 +55,28 @@ public class InfraPlanePerformanceModuleBuilderTest {
         assertEquals(-1, configurations.getSavedEntitiesMaxSize());
         assertEquals(250, configurations.getUniversalBatchSize());
         assertEquals(42, configurations.getUniversalScanPageSize());
+        assertEquals(1048576L, configurations.getBinaryMaxBytes());
+    }
+
+    @Test
+    public void nonPositiveBinaryMaxBytesFailsWholeBuild() {
+        Map<String, String> variables = new HashMap<>();
+        variables.put("INFRA_PLANE_BINARY_MAX_BYTES", "0");
+
+        ProcessingResult<InfraPlanePerformanceModule> result =
+            new InfraPlanePerformanceModuleBuilder(EnvironmentModule.of(variables))
+                .build();
+
+        assertFalse(result.getSuccess());
+        assertNull(result.getData());
+
+        variables.put("INFRA_PLANE_BINARY_MAX_BYTES", "not-a-number");
+
+        result = new InfraPlanePerformanceModuleBuilder(EnvironmentModule.of(variables))
+            .build();
+
+        assertFalse(result.getSuccess());
+        assertNull(result.getData());
     }
 
     @Test

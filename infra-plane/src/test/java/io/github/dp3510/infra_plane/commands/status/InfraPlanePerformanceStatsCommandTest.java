@@ -65,7 +65,9 @@ public class InfraPlanePerformanceStatsCommandTest {
             123456L,
             77,
             555,
-            42
+            42,
+            4096L,
+            null
         );
 
         assertTrue(ModuleManager.addModule(InfraPlanePerformanceModule.class, module));
@@ -83,6 +85,7 @@ public class InfraPlanePerformanceStatsCommandTest {
         assertEquals("77", rowValue(output, "SAVED_ENTITIES_MAX_SIZE"));
         assertEquals("555", rowValue(output, "UNIVERSAL_BATCH_SIZE"));
         assertEquals("42", rowValue(output, "UNIVERSAL_SCAN_PAGE_SIZE"));
+        assertEquals("4096", rowValue(output, "BINARY_MAX_BYTES"));
     }
 
     @Test
@@ -104,6 +107,7 @@ public class InfraPlanePerformanceStatsCommandTest {
         assertEquals("10000", rowValue(output, "SAVED_ENTITIES_MAX_SIZE"));
         assertEquals("1000", rowValue(output, "UNIVERSAL_BATCH_SIZE"));
         assertEquals("1000", rowValue(output, "UNIVERSAL_SCAN_PAGE_SIZE"));
+        assertEquals("536870912", rowValue(output, "BINARY_MAX_BYTES"));
     }
 
     // TOOLS

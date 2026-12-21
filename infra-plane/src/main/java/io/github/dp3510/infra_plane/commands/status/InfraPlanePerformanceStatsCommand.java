@@ -32,6 +32,7 @@ public class InfraPlanePerformanceStatsCommand implements LxNonInteractiveComman
             outputRows.put("SAVED_ENTITIES_MAX_SIZE", module.getSavedEntitiesMaxSize());
             outputRows.put("UNIVERSAL_BATCH_SIZE", module.getUniversalBatchSize());
             outputRows.put("UNIVERSAL_SCAN_PAGE_SIZE", module.getUniversalScanPageSize());
+            outputRows.put("BINARY_MAX_BYTES", module.getBinaryMaxBytes());
 
             Output.printSection("Infra-plane performance stats", outputRows);
         }

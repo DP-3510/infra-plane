@@ -1,5 +1,6 @@
 package io.github.dp3510.infra_plane.repositories.interfaces;
 // java
+import java.io.InputStream;
 import java.util.List;
 import java.util.HashMap;
 // mvn
@@ -7,6 +8,7 @@ import org.bson.Document;
 // core
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 // own
+import io.github.dp3510.infra_plane.models.universal.BinaryArtifactDownload;
 import io.github.dp3510.infra_plane.models.universal.TimeRangeDocumentsPage;
 import io.github.dp3510.infra_plane.models.universal.TimeRangeIdsPage;
 import io.github.dp3510.infra_plane.models.universal.TimeRangeScanRequest;
@@ -29,4 +31,12 @@ public interface Universal_RepositoryInt {
     // DELETE
     public ProcessingResult<String> removeById(String dataBase, String collection, String id);
     public ProcessingResult<String> removeManyById(String dataBase, String collection, List<String> ids);
+    // BINARY — GridFS artifacts; the caller-facing artifactId lives in
+    // file metadata (metadata.artifactId), the GridFS ObjectId is the
+    // internal locator resolved by every method
+    public ProcessingResult<String> placeBinaryArtifact(String dataBase, String collection, String artifactId, String contentType, String sha256, String metadataJson, boolean overwrite, Long contentLength, InputStream content);
+    public ProcessingResult<BinaryArtifactDownload> fetchBinaryArtifact(String dataBase, String collection, String artifactId);
+    public ProcessingResult<Document> fetchBinaryArtifactMetadata(String dataBase, String collection, String artifactId);
+    public ProcessingResult<Boolean> checkBinaryArtifactExistence(String dataBase, String collection, String artifactId);
+    public ProcessingResult<String> removeBinaryArtifact(String dataBase, String collection, String artifactId);
 }

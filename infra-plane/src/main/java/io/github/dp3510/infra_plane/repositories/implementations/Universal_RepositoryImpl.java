@@ -1,5 +1,6 @@
 package io.github.dp3510.infra_plane.repositories.implementations;
 // java
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -8,6 +9,11 @@ import java.util.regex.Pattern;
 // mvn
 import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
+import com.mongodb.client.gridfs.GridFSBucket;
+import com.mongodb.client.gridfs.GridFSDownloadStream;
+import com.mongodb.client.gridfs.GridFSUploadStream;
+import com.mongodb.client.gridfs.model.GridFSFile;
+import com.mongodb.client.gridfs.model.GridFSUploadOptions;
 import com.mongodb.client.model.BulkWriteOptions;
 import com.mongodb.client.model.Indexes;
 import com.mongodb.client.model.InsertOneModel;
@@ -32,6 +38,7 @@ import org.springframework.stereotype.Repository;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
+import io.github.dp3510.infra_plane.models.universal.BinaryArtifactDownload;
 import io.github.dp3510.infra_plane.models.universal.TimeRangeDocumentsPage;
 import io.github.dp3510.infra_plane.models.universal.TimeRangeIdsPage;
 import io.github.dp3510.infra_plane.models.universal.TimeRangeScanRequest;
@@ -626,6 +633,281 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
         }
         catch (Exception e) {
             return null;
+        }
+    }
+
+    // BINARY (GridFS)
+    // the five binary endpoints of the universal domain (GridFS
+    // Proposal A): caller-facing artifact ids live in the GridFS file's
+    // metadata.artifactId (unique index ensured at bucket setup by
+    // MongoCollectionFactory.getGridFSBucket); the GridFS ObjectId stays
+    // the internal locator and every method resolves ?id through
+    // Filters.eq("metadata.artifactId", id). Uploads and downloads are
+    // streamed through GridFSUploadStream/GridFSDownloadStream — the
+    // request InputStream is copied in BINARY_COPY_BUFFER_SIZE chunks so
+    // RAM stays O(chunk), never O(payload); there is deliberately NO
+    // Range support in v1
+    private static final int BINARY_COPY_BUFFER_SIZE = 65536;
+
+    @Override
+    public ProcessingResult<String> placeBinaryArtifact(
+        String dataBaseName,
+        String collectionName,
+        String artifactId,
+        String contentType,
+        String sha256,
+        String metadataJson,
+        boolean overwrite,
+        Long contentLength,
+        InputStream content
+    ) {
+        GridFSUploadStream uploadStream = null;
+        try {
+            if (artifactId == null || artifactId.isEmpty())
+                return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.");
+
+            if (content == null)
+                return ProcessingResult.error(LogStatus.ERROR, "Variable [content] is null.");
+
+            ProcessingResult<GridFSBucket> bucketResult = FACTORY.getGridFSBucket(dataBaseName, collectionName);
+            if (!bucketResult.getSuccess()) return ProcessingResult.error(bucketResult.getLog());
+            GridFSBucket bucket = bucketResult.getData();
+
+            long maxBytes = performanceConfig().getBinaryMaxBytes();
+
+            // cheap pre-check on the declared Content-Length before any
+            // byte is streamed; the authoritative cap is enforced while
+            // copying below because the header may be absent or wrong
+            if (contentLength != null && contentLength > maxBytes)
+                return ProcessingResult.error(LogStatus.ERROR,
+                    "Binary artifact [" + artifactId + "] declared size [" + contentLength +
+                    "] exceeds INFRA_PLANE_BINARY_MAX_BYTES [" + maxBytes + "].");
+
+            GridFSFile existingFile = findBinaryFile(bucket, artifactId);
+            if (existingFile != null) {
+                if (!overwrite)
+                    return ProcessingResult.error(LogStatus.WARNING,
+                        "Binary artifact [" + artifactId + "] already exist.");
+
+                bucket.delete(existingFile.getId());
+            }
+
+            Document metadata = binaryMetadata(artifactId, collectionName, contentType, sha256, metadataJson);
+            if (metadata == null)
+                return ProcessingResult.error(LogStatus.ERROR, "Variable [metadata] is not a valid JSON object.");
+
+            uploadStream = bucket.openUploadStream(artifactId, new GridFSUploadOptions().metadata(metadata));
+
+            byte[] buffer = new byte[BINARY_COPY_BUFFER_SIZE];
+            long totalBytes = 0;
+            int read;
+            while ((read = content.read(buffer)) != -1) {
+                totalBytes += read;
+                if (totalBytes > maxBytes) {
+                    uploadStream.abort();
+                    uploadStream = null;
+                    return ProcessingResult.error(LogStatus.ERROR,
+                        "Binary artifact [" + artifactId + "] exceeds INFRA_PLANE_BINARY_MAX_BYTES [" + maxBytes + "].");
+                }
+                uploadStream.write(buffer, 0, read);
+            }
+            uploadStream.close();
+            uploadStream = null;
+
+            return ProcessingResult.success(LogStatus.INFO,
+                "Binary artifact [" + artifactId + "] placed successfully.", artifactId);
+        }
+        catch (Exception e) {
+            abortQuietly(uploadStream);
+            return ProcessingResult.error(LogStatus.EXCEPTION,
+                "Exception while placing binary artifact [" + artifactId + "], in collection [" + collectionName + "], in database [" + dataBaseName + "]", e);
+        }
+    }
+
+    @Override
+    public ProcessingResult<BinaryArtifactDownload> fetchBinaryArtifact(
+        String dataBaseName,
+        String collectionName,
+        String artifactId
+    ) {
+        try {
+            if (artifactId == null || artifactId.isEmpty())
+                return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.");
+
+            ProcessingResult<GridFSBucket> bucketResult = FACTORY.getGridFSBucket(dataBaseName, collectionName);
+            if (!bucketResult.getSuccess()) return ProcessingResult.error(bucketResult.getLog());
+            GridFSBucket bucket = bucketResult.getData();
+
+            GridFSFile file = findBinaryFile(bucket, artifactId);
+            if (file == null)
+                return ProcessingResult.error(LogStatus.WARNING,
+                    "No binary artifact found by id [" + artifactId + "] in collection [" + collectionName + "], in database [" + dataBaseName + "].");
+
+            // the download stream is handed to the caller unbuffered;
+            // the servlet response owns closing it
+            GridFSDownloadStream downloadStream = bucket.openDownloadStream(file.getId());
+
+            String contentType = null;
+            Document fileMetadata = file.getMetadata();
+            if (fileMetadata != null)
+                contentType = fileMetadata.getString("contentType");
+
+            return ProcessingResult.success(LogStatus.INFO,
+                "Binary artifact [" + artifactId + "] fetched successfully.",
+                new BinaryArtifactDownload(artifactId, downloadStream, file.getLength(), contentType));
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION,
+                "Exception while fetching binary artifact [" + artifactId + "], in collection [" + collectionName + "], in database [" + dataBaseName + "]", e);
+        }
+    }
+
+    @Override
+    public ProcessingResult<Document> fetchBinaryArtifactMetadata(
+        String dataBaseName,
+        String collectionName,
+        String artifactId
+    ) {
+        try {
+            if (artifactId == null || artifactId.isEmpty())
+                return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.");
+
+            ProcessingResult<GridFSBucket> bucketResult = FACTORY.getGridFSBucket(dataBaseName, collectionName);
+            if (!bucketResult.getSuccess()) return ProcessingResult.error(bucketResult.getLog());
+            GridFSBucket bucket = bucketResult.getData();
+
+            GridFSFile file = findBinaryFile(bucket, artifactId);
+            if (file == null)
+                return ProcessingResult.error(LogStatus.WARNING,
+                    "No binary artifact found by id [" + artifactId + "] in collection [" + collectionName + "], in database [" + dataBaseName + "].");
+
+            // the GridFS file document shape minus any payload: internal
+            // ObjectId locator plus length/chunkSize/uploadDate/metadata
+            Document fileDocument = new Document()
+                .append("_id", file.getId())
+                .append("filename", file.getFilename())
+                .append("length", file.getLength())
+                .append("chunkSize", file.getChunkSize())
+                .append("uploadDate", file.getUploadDate())
+                .append("metadata", file.getMetadata());
+
+            return ProcessingResult.success(LogStatus.INFO,
+                "Binary artifact metadata [" + artifactId + "] fetched successfully.", fileDocument);
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION,
+                "Exception while fetching binary artifact metadata [" + artifactId + "], in collection [" + collectionName + "], in database [" + dataBaseName + "]", e);
+        }
+    }
+
+    @Override
+    public ProcessingResult<Boolean> checkBinaryArtifactExistence(
+        String dataBaseName,
+        String collectionName,
+        String artifactId
+    ) {
+        try {
+            if (artifactId == null || artifactId.isEmpty())
+                return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.");
+
+            ProcessingResult<GridFSBucket> bucketResult = FACTORY.getGridFSBucket(dataBaseName, collectionName);
+            if (!bucketResult.getSuccess()) return ProcessingResult.error(bucketResult.getLog());
+            GridFSBucket bucket = bucketResult.getData();
+
+            boolean exists = findBinaryFile(bucket, artifactId) != null;
+            return ProcessingResult.success(LogStatus.INFO,
+                "Binary artifact existance checked by id successfully.", exists);
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION,
+                "Exception while checking binary artifact existance by id [" + artifactId + "], in collection [" + collectionName + "], in database [" + dataBaseName + "]", e);
+        }
+    }
+
+    @Override
+    public ProcessingResult<String> removeBinaryArtifact(
+        String dataBaseName,
+        String collectionName,
+        String artifactId
+    ) {
+        try {
+            if (artifactId == null || artifactId.isEmpty())
+                return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.");
+
+            ProcessingResult<GridFSBucket> bucketResult = FACTORY.getGridFSBucket(dataBaseName, collectionName);
+            if (!bucketResult.getSuccess()) return ProcessingResult.error(bucketResult.getLog());
+            GridFSBucket bucket = bucketResult.getData();
+
+            GridFSFile file = findBinaryFile(bucket, artifactId);
+            if (file == null)
+                return ProcessingResult.error(LogStatus.WARNING,
+                    "No binary artifact found by id [" + artifactId + "] in collection [" + collectionName + "], in database [" + dataBaseName + "].");
+
+            // GridFS delete removes the file document and every chunk
+            bucket.delete(file.getId());
+            return ProcessingResult.success(LogStatus.INFO,
+                "Binary artifact [" + artifactId + "] removed successfully.");
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION,
+                "Exception while removing binary artifact [" + artifactId + "], in collection [" + collectionName + "], in database [" + dataBaseName + "]", e);
+        }
+    }
+
+    // OTHER
+    // resolves the caller-facing artifact id to its GridFS file through
+    // the metadata.artifactId locator; the unique index ensured at bucket
+    // setup keeps this a single indexed lookup
+    private GridFSFile findBinaryFile(
+        GridFSBucket bucket,
+        String artifactId
+    ) {
+        return bucket.find(eq("metadata.artifactId", artifactId)).first();
+    }
+
+    // builds the GridFS file metadata: caller-supplied JSON object fields
+    // merged first, then the server-owned keys (artifactId,
+    // collectionName, contentType, sha256) appended so a caller can never
+    // override the locator contract; returns null on unparseable input
+    private Document binaryMetadata(
+        String artifactId,
+        String collectionName,
+        String contentType,
+        String sha256,
+        String metadataJson
+    ) {
+        try {
+            Document metadata = new Document();
+
+            if (metadataJson != null && !metadataJson.isEmpty()) {
+                Document parsed = Document.parse(metadataJson);
+                if (parsed == null) return null;
+                metadata.putAll(parsed);
+            }
+
+            metadata.put("artifactId", artifactId);
+            metadata.put("collectionName", collectionName);
+
+            if (contentType != null && !contentType.isEmpty())
+                metadata.put("contentType", contentType);
+
+            if (sha256 != null && !sha256.isEmpty())
+                metadata.put("sha256", sha256);
+
+            return metadata;
+        }
+        catch (Exception e) {
+            return null;
+        }
+    }
+
+    private void abortQuietly(
+        GridFSUploadStream uploadStream
+    ) {
+        try {
+            if (uploadStream != null) uploadStream.abort();
+        }
+        catch (Exception ignored) {
         }
     }
 

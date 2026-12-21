@@ -35,6 +35,7 @@ public class InfraPlanePerformanceModuleTest {
         assertEquals(600000L, configurations.getSavedEntitiesIdleTtlMs());
         assertEquals(10000, configurations.getSavedEntitiesMaxSize());
         assertEquals(1000, configurations.getUniversalBatchSize());
+        assertEquals(536870912L, configurations.getBinaryMaxBytes());
         assertFalse(configurations.getAreSet());
     }
 
@@ -46,6 +47,7 @@ public class InfraPlanePerformanceModuleTest {
         assertEquals(1234L, configurations.getSavedEntitiesIdleTtlMs());
         assertEquals(-1, configurations.getSavedEntitiesMaxSize());
         assertEquals(50, configurations.getUniversalBatchSize());
+        assertEquals(536870912L, configurations.getBinaryMaxBytes());
         assertTrue(configurations.getAreSet());
     }
 
@@ -56,7 +58,28 @@ public class InfraPlanePerformanceModuleTest {
         assertEquals(600000L, configurations.getSavedEntitiesIdleTtlMs());
         assertEquals(10000, configurations.getSavedEntitiesMaxSize());
         assertEquals(1000, configurations.getUniversalBatchSize());
+        assertEquals(536870912L, configurations.getBinaryMaxBytes());
         assertFalse(configurations.getAreSet());
+    }
+
+    @Test
+    public void binaryMaxBytesDefaultsTo512MiBInEveryOverload() {
+        // the ctor matrix: every overload that does not take an explicit
+        // binary max-bytes falls back to the built-in 512 MiB default
+        assertEquals(536870912L, new InfraPlanePerformanceModule().getBinaryMaxBytes());
+        assertEquals(536870912L, new InfraPlanePerformanceModule(1L, 2, 3).getBinaryMaxBytes());
+        assertEquals(536870912L, new InfraPlanePerformanceModule(1L, 2, 3, 4).getBinaryMaxBytes());
+        assertEquals(536870912L, new InfraPlanePerformanceModule(1L, 2, 3, (LxSecurityPolicyInt) null).getBinaryMaxBytes());
+        assertEquals(536870912L, new InfraPlanePerformanceModule(1L, 2, 3, 4, (LxSecurityPolicyInt) null).getBinaryMaxBytes());
+    }
+
+    @Test
+    public void explicitBinaryMaxBytesIsStoredWithAreSet() {
+        InfraPlanePerformanceModule configurations =
+            new InfraPlanePerformanceModule(1L, 2, 3, 4, 4096L, null);
+
+        assertEquals(4096L, configurations.getBinaryMaxBytes());
+        assertTrue(configurations.getAreSet());
     }
 
     @Test

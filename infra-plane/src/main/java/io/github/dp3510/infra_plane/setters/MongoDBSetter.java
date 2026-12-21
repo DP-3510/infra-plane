@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
 // mvn
 import org.bson.Document;
 import org.springframework.beans.factory.ObjectProvider;
@@ -21,6 +22,10 @@ import com.mongodb.ServerAddress;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import com.mongodb.client.MongoCollection;
+import com.mongodb.client.gridfs.GridFSBucket;
+import com.mongodb.client.gridfs.GridFSBuckets;
+import com.mongodb.client.model.Indexes;
+import com.mongodb.client.model.IndexOptions;
 // core
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
@@ -203,7 +208,19 @@ public class MongoDBSetter {
 
     public static class MongoCollectionFactory {
 
+        // GridFS bucket name suffix: the binary artifact namespace of a
+        // logical collection [collectionName] lives in the bucket
+        // [collectionName]_fs (its files/chunks collections are
+        // [collectionName]_fs.files / [collectionName]_fs.chunks)
+        public static final String GRIDFS_BUCKET_SUFFIX = "_fs";
+
         private final MongoClient client;
+        // keys "dataBaseName.bucketName" of the metadata.artifactId index
+        // already ensured on the server; only SUCCESSFUL ensures are
+        // cached — a failed createIndex is never recorded so the next
+        // request retries it (same semantic as the universal scan index
+        // cache in Universal_RepositoryImpl)
+        private final ConcurrentHashMap<String, Boolean> ensuredGridFSIndexes = new ConcurrentHashMap<>();
 
         public MongoCollectionFactory(MongoClient client) {
             this.client = client;
@@ -265,6 +282,70 @@ public class MongoDBSetter {
             }
             catch (Exception e) {
                 return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while getting mongo collection [" + collectionName + "].", e);
+            }
+        }
+
+        // resolves the GridFS bucket of a logical collection for the
+        // universal binary endpoints: bucket [collectionName]_fs inside
+        // [dataBaseName], gated on the same collection-existence check as
+        // getCollection, and lazily ensures the REQUIRED unique index on
+        // files.metadata.artifactId (the caller-facing artifact id lives
+        // in file metadata; the GridFS ObjectId stays the internal
+        // locator). A null client (MONGO_DB_USE=false degraded mode)
+        // surfaces as a clean error result
+        public ProcessingResult<GridFSBucket> getGridFSBucket(String dataBaseName, String collectionName) {
+            try {
+                if (this.client == null)
+                    return ProcessingResult.error(LogStatus.ERROR, "Mongo client is not available.");
+
+                if (dataBaseName == null || collectionName == null)
+                    return ProcessingResult.error(LogStatus.ERROR, "Variable [dataBaseName] or [collectionName] is null.");
+
+                if (!collectionExistenceCheck(dataBaseName, collectionName))
+                    return ProcessingResult.error(LogStatus.WARNING, "Collection [" + collectionName + "] " +
+                        "in data base [" + dataBaseName + "] doesn`t exist.");
+
+                String bucketName = collectionName + GRIDFS_BUCKET_SUFFIX;
+
+                ProcessingResult<Boolean> indexResult = ensureArtifactIdIndex(dataBaseName, bucketName);
+                if (!indexResult.getSuccess())
+                    return ProcessingResult.error(indexResult.getLog());
+
+                return ProcessingResult.successWithoutOutput(LogStatus.INFO,
+                    "GridFS bucket [" + bucketName + "] in data base [" + dataBaseName + "] was retrieved successfully.",
+                    GridFSBuckets.create(this.client.getDatabase(dataBaseName), bucketName));
+            }
+            catch (Exception e) {
+                return ProcessingResult.error(LogStatus.EXCEPTION,
+                    "Exception while getting GridFS bucket for collection [" + collectionName + "] in database [" + dataBaseName + "].", e);
+            }
+        }
+
+        // ensures the unique index on files.metadata.artifactId of the
+        // bucket's files collection exactly once per (database, bucket);
+        // uniqueness makes concurrent duplicate place-binary calls fail
+        // atomically at file-insert time instead of racing the
+        // find-then-upload check
+        private ProcessingResult<Boolean> ensureArtifactIdIndex(String dataBaseName, String bucketName) {
+            try {
+                String key = dataBaseName + "." + bucketName;
+                if (this.ensuredGridFSIndexes.containsKey(key))
+                    return ProcessingResult.successWithoutOutput(LogStatus.INFO,
+                        "GridFS artifactId index for bucket [" + bucketName + "] was already ensured.", true);
+
+                this.client.getDatabase(dataBaseName)
+                    .getCollection(bucketName + ".files")
+                    .createIndex(
+                        Indexes.ascending("metadata.artifactId"),
+                        new IndexOptions().unique(true).name("metadata_artifactId_unique"));
+
+                this.ensuredGridFSIndexes.put(key, Boolean.TRUE);
+                return ProcessingResult.successWithoutOutput(LogStatus.INFO,
+                    "GridFS artifactId index for bucket [" + bucketName + "] was ensured successfully.", true);
+            }
+            catch (Exception e) {
+                return ProcessingResult.error(LogStatus.EXCEPTION,
+                    "Exception while ensuring the metadata.artifactId index of GridFS bucket [" + bucketName + "] in database [" + dataBaseName + "].", e);
             }
         }
     }
