@@ -17,13 +17,16 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import com.mongodb.MongoClientSettings;
+import com.mongodb.MongoCommandException;
 import com.mongodb.MongoCredential;
 import com.mongodb.ServerAddress;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import com.mongodb.client.MongoCollection;
+import com.mongodb.client.MongoDatabase;
 import com.mongodb.client.gridfs.GridFSBucket;
 import com.mongodb.client.gridfs.GridFSBuckets;
+import com.mongodb.client.model.IndexModel;
 import com.mongodb.client.model.Indexes;
 import com.mongodb.client.model.IndexOptions;
 // core
@@ -214,6 +217,10 @@ public class MongoDBSetter {
         // [collectionName]_fs.files / [collectionName]_fs.chunks)
         public static final String GRIDFS_BUCKET_SUFFIX = "_fs";
 
+        // Mongo server error code NamespaceExists — the idempotent
+        // re-create path of createCollection below
+        private static final int MONGO_ERROR_NAMESPACE_EXISTS = 48;
+
         private final MongoClient client;
         // keys "dataBaseName.bucketName" of the metadata.artifactId index
         // already ensured on the server; only SUCCESSFUL ensures are
@@ -282,6 +289,53 @@ public class MongoDBSetter {
             }
             catch (Exception e) {
                 return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while getting mongo collection [" + collectionName + "].", e);
+            }
+        }
+
+        // creates the physical collection [collectionName] inside
+        // [dataBaseName] for the universal create-collection endpoint and
+        // applies the caller-supplied index models; idempotent — an
+        // already-existing namespace (Mongo error 48 NamespaceExists, or a
+        // create/index race lost to a concurrent creator) is treated as
+        // success and the index pass still runs because createIndexes is
+        // itself idempotent for same-spec indexes. A null client
+        // (MONGO_DB_USE=false degraded mode) surfaces as a clean error
+        // result
+        public ProcessingResult<Boolean> createCollection(
+            String dataBaseName,
+            String collectionName,
+            List<IndexModel> indexModels
+        ) {
+            try {
+                if (this.client == null)
+                    return ProcessingResult.error(LogStatus.ERROR, "Mongo client is not available.");
+
+                if (dataBaseName == null || dataBaseName.isEmpty() ||
+                    collectionName == null || collectionName.isEmpty())
+                    return ProcessingResult.error(LogStatus.ERROR, "Variable [dataBaseName] or [collectionName] is null or empty.");
+
+                MongoDatabase dataBase = this.client.getDatabase(dataBaseName);
+
+                try {
+                    dataBase.createCollection(collectionName);
+                }
+                catch (MongoCommandException e) {
+                    // NamespaceExists means the collection is already
+                    // provisioned — the pinned idempotent re-create
+                    // semantic; every other command error propagates
+                    if (e.getErrorCode() != MONGO_ERROR_NAMESPACE_EXISTS)
+                        throw e;
+                }
+
+                if (indexModels != null && !indexModels.isEmpty())
+                    dataBase.getCollection(collectionName).createIndexes(indexModels);
+
+                return ProcessingResult.successWithoutOutput(LogStatus.INFO,
+                    "Collection [" + collectionName + "] in data base [" + dataBaseName + "] was ensured successfully.", true);
+            }
+            catch (Exception e) {
+                return ProcessingResult.error(LogStatus.EXCEPTION,
+                    "Exception while creating collection [" + collectionName + "] in data base [" + dataBaseName + "].", e);
             }
         }
 

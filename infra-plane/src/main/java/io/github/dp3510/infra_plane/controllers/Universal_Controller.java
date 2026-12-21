@@ -23,6 +23,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 // own
 import io.github.dp3510.infra_plane.models.universal.BinaryArtifactDownload;
+import io.github.dp3510.infra_plane.models.universal.CreateCollectionRequest;
 import io.github.dp3510.infra_plane.models.universal.TimeRangeDocumentsPage;
 import io.github.dp3510.infra_plane.models.universal.TimeRangeIdsPage;
 import io.github.dp3510.infra_plane.models.universal.TimeRangeScanRequest;
@@ -185,6 +186,27 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
             return ProcessingResult.error(authHashResult.getLog());
 
         return universalService.replaceManyById(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, documents);
+    }
+
+    // COLLECTION PROVISIONING — idempotent create-collection (Proposal B);
+    // gated by the INFRA_PLANE_ADMIN_DATABASES env allowlist instead of
+    // the per-collection ACL because the target namespace does not exist
+    // yet; optional {"indexes": [...]} body per CreateCollectionRequest
+    @PostMapping(EndPointModule.UNIVERSAL_CREATE_COLLECTION_END_POINT)
+    public ProcessingResult<String> createCollection(
+        @RequestHeader("Request-Maker-Id") String requestMakerId,
+        @RequestHeader("Auth-Clear-Key") String authClearKey,
+        @RequestParam("dataBaseName") String dataBaseName,
+        @RequestParam("collectionName") String collectionName,
+        @RequestBody(required = false) CreateCollectionRequest request
+    ) {
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        List<Document> indexSpecs = request != null ? request.getIndexes() : null;
+
+        return universalService.createCollection(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, indexSpecs);
     }
 
     // DELETE

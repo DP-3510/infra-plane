@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 // mvn
 import com.mongodb.client.FindIterable;
@@ -15,7 +16,9 @@ import com.mongodb.client.gridfs.GridFSUploadStream;
 import com.mongodb.client.gridfs.model.GridFSFile;
 import com.mongodb.client.gridfs.model.GridFSUploadOptions;
 import com.mongodb.client.model.BulkWriteOptions;
+import com.mongodb.client.model.IndexModel;
 import com.mongodb.client.model.Indexes;
+import com.mongodb.client.model.IndexOptions;
 import com.mongodb.client.model.InsertOneModel;
 import com.mongodb.client.model.Projections;
 import com.mongodb.client.model.ReplaceOneModel;
@@ -397,6 +400,108 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, 
                 "Exception while replacing many data by id, in collection [" + collectionName + "], in database [" + dataBaseName + "]", e);
+        }
+    }
+
+    // COLLECTION PROVISIONING
+    // idempotent namespace creation for POST /universal/create-collection:
+    // the physical createCollection + optional index pass live on
+    // MongoCollectionFactory (NamespaceExists is success there); this
+    // layer owns request validation — namespace names plus the index-spec
+    // document shape — before delegating
+    @Override
+    public ProcessingResult<String> createCollection(
+        String dataBaseName,
+        String collectionName,
+        List<Document> indexSpecs
+    ) {
+        try {
+            if (dataBaseName == null || dataBaseName.isEmpty())
+                return ProcessingResult.error(LogStatus.ERROR, "Variable [dataBaseName] is null or empty.");
+
+            if (collectionName == null || collectionName.isEmpty())
+                return ProcessingResult.error(LogStatus.ERROR, "Variable [collectionName] is null or empty.");
+
+            ProcessingResult<List<IndexModel>> indexesResult = parseIndexSpecs(indexSpecs);
+            if (!indexesResult.getSuccess()) return ProcessingResult.error(indexesResult.getLog());
+
+            ProcessingResult<Boolean> createResult = FACTORY.createCollection(dataBaseName, collectionName, indexesResult.getData());
+            if (!createResult.getSuccess()) return ProcessingResult.error(createResult.getLog());
+
+            return ProcessingResult.success(LogStatus.INFO,
+                "Collection [" + collectionName + "] in data base [" + dataBaseName + "] was ensured successfully.");
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION,
+                "Exception while creating collection [" + collectionName + "], in database [" + dataBaseName + "]", e);
+        }
+    }
+
+    // parses the optional {"indexes": [...]} spec into driver IndexModels;
+    // each entry must be a Document carrying a non-empty "keys" Document —
+    // the keys document is passed through verbatim (values 1/-1/"text"/
+    // "2dsphere"/"hashed"/... are the driver's own vocabulary) — while
+    // "name"/"unique"/"sparse"/"expireAfterSeconds" map onto IndexOptions
+    // and unknown keys are ignored. A null/empty spec yields an empty
+    // model list: collection creation without extra indexes
+    private ProcessingResult<List<IndexModel>> parseIndexSpecs(
+        List<Document> indexSpecs
+    ) {
+        try {
+            List<IndexModel> indexModels = new ArrayList<>();
+
+            if (indexSpecs == null || indexSpecs.isEmpty())
+                return ProcessingResult.successWithoutOutput(LogStatus.INFO, "No index specs supplied.", indexModels);
+
+            for (int i = 0; i < indexSpecs.size(); i++) {
+                Document spec = indexSpecs.get(i);
+
+                if (spec == null)
+                    return ProcessingResult.error(LogStatus.ERROR, "Index spec [" + i + "] is null.");
+
+                Object keysObject = spec.get("keys");
+                if (!(keysObject instanceof Document) || ((Document) keysObject).isEmpty())
+                    return ProcessingResult.error(LogStatus.ERROR,
+                        "Index spec [" + i + "] must contain a non-empty [keys] document.");
+
+                IndexOptions options = new IndexOptions();
+
+                Object name = spec.get("name");
+                if (name != null) {
+                    if (!(name instanceof String) || ((String) name).isEmpty())
+                        return ProcessingResult.error(LogStatus.ERROR, "Index spec [" + i + "] [name] must be a non-empty string.");
+                    options.name((String) name);
+                }
+
+                Object unique = spec.get("unique");
+                if (unique != null) {
+                    if (!(unique instanceof Boolean))
+                        return ProcessingResult.error(LogStatus.ERROR, "Index spec [" + i + "] [unique] must be a boolean.");
+                    options.unique((Boolean) unique);
+                }
+
+                Object sparse = spec.get("sparse");
+                if (sparse != null) {
+                    if (!(sparse instanceof Boolean))
+                        return ProcessingResult.error(LogStatus.ERROR, "Index spec [" + i + "] [sparse] must be a boolean.");
+                    options.sparse((Boolean) sparse);
+                }
+
+                Object expireAfterSeconds = spec.get("expireAfterSeconds");
+                if (expireAfterSeconds != null) {
+                    if (!(expireAfterSeconds instanceof Number))
+                        return ProcessingResult.error(LogStatus.ERROR, "Index spec [" + i + "] [expireAfterSeconds] must be a number.");
+                    options.expireAfter(((Number) expireAfterSeconds).longValue(), TimeUnit.SECONDS);
+                }
+
+                indexModels.add(new IndexModel((Document) keysObject, options));
+            }
+
+            return ProcessingResult.successWithoutOutput(LogStatus.INFO,
+                "Index specs parsed successfully.", indexModels);
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while parsing index specs.", e);
         }
     }
 

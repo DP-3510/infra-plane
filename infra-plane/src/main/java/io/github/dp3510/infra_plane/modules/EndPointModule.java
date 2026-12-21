@@ -82,6 +82,7 @@ public class EndPointModule {
 
     public static final String UNIVERSAL_REPLACE_BY_ID_END_POINT = "/replace-by-id";
     public static final String UNIVERSAL_REPLACE_MANY_BY_ID_END_POINT = "/replace-many-by-id"; // new
+    public static final String UNIVERSAL_CREATE_COLLECTION_END_POINT = "/create-collection"; // new — idempotent namespace provisioning, gated by the INFRA_PLANE_ADMIN_DATABASES env allowlist (not the per-collection ACL)
         // DELETE
     public static final String UNIVERSAL_REMOVE_BY_ID_END_POINT = "/remove-by-id";
     public static final String UNIVERSAL_REMOVE_MANY_BY_ID_END_POINT = "/remove-many-by-id"; // new

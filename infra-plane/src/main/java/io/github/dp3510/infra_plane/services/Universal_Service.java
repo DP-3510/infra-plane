@@ -348,4 +348,28 @@ public class Universal_Service {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while removing binary artifact", e);
         }
     }
+
+    // COLLECTION PROVISIONING — deliberately NOT gated by
+    // hasPermittionForActionInCollection: the target collection does not
+    // exist yet, so no Service_Model grant could match it. The gate is
+    // SecurityController.hasPermittionToCreateCollection — service
+    // authorization PLUS the INFRA_PLANE_ADMIN_DATABASES env allowlist
+    // (Q-IP-2 resolution: env allowlist, no new Permissions_Model value)
+    public ProcessingResult<String> createCollection(
+        String requestMakerId,
+        String authHashKey,
+        String dataBaseName,
+        String collectionName,
+        List<Document> indexSpecs
+    ) {
+        try {
+            if (SecurityController.hasPermittionToCreateCollection(requestMakerId, authHashKey, dataBaseName, collectionName))
+                return universalRepository.createCollection(dataBaseName, collectionName, indexSpecs);
+
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
+        }
+        catch(Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while creating collection", e);
+        }
+    }
 }

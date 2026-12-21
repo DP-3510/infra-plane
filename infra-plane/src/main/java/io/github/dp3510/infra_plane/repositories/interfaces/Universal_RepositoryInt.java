@@ -28,6 +28,10 @@ public interface Universal_RepositoryInt {
     
     public ProcessingResult<String> replaceById(String dataBase, String collection, Document body);
     public ProcessingResult<String> replaceManyById(String dataBase, String collection, List<Document> bodies);
+    // COLLECTION PROVISIONING — idempotent createCollection; each indexSpecs
+    // entry is {"keys": {...}, "name"?, "unique"?, "sparse"?,
+    // "expireAfterSeconds"?} (see CreateCollectionRequest)
+    public ProcessingResult<String> createCollection(String dataBase, String collection, List<Document> indexSpecs);
     // DELETE
     public ProcessingResult<String> removeById(String dataBase, String collection, String id);
     public ProcessingResult<String> removeManyById(String dataBase, String collection, List<String> ids);

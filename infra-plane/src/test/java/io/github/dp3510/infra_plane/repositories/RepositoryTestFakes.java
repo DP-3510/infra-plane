@@ -517,6 +517,8 @@ public final class RepositoryTestFakes {
         private final List<RecordedIndexSpec> indexSpecs = Collections.synchronizedList(new ArrayList<>());
         private ProcessingResult<MongoCollection<Document>> scriptedResult;
         private ProcessingResult<GridFSBucket> scriptedGridFSBucketResult;
+        private ProcessingResult<Boolean> scriptedCreateCollectionResult;
+        private final List<IndexModel> createdIndexModels = Collections.synchronizedList(new ArrayList<>());
         private Document findResult;
         private List<Document> findResults = new ArrayList<>();
         private RuntimeException indexCreationFailure;
@@ -636,6 +638,41 @@ public final class RepositoryTestFakes {
             ProcessingResult<GridFSBucket> scriptedGridFSBucketResult
         ) {
             this.scriptedGridFSBucketResult = scriptedGridFSBucketResult;
+        }
+
+        // collection provisioning override: scripts the result of
+        // MongoCollectionFactory.createCollection and records every
+        // IndexModel the repository resolved from the index spec —
+        // the call is recorded under the "create:" prefix in calls so
+        // tests can assert reachability and idempotent re-create counts
+        @Override
+        public ProcessingResult<Boolean> createCollection(
+            String dataBaseName,
+            String collectionName,
+            List<IndexModel> indexModels
+        ) {
+            this.calls.add("create:" + dataBaseName + "." + collectionName);
+
+            if (indexModels != null)
+                this.createdIndexModels.addAll(indexModels);
+
+            if (this.scriptedCreateCollectionResult != null)
+                return this.scriptedCreateCollectionResult;
+
+            return ProcessingResult.successWithoutOutput(LogStatus.INFO,
+                "Fake collection [" + collectionName + "] was ensured.", true);
+        }
+
+        public void setCreateCollectionResult(
+            ProcessingResult<Boolean> scriptedCreateCollectionResult
+        ) {
+            this.scriptedCreateCollectionResult = scriptedCreateCollectionResult;
+        }
+
+        // flattened view of every IndexModel passed to createCollection
+        // across all calls, in call order
+        public List<IndexModel> getCreatedIndexModels() {
+            return new ArrayList<>(this.createdIndexModels);
         }
 
         // clears the find()/index recordings only — the getCollection
