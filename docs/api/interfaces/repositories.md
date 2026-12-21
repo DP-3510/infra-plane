@@ -134,6 +134,7 @@ the contract surface is:
 | `fetchBinaryArtifactMetadata` | `(String dataBase, String collection, String artifactId)` | `Document` | GridFS file doc (`_id` locator, `filename`, `length`, `chunkSize`, `uploadDate`, `metadata`) — no payload; missing → `WARNING`. |
 | `checkBinaryArtifactExistence` | `(String dataBase, String collection, String artifactId)` | `Boolean` | `success=true` with the boolean in both cases (no `INFO`-false quirk). |
 | `removeBinaryArtifact` | `(String dataBase, String collection, String artifactId)` | `String` (null data) | `bucket.delete` of file + chunks; missing → `WARNING`. |
+| `createCollection` | `(String dataBase, String collection, List<Document> indexSpecs)` | `String` (null data) | Idempotent namespace provisioning: validates names + index-spec shape (`{"keys":{...},"name"?,"unique"?,"sparse"?,"expireAfterSeconds"?}` per entry → `IndexModel`s), then delegates to `MongoCollectionFactory.createCollection` (`NamespaceExists` = success, `createIndexes` idempotent). See [universal-repository.md](../components/universal-repository.md#collection-provisioning--createcollection). |
 
 ## Wiring and module registration
 

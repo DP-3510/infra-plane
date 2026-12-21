@@ -59,7 +59,12 @@ collection existence probe (see
 - `MongoCollectionFactory.getCollection()` **never creates** a namespace: it
   verifies the database and collection exist via `listDatabaseNames()` /
   `listCollectionNames()` and returns an error result otherwise
-  (`setters/MongoDBSetter.java`). Namespaces must be provisioned out of band.
+  (`setters/MongoDBSetter.java`). Namespaces are normally provisioned out of
+  band; the single in-band exception is
+  `MongoCollectionFactory.createCollection()`, reachable only through the
+  env-allowlist-gated `POST /infra-plane/universal/create-collection`
+  endpoint (`INFRA_PLANE_ADMIN_DATABASES` — see
+  [../api/components/universal-repository.md](../api/components/universal-repository.md#collection-provisioning--createcollection)).
 - The `Universal_RepositoryImpl` is the exception: it resolves **any**
   caller-supplied `dataBaseName`/`collectionName` pair through the same
   factory, so infra-plane can read/write arbitrary databases the deployment

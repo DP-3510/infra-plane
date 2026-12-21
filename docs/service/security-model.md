@@ -113,6 +113,7 @@ reload is honored without rebuilding the service bean);
 | `Universal_Service` | `chekExistanceById`, `checkExistanceManyById`, `fetchById`, `fetchManyById` | `hasPermittionForActionInCollection` | caller-supplied `(dataBaseName, collectionName)` | `READ` |
 | `Universal_Service` | `place`, `placeMany`, `replaceById`, `replaceManyById` | `hasPermittionForActionInCollection` | caller-supplied `(dataBaseName, collectionName)` | `WRITE` |
 | `Universal_Service` | `removeById`, `removeManyById` | `hasPermittionForActionInCollection` | caller-supplied `(dataBaseName, collectionName)` | `DELETE` |
+| `Universal_Service` | `createCollection` | `hasPermittionToCreateCollection` — `isServiceAuthorized` **plus** `INFRA_PLANE_ADMIN_DATABASES` env allowlist (`*` / `dbName` / `dbName.collectionName`; unset denies) | caller-supplied `(dataBaseName, collectionName)` | env allowlist — **no `Permissions_Model` value** (the target collection does not exist yet, so the per-collection ACL cannot apply) |
 | `Base_Service` | `status()` | none | — | unauthenticated (`GET /infra-plane/status`) |
 
 Notes on the matrix:
@@ -159,10 +160,14 @@ enforced at check time, not write time.
   class-level comment at `Universal_Controller.java:23` is stale relative to
   actual enforcement: there are no controller-level security annotations
   anywhere in infra-plane (authorization is entirely service-layer), and all
-  ten `Universal_Service` methods do route through
+  `Universal_Service` methods except `createCollection` do route through
   `hasPermittionForActionInCollection` — against the caller-supplied
-  `dataBaseName`/`collectionName`. The comment appears to refer to the absence
-  of transport/filter-layer controls, not to missing authorization.
+  `dataBaseName`/`collectionName`. `createCollection` instead routes through
+  `hasPermittionToCreateCollection` (service authorization + the
+  `INFRA_PLANE_ADMIN_DATABASES` env allowlist) because its target namespace
+  does not exist yet and no per-collection grant could match it. The comment
+  appears to refer to the absence of transport/filter-layer controls, not to
+  missing authorization.
 - **Non-constant-time hash compare.** `isServiceAuthorized` compares the
   stored `authHashKey` with plain `String.equals`
   (`SecurityController.java:101`) — early-exit comparison of secret-adjacent

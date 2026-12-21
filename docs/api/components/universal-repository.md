@@ -5,7 +5,7 @@
 `repositories/implementations/Universal_RepositoryImpl.java`) is infra-plane's
 generic MongoDB escape hatch: every method accepts a caller-supplied
 `(dataBase, collection)` pair and operates on raw `org.bson.Document` bodies —
-no entity model, no fixed namespace. It backs the seventeen
+no entity model, no fixed namespace. It backs the eighteen
 `/infra-plane/universal/*` endpoints (see [endpoints.md](../interfaces/endpoints.md))
 through `Universal_Service`, which adds the `SecurityController` permission
 check on the requested namespace before delegating.
@@ -188,6 +188,37 @@ for bucket resolution. Semantics verified against source:
 - **No `Range` support** in v1 — `GridFSDownloadStream` always starts at
   offset 0.
 
+## Collection provisioning — `createCollection`
+
+The `// COLLECTION PROVISIONING` method backs
+`POST /infra-plane/universal/create-collection`: idempotent physical
+namespace creation for collections that have no `Service_Model` grant yet
+(bootstrap/provisioning path — the grant list cannot name a collection that
+does not exist). Semantics verified against source:
+
+- **Validation first.** `dataBaseName`/`collectionName` must be non-empty
+  (`ERROR` otherwise) and every index-spec entry is parsed into a driver
+  `IndexModel` **before** the factory is touched — a malformed spec can
+  never half-provision a namespace.
+- **Index spec shape.** Each `indexSpecs` entry must be a `Document` with a
+  non-empty `keys` `Document` (passed through verbatim — `1`/`-1`/`"text"`/
+  `"2dsphere"`/`"hashed"`/... are the driver's own vocabulary);
+  `name`/`unique`/`sparse` must be string/boolean/boolean and
+  `expireAfterSeconds` must be numeric (mapped to
+  `IndexOptions.expireAfter(seconds, SECONDS)`); unknown keys are ignored.
+  `null`/empty spec → empty model list → plain collection creation.
+- **Idempotency lives in the factory.** `MongoCollectionFactory.createCollection`
+  calls `MongoDatabase.createCollection` and treats server error **48
+  (`NamespaceExists`)** as success; `createIndexes` then runs unconditionally
+  because same-spec index creation is idempotent server-side — so a re-create
+  both succeeds and still converges the index set. Null client
+  (`MONGO_DB_USE=false`) → clean `"Mongo client is not available."` `ERROR`.
+- **Different gate.** `Universal_Service.createCollection` uses
+  `SecurityController.hasPermittionToCreateCollection` (service authorization
+  and the `INFRA_PLANE_ADMIN_DATABASES` env allowlist), not the
+  per-collection ACL —
+  see [security-model.md](../../service/security-model.md).
+
 ## Security posture
 
 `Universal_Controller.java:23` carries the literal comment
@@ -196,7 +227,12 @@ through `SecurityController.hasPermittionForActionInCollection` with the
 **caller-supplied** `dataBaseName`/`collectionName`, so the caller's
 `Service_Model.dataBases` permission map must explicitly grant the matching
 `Permissions_Model` on that exact namespace — arbitrary namespaces are
-reachable only where the service document grants them. The full granular-access
+reachable only where the service document grants them. The single exception
+is `createCollection`, which cannot use the per-collection ACL (the target
+does not exist yet) and is instead gated by the `INFRA_PLANE_ADMIN_DATABASES`
+env allowlist — see
+[Collection provisioning](#collection-provisioning--createcollection). The
+full granular-access
 treatment is owned by the [security model](../../service/security-model.md) and the endpoint
 caveat note in [endpoints.md](../interfaces/endpoints.md#universal-controller).
 

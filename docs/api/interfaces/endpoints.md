@@ -3,9 +3,10 @@
 Complete enumeration of every HTTP endpoint served by infra-plane, verified
 against `io.github.dp3510.infra_plane.controllers.*` and the
 `io.github.dp3510.infra_plane.modules.EndPointModule` path constants. There are
-**44 mapped endpoints across 6 controllers** (the plan estimate of ~43 was
+**45 mapped endpoints across 6 controllers** (the plan estimate of ~43 was
 high; the grep-verified count was 37 before the two universal time-range
-scan endpoints and the five universal GridFS binary endpoints were added).
+scan endpoints, the five universal GridFS binary endpoints, and the
+universal `create-collection` endpoint were added).
 
 **Source:** `io.github.dp3510.infra_plane.controllers`,
 `io.github.dp3510.infra_plane.modules.EndPointModule`,
@@ -111,6 +112,7 @@ flowchart LR
         U2["POST place(+many) / PUT replace(+many)-by-id"]
         U3["POST remove(+many)-by-id"]
         U4["GridFS binary: POST place-binary / GET fetch-binary /<br/>POST fetch-binary-metadata / exist-binary-by-id / remove-binary"]
+        U5["POST create-collection (env-allowlist gated)"]
     end
 ```
 
@@ -238,6 +240,7 @@ must contain an `_id` field; bulk variants are chunked by
 | POST | `/infra-plane/universal/fetch-binary-metadata` | `dataBaseName`, `collectionName`, `id` (query) | — | `Document` (GridFS file doc — see binary section) | READ on the named collection |
 | POST | `/infra-plane/universal/exist-binary-by-id` | `dataBaseName`, `collectionName`, `id` (query) | — | `Boolean` | READ on the named collection |
 | POST | `/infra-plane/universal/remove-binary` | `dataBaseName`, `collectionName`, `id` (query) | — | `String` | DELETE on the named collection |
+| POST | `/infra-plane/universal/create-collection` | `dataBaseName`, `collectionName` (query) | optional `CreateCollectionRequest` JSON (`{"indexes":[...]}`) | `String` | **env allowlist** `INFRA_PLANE_ADMIN_DATABASES` — see provisioning section |
 
 ### Binary artifact endpoints (GridFS)
 
@@ -295,6 +298,44 @@ the GridFS file document — `_id` (internal `ObjectId` locator), `filename`,
 **Degraded mode.** With `MONGO_DB_USE=false` the Mongo client bean is absent
 and every binary endpoint returns a clean `ProcessingResult` error
 (`"Mongo client is not available."`) — same shape as the document endpoints.
+
+### Collection provisioning endpoint
+
+`POST /infra-plane/universal/create-collection?dataBaseName&collectionName`
+provisions the physical MongoDB namespace on demand — the bootstrap path for
+collections that have no `Service_Model` grant yet (the grant list cannot
+name a collection that does not exist). It is **idempotent**: re-creating an
+existing collection returns success (`NamespaceExists` is treated as
+success), and the optional index pass still runs because `createIndexes` is
+itself idempotent for same-spec indexes.
+
+**Security model (Q-IP-2 resolution).** This is the one universal endpoint
+that does **not** gate on `hasPermittionForActionInCollection` — there is no
+permission enum value for namespace administration and the per-collection
+ACL cannot match a not-yet-existing collection. Instead
+`SecurityController.hasPermittionToCreateCollection` requires BOTH:
+
+1. `isServiceAuthorized(requestMakerId, authHashKey)` — the caller is an
+   active registered service with a matching auth hash (same as every other
+   endpoint), AND
+2. the `(dataBaseName, collectionName)` pair matches the
+   **`INFRA_PLANE_ADMIN_DATABASES`** env allowlist: comma-separated entries
+   where `*` permits everything, `dbName` permits every collection in that
+   database, and `dbName.collectionName` permits exactly one collection.
+   Unset/empty/unmatched denies — the endpoint fails closed. See
+   [the argument page](../../2.0.0/arguments/infra-plane/INFRA_PLANE_ADMIN_DATABASES.md).
+
+**Optional index spec.** The request body is an optional
+`CreateCollectionRequest` — `{"indexes": [ {"keys": {...}, "name"?,
+"unique"?, "sparse"?, "expireAfterSeconds"?} ]}`. Each entry's `keys` must be
+a non-empty document passed through verbatim to `createIndexes` (values
+`1`/`-1`/`"text"`/`"2dsphere"`/`"hashed"`/... are the driver's vocabulary);
+`name`/`unique`/`sparse`/`expireAfterSeconds` (seconds) map onto
+`IndexOptions`, unknown keys are ignored, and a missing/empty body creates
+the collection with no extra indexes. Malformed specs fail with `ERROR`
+before the factory is touched. Success returns `ProcessingResult<String>`;
+with `MONGO_DB_USE=false` the call returns the standard
+`"Mongo client is not available."` error.
 
 ### Time-range scan endpoints
 

@@ -159,6 +159,20 @@ Keep a Changelog, and the project uses semantic versioning once published.
   New env knob `INFRA_PLANE_BINARY_MAX_BYTES` (default 536870912 = 512 MiB)
   caps `place-binary` uploads server-side, enforced on the declared
   `Content-Length` and while streaming.
+- Universal `create-collection` endpoint (public REST surface — see
+  `docs/api/interfaces/endpoints.md`):
+  `POST /infra-plane/universal/create-collection?dataBaseName&collectionName`
+  provisions the physical MongoDB namespace idempotently (`NamespaceExists`
+  is success) with an optional `{"indexes":[...]}` body
+  (`keys`/`name`/`unique`/`sparse`/`expireAfterSeconds` per entry). Because
+  the target collection does not exist yet, the per-collection ACL cannot
+  apply — the endpoint is gated by `SecurityController.
+  hasPermittionToCreateCollection`: service authorization **plus** the new
+  `INFRA_PLANE_ADMIN_DATABASES` env allowlist (comma-separated `*` /
+  `dbName` / `dbName.collectionName` entries; unset denies — fail closed).
+  Read per request, so `$ env-edit`/`$ rb-modules` refreshes are honored
+  without restart; documented in
+  `docs/2.0.0/arguments/infra-plane/INFRA_PLANE_ADMIN_DATABASES.md`.
 
 ### Changed
 

@@ -92,6 +92,24 @@ by `ADDITIONAL_VAULT_SECRET_PATH`/`ADDITIONAL_VAULT_SECRET_TOKEN` (or the core
 
 ---
 
+## Universal endpoint security
+
+`INFRA_PLANE_ADMIN_DATABASES` is **not** part of the all-or-nothing
+performance group above — it is a per-request security gate read directly
+from the environment module, so a bad value denies rather than fails the
+build.
+
+| Variable | Type | Default | File |
+|----------|------|---------|------|
+| `INFRA_PLANE_ADMIN_DATABASES` | string (comma-separated allowlist: `*`, `dbName`, or `dbName.collectionName`) | unset — `create-collection` denied for everyone | [infra-plane/INFRA_PLANE_ADMIN_DATABASES.md](infra-plane/INFRA_PLANE_ADMIN_DATABASES.md) |
+
+**Read in:** per request by `SecurityController.hasPermittionToCreateCollection`
+(gates `POST /infra-plane/universal/create-collection`)
+
+**Example file:** `expl/environment/infra-plane-admin.env.example`
+
+---
+
 ## Core-owned variables
 
 Core configuration families are owned and documented by core — see the pointer

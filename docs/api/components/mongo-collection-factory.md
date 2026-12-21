@@ -28,6 +28,7 @@ are owned by the configuration docs.
 | `collectionExistenceCheck` | `(String dataBaseName, String collectionName)` → `boolean` | `false` on null client/args or any exception; otherwise lists **all** database names (`client.listDatabaseNames()`), then all collection names in the matched database (`listCollectionNames()`), and returns `true` only when both are present. Never creates anything. |
 | `getCollection` | `(String dataBaseName, String collectionName)` → `ProcessingResult<MongoCollection<Document>>` | `ERROR` when the client is null or either name is null; runs the existence check per call; on success returns the handle (`successWithoutOutput`, `INFO` — no per-request log spam); on a missing namespace returns `ProcessingResult.error(LogStatus.WARNING, "Collection […] in data base […] doesn't exist.")` — **`WARNING`**, upgraded from the previous `INFO`. |
 | `getGridFSBucket` | `(String dataBaseName, String collectionName)` → `ProcessingResult<GridFSBucket>` | `ERROR` when the client is null or either name is null; `WARNING` on a missing namespace (same existence check as `getCollection`); on success lazily ensures the **unique** index `metadata_artifactId_unique` on `<collectionName>_fs.files` `metadata.artifactId` (cached per `dataBase.collection` in `ensuredGridFSIndexes` — only successful ensures are cached, failures retry next call) and returns `GridFSBuckets.create(db, "<collectionName>_fs")`. Backs the five universal `*-binary` endpoints — see [universal-repository.md](universal-repository.md#binary-artifacts--gridfs). |
+| `createCollection` | `(String dataBaseName, String collectionName, List<IndexModel> indexModels)` → `ProcessingResult<Boolean>` | `ERROR` when the client is null or either name is null/empty; calls `MongoDatabase.createCollection` treating server error **48 (`NamespaceExists`)** as success (idempotent re-create), then `createIndexes(indexModels)` when the list is non-empty (same-spec index creation is idempotent). Used only by the env-allowlist-gated `POST /universal/create-collection` — see [universal-repository.md](universal-repository.md#collection-provisioning--createcollection). |
 
 ## How repositories use it
 
@@ -57,8 +58,12 @@ are owned by the configuration docs.
   and collection names on every call, so a namespace created after boot
   becomes resolvable without restart — but each call pays two metadata
   round-trips.
-- **No namespace creation.** There is no `createCollection` anywhere in the
-  factory or repositories; missing namespaces are always an error result.
+- **Namespace creation exists but is allowlist-gated.** `createCollection`
+  (added for `POST /universal/create-collection`) is the only creation path;
+  it is reachable solely through `Universal_Service.createCollection`, which
+  requires the `INFRA_PLANE_ADMIN_DATABASES` env allowlist match in addition
+  to service authorization. Every other repository method still treats a
+  missing namespace as an error result.
 - **MongoDB unavailable is a degraded run mode, not a boot failure.** With
   `MONGO_DB_USE=false` (or any client-build failure) `mongoClient()` returns
   `null`, the factory bean still exists with a null client, repository beans

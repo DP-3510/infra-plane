@@ -127,6 +127,12 @@ applied (`InfraPlanePerformanceModuleBuilder.java:14-19,46-65`). The failure is
 non-fatal: `L2DataLoadController` logs the builder error and continues boot on
 `new InfraPlanePerformanceModule()` defaults (`L2DataLoadController.java:52-60`).
 
+## Infra-plane-owned variables — endpoint security
+
+| Variable | Type | Default | Required when | Source |
+|----------|------|---------|---------------|--------|
+| `INFRA_PLANE_ADMIN_DATABASES` | string (comma-separated allowlist: `*`, `dbName`, or `dbName.collectionName`) | unset — `create-collection` denied for everyone | never (optional); gates `POST /infra-plane/universal/create-collection` | `SecurityController.isNamespaceAllowedForCreation` — per-request read via `LxEnvironmentInt.get`, **not** part of the performance builder group |
+
 ## Secrets handling
 
 - All five secret variables above are `char[]` end-to-end: `parseCharArray` →

@@ -134,12 +134,17 @@ arrives as method arguments and is forwarded to both the
 | `fetchBinaryArtifactMetadata` | `(String dataBaseName, String collectionName, String artifactId)` | same, `READ` | `Document` |
 | `checkBinaryArtifactExistence` | `(String dataBaseName, String collectionName, String artifactId)` | same, `READ` | `Boolean` |
 | `removeBinaryArtifact` | `(String dataBaseName, String collectionName, String artifactId)` | same, `DELETE` | `String` |
+| `createCollection` | `(String dataBaseName, String collectionName, List<Document> indexSpecs)` | **`hasPermittionToCreateCollection`** — `isServiceAuthorized` + `INFRA_PLANE_ADMIN_DATABASES` env allowlist (the target collection does not exist yet, so the per-collection ACL cannot apply) | `String` |
 
 The permission check is identical in shape to the fixed services, but
 `ValidateAction.serviceToCollection` resolves the permission against the
 **request-supplied** `dataBase`/`collection` pair inside the caller's
 `Service_Model.dataBases` map — the service document must explicitly grant
-`READ`/`WRITE`/`DELETE` on that namespace. See
+`READ`/`WRITE`/`DELETE` on that namespace. `createCollection` is the one
+exception: it provisions a namespace that does not exist yet, so it is gated
+by `SecurityController.hasPermittionToCreateCollection` — service
+authorization plus the `INFRA_PLANE_ADMIN_DATABASES` env allowlist
+(`*`, `dbName`, or `dbName.collectionName` entries; unset denies). See
 [security-controller.md](../components/security-controller.md) for the check
 chain and the `Universal_Controller` "TEMPORALLY NO SECURE LAYERS" caveat.
 

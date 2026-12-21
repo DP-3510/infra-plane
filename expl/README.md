@@ -85,6 +85,7 @@ expl/
 ├── environment/
 │   ├── execution-module.env.example
 │   ├── file-logging.env.example
+│   ├── infra-plane-admin.env.example
 │   ├── infra-plane-performance.env.example
 │   ├── minimal-mongo.env.example
 │   ├── mongo-auth.env.example
@@ -195,6 +196,15 @@ four infra-plane-owned tuning knobs
 `INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE`, `INFRA_PLANE_UNIVERSAL_BATCH_SIZE`,
 `INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE`).
 All are optional with defaults; non-secret numeric values only.
+
+### `environment/infra-plane-admin.env.example`
+
+[This file](environment/infra-plane-admin.env.example) documents the
+`INFRA_PLANE_ADMIN_DATABASES` allowlist that gates
+`POST /infra-plane/universal/create-collection`. It is optional but the
+endpoint fails closed when unset; entries are `*`, `dbName`, or
+`dbName.collectionName`. Unlike the performance knobs it is read per request
+from the environment module — not part of the all-or-nothing builder group.
 
 ## Vault artifacts
 
