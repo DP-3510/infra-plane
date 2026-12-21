@@ -14,9 +14,9 @@ import io.github.dp3510.infra_plane.modules.InfraPlanePerformanceModule;
 // builds InfraPlanePerformanceModule from environment variables; every
 // knob falls back to its default when the variable is not set, so a fully
 // unset environment still produces a valid configuration. UNIVERSAL_BATCH_SIZE
-// is range-checked after parsing (>= 1). The build is all-or-nothing: any
-// parse failure or out-of-range value fails the whole build, never a
-// per-knob mix
+// and UNIVERSAL_SCAN_PAGE_SIZE are range-checked after parsing (>= 1). The
+// build is all-or-nothing: any parse failure or out-of-range value fails the
+// whole build, never a per-knob mix
 public class InfraPlanePerformanceModuleBuilder implements LxBuildableInt<InfraPlanePerformanceModule> {
 
     // VARIABLES
@@ -40,16 +40,19 @@ public class InfraPlanePerformanceModuleBuilder implements LxBuildableInt<InfraP
         ProcessingResult<Long> savedEntitiesIdleTtlMsResult = environment.parseLong("INFRA_PLANE_SAVED_ENTITIES_IDLE_TTL_MS", 600000L);
         ProcessingResult<Integer> savedEntitiesMaxSizeResult = environment.parseInt("INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE", 10000);
 
-        // universal repository chunking
+        // universal repository chunking and time-range scan paging
         ProcessingResult<Integer> universalBatchSizeResult = environment.parseInt("INFRA_PLANE_UNIVERSAL_BATCH_SIZE", 1000);
+        ProcessingResult<Integer> universalScanPageSizeResult = environment.parseInt("INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE", 1000);
 
         if (savedEntitiesIdleTtlMsResult.getSuccess() &&
             savedEntitiesMaxSizeResult.getSuccess() &&
-            universalBatchSizeResult.getSuccess()
+            universalBatchSizeResult.getSuccess() &&
+            universalScanPageSizeResult.getSuccess()
         ) {
             long savedEntitiesIdleTtlMs = savedEntitiesIdleTtlMsResult.getData();
             int savedEntitiesMaxSize = savedEntitiesMaxSizeResult.getData();
             int universalBatchSize = universalBatchSizeResult.getData();
+            int universalScanPageSize = universalScanPageSizeResult.getData();
 
             // range post-check, any out-of-range knob fails the whole build
             if (universalBatchSize <= 0) {
@@ -57,10 +60,16 @@ public class InfraPlanePerformanceModuleBuilder implements LxBuildableInt<InfraP
                 return null;
             }
 
+            if (universalScanPageSize <= 0) {
+                ProcessingResult.error(LogStatus.WARNING, "Environment variable [INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE] value [" + universalScanPageSize + "] is out of range [>= 1], all defaults are used.");
+                return null;
+            }
+
             return new InfraPlanePerformanceModule(
                 savedEntitiesIdleTtlMs,
                 savedEntitiesMaxSize,
-                universalBatchSize);
+                universalBatchSize,
+                universalScanPageSize);
         }
         return null;
     }

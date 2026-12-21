@@ -17,7 +17,8 @@ import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // hardcoded values except SAVED_ENTITIES_MAX_SIZE which is bounded by default
 // (10000, -1 is the explicit unlimited escape hatch), ARE_SET marks
 // builder-produced instances and the module is registered in the typed module
-// registry under InfraPlanePerformanceModule.class
+// registry under InfraPlanePerformanceModule.class; UNIVERSAL_SCAN_PAGE_SIZE is
+// the page-size knob of the universal time-range scan (default 1000)
 //
 // feat-03 module security contract (core 2.0 LxModuleSecInt adoption,
 // opt-in per D-SEC-3): the module exposes its protection state,
@@ -39,6 +40,7 @@ public class InfraPlanePerformanceModule implements LxModuleSecInt {
     public final long SAVED_ENTITIES_IDLE_TTL_MS;
     public final int SAVED_ENTITIES_MAX_SIZE;
     public final int UNIVERSAL_BATCH_SIZE;
+    public final int UNIVERSAL_SCAN_PAGE_SIZE;
 
     public final boolean ARE_SET;
 
@@ -53,6 +55,7 @@ public class InfraPlanePerformanceModule implements LxModuleSecInt {
         this.SAVED_ENTITIES_IDLE_TTL_MS = 600000L;
         this.SAVED_ENTITIES_MAX_SIZE = 10000;
         this.UNIVERSAL_BATCH_SIZE = 1000;
+        this.UNIVERSAL_SCAN_PAGE_SIZE = 1000;
 
         this.ARE_SET = false;
 
@@ -66,7 +69,16 @@ public class InfraPlanePerformanceModule implements LxModuleSecInt {
         int savedEntitiesMaxSize,
         int universalBatchSize
     ) {
-        this(savedEntitiesIdleTtlMs, savedEntitiesMaxSize, universalBatchSize, null);
+        this(savedEntitiesIdleTtlMs, savedEntitiesMaxSize, universalBatchSize, 1000, null);
+    }
+
+    public InfraPlanePerformanceModule(
+        long savedEntitiesIdleTtlMs,
+        int savedEntitiesMaxSize,
+        int universalBatchSize,
+        int universalScanPageSize
+    ) {
+        this(savedEntitiesIdleTtlMs, savedEntitiesMaxSize, universalBatchSize, universalScanPageSize, null);
     }
 
     // policy injection point (feat-03): a null policy falls back to the
@@ -79,9 +91,22 @@ public class InfraPlanePerformanceModule implements LxModuleSecInt {
         int universalBatchSize,
         LxSecurityPolicyInt securityPolicy
     ) {
+        this(savedEntitiesIdleTtlMs, savedEntitiesMaxSize, universalBatchSize, 1000, securityPolicy);
+    }
+
+    // policy injection point with an explicit universal scan page size:
+    // the single full ctor every other overload delegates to
+    public InfraPlanePerformanceModule(
+        long savedEntitiesIdleTtlMs,
+        int savedEntitiesMaxSize,
+        int universalBatchSize,
+        int universalScanPageSize,
+        LxSecurityPolicyInt securityPolicy
+    ) {
         this.SAVED_ENTITIES_IDLE_TTL_MS = savedEntitiesIdleTtlMs;
         this.SAVED_ENTITIES_MAX_SIZE = savedEntitiesMaxSize;
         this.UNIVERSAL_BATCH_SIZE = universalBatchSize;
+        this.UNIVERSAL_SCAN_PAGE_SIZE = universalScanPageSize;
 
         this.ARE_SET = true;
 
@@ -99,6 +124,9 @@ public class InfraPlanePerformanceModule implements LxModuleSecInt {
 
     // UNIVERSAL_BATCH_SIZE
     public int getUniversalBatchSize() { return this.UNIVERSAL_BATCH_SIZE; }
+
+    // UNIVERSAL_SCAN_PAGE_SIZE
+    public int getUniversalScanPageSize() { return this.UNIVERSAL_SCAN_PAGE_SIZE; }
 
     // ARE_SET
     public boolean getAreSet() { return this.ARE_SET; }

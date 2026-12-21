@@ -3,6 +3,8 @@ package io.github.dp3510.infra_plane.modules;
 // mvn
 // core
 import io.github.dp3510.core.core.ModuleManager;
+import io.github.dp3510.core.interfaces.security.LxSecurityPolicyInt;
+import io.github.dp3510.core.security.OpenSecurityPolicyModule;
 // sdk
 // own
 import org.junit.jupiter.api.AfterEach;
@@ -54,6 +56,60 @@ public class InfraPlanePerformanceModuleTest {
         assertEquals(600000L, configurations.getSavedEntitiesIdleTtlMs());
         assertEquals(10000, configurations.getSavedEntitiesMaxSize());
         assertEquals(1000, configurations.getUniversalBatchSize());
+        assertFalse(configurations.getAreSet());
+    }
+
+    @Test
+    public void universalScanPageSizeDefaultsTo1000InEveryOverload() {
+        // the full ctor matrix: every overload that does not take an
+        // explicit scan page size falls back to the built-in default 1000
+        assertEquals(1000, new InfraPlanePerformanceModule().getUniversalScanPageSize());
+        assertEquals(1000, new InfraPlanePerformanceModule(1L, 2, 3).getUniversalScanPageSize());
+        assertEquals(1000, new InfraPlanePerformanceModule(1L, 2, 3, (LxSecurityPolicyInt) null).getUniversalScanPageSize());
+        assertEquals(1000, new InfraPlanePerformanceModule(1L, 2, 3, new OpenSecurityPolicyModule()).getUniversalScanPageSize());
+    }
+
+    @Test
+    public void explicitUniversalScanPageSizeIsStoredWithAreSet() {
+        InfraPlanePerformanceModule configurations =
+            new InfraPlanePerformanceModule(1L, 2, 3, 42);
+
+        assertEquals(42, configurations.getUniversalScanPageSize());
+        assertEquals(1L, configurations.getSavedEntitiesIdleTtlMs());
+        assertEquals(2, configurations.getSavedEntitiesMaxSize());
+        assertEquals(3, configurations.getUniversalBatchSize());
+        assertTrue(configurations.getAreSet());
+    }
+
+    @Test
+    public void policyInjectionOverloadKeepsTheScanDefaultAndInjectsThePolicy() {
+        LxSecurityPolicyInt policy = new OpenSecurityPolicyModule();
+
+        InfraPlanePerformanceModule configurations =
+            new InfraPlanePerformanceModule(1L, 2, 3, policy);
+
+        assertEquals(1000, configurations.getUniversalScanPageSize());
+        assertSame(policy, configurations.getSecurityPolicy());
+        assertTrue(configurations.getAreSet());
+    }
+
+    @Test
+    public void fullConstructorWithPolicyStoresTheScanPageSizeAndThePolicy() {
+        LxSecurityPolicyInt policy = new OpenSecurityPolicyModule();
+
+        InfraPlanePerformanceModule configurations =
+            new InfraPlanePerformanceModule(1L, 2, 3, 42, policy);
+
+        assertEquals(42, configurations.getUniversalScanPageSize());
+        assertSame(policy, configurations.getSecurityPolicy());
+        assertTrue(configurations.getAreSet());
+    }
+
+    @Test
+    public void resolveWithoutRegisteredModuleReturnsTheScanDefault() {
+        InfraPlanePerformanceModule configurations = InfraPlanePerformanceModule.resolve();
+
+        assertEquals(1000, configurations.getUniversalScanPageSize());
         assertFalse(configurations.getAreSet());
     }
 

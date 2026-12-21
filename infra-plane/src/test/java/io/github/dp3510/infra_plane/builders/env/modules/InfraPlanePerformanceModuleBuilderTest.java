@@ -31,6 +31,7 @@ public class InfraPlanePerformanceModuleBuilderTest {
         assertEquals(600000L, configurations.getSavedEntitiesIdleTtlMs());
         assertEquals(10000, configurations.getSavedEntitiesMaxSize());
         assertEquals(1000, configurations.getUniversalBatchSize());
+        assertEquals(1000, configurations.getUniversalScanPageSize());
         assertTrue(configurations.getAreSet());
     }
 
@@ -40,6 +41,7 @@ public class InfraPlanePerformanceModuleBuilderTest {
         variables.put("INFRA_PLANE_SAVED_ENTITIES_IDLE_TTL_MS", "123456");
         variables.put("INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE", "-1");
         variables.put("INFRA_PLANE_UNIVERSAL_BATCH_SIZE", "250");
+        variables.put("INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE", "42");
 
         ProcessingResult<InfraPlanePerformanceModule> result =
             new InfraPlanePerformanceModuleBuilder(EnvironmentModule.of(variables))
@@ -50,6 +52,7 @@ public class InfraPlanePerformanceModuleBuilderTest {
         assertEquals(123456L, configurations.getSavedEntitiesIdleTtlMs());
         assertEquals(-1, configurations.getSavedEntitiesMaxSize());
         assertEquals(250, configurations.getUniversalBatchSize());
+        assertEquals(42, configurations.getUniversalScanPageSize());
     }
 
     @Test
@@ -96,6 +99,46 @@ public class InfraPlanePerformanceModuleBuilderTest {
     public void negativeBatchSizeFailsWholeBuild() {
         Map<String, String> variables = new HashMap<>();
         variables.put("INFRA_PLANE_UNIVERSAL_BATCH_SIZE", "-3");
+
+        ProcessingResult<InfraPlanePerformanceModule> result =
+            new InfraPlanePerformanceModuleBuilder(EnvironmentModule.of(variables))
+                .build();
+
+        assertFalse(result.getSuccess());
+        assertNull(result.getData());
+    }
+
+    @Test
+    public void zeroScanPageSizeFailsWholeBuild() {
+        Map<String, String> variables = new HashMap<>();
+        variables.put("INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE", "0");
+        variables.put("INFRA_PLANE_UNIVERSAL_BATCH_SIZE", "250");
+
+        ProcessingResult<InfraPlanePerformanceModule> result =
+            new InfraPlanePerformanceModuleBuilder(EnvironmentModule.of(variables))
+                .build();
+
+        assertFalse(result.getSuccess());
+        assertNull(result.getData());
+    }
+
+    @Test
+    public void negativeScanPageSizeFailsWholeBuild() {
+        Map<String, String> variables = new HashMap<>();
+        variables.put("INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE", "-3");
+
+        ProcessingResult<InfraPlanePerformanceModule> result =
+            new InfraPlanePerformanceModuleBuilder(EnvironmentModule.of(variables))
+                .build();
+
+        assertFalse(result.getSuccess());
+        assertNull(result.getData());
+    }
+
+    @Test
+    public void nonNumericScanPageSizeFailsWholeBuild() {
+        Map<String, String> variables = new HashMap<>();
+        variables.put("INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE", "not-a-number");
 
         ProcessingResult<InfraPlanePerformanceModule> result =
             new InfraPlanePerformanceModuleBuilder(EnvironmentModule.of(variables))

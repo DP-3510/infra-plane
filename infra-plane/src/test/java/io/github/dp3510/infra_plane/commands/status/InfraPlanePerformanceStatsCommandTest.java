@@ -56,6 +56,7 @@ public class InfraPlanePerformanceStatsCommandTest {
         assertEquals("NOT_REGISTERED", rowValue(output, "REGISTRATION"));
         assertNull(rowValue(output, "ARE_SET"));
         assertNull(rowValue(output, "SAVED_ENTITIES_IDLE_TTL_MS"));
+        assertNull(rowValue(output, "UNIVERSAL_SCAN_PAGE_SIZE"));
     }
 
     @Test
@@ -63,7 +64,8 @@ public class InfraPlanePerformanceStatsCommandTest {
         InfraPlanePerformanceModule module = new InfraPlanePerformanceModule(
             123456L,
             77,
-            555
+            555,
+            42
         );
 
         assertTrue(ModuleManager.addModule(InfraPlanePerformanceModule.class, module));
@@ -80,6 +82,7 @@ public class InfraPlanePerformanceStatsCommandTest {
         assertEquals("123456", rowValue(output, "SAVED_ENTITIES_IDLE_TTL_MS"));
         assertEquals("77", rowValue(output, "SAVED_ENTITIES_MAX_SIZE"));
         assertEquals("555", rowValue(output, "UNIVERSAL_BATCH_SIZE"));
+        assertEquals("42", rowValue(output, "UNIVERSAL_SCAN_PAGE_SIZE"));
     }
 
     @Test
@@ -100,6 +103,7 @@ public class InfraPlanePerformanceStatsCommandTest {
         assertEquals("600000", rowValue(output, "SAVED_ENTITIES_IDLE_TTL_MS"));
         assertEquals("10000", rowValue(output, "SAVED_ENTITIES_MAX_SIZE"));
         assertEquals("1000", rowValue(output, "UNIVERSAL_BATCH_SIZE"));
+        assertEquals("1000", rowValue(output, "UNIVERSAL_SCAN_PAGE_SIZE"));
     }
 
     // TOOLS
