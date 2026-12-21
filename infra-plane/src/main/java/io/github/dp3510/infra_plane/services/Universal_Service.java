@@ -12,6 +12,9 @@ import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 import io.github.dp3510.infra_plane.repositories.implementations.Universal_RepositoryImpl;
 import io.github.dp3510.infra_plane.security.SecurityController;
 import io.github.dp3510.infra_plane.models.service.*;
+import io.github.dp3510.infra_plane.models.universal.TimeRangeScanRequest;
+import io.github.dp3510.infra_plane.models.universal.TimeRangeIdsPage;
+import io.github.dp3510.infra_plane.models.universal.TimeRangeDocumentsPage;
 
 @Service
 public class Universal_Service {
@@ -96,7 +99,43 @@ public class Universal_Service {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching many data by id", e);
         }
     }
-    
+
+    public ProcessingResult<TimeRangeIdsPage> fetchIdsByTimeRange(
+        String requestMakerId,
+        String authHashKey,
+        String dataBaseName,
+        String collectionName,
+        TimeRangeScanRequest request
+    ) {
+        try {
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
+                return universalRepository.fetchIdsByTimeRange(dataBaseName, collectionName, request);
+
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching ids by time range", e);
+        }
+    }
+
+    public ProcessingResult<TimeRangeDocumentsPage> fetchDocsByTimeRange(
+        String requestMakerId,
+        String authHashKey,
+        String dataBaseName,
+        String collectionName,
+        TimeRangeScanRequest request
+    ) {
+        try {
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.READ))
+                return universalRepository.fetchDocsByTimeRange(dataBaseName, collectionName, request);
+
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching documents by time range", e);
+        }
+    }
+
     // WRITE
     public ProcessingResult<String> place(
         String requestMakerId,

@@ -14,6 +14,9 @@ import org.springframework.web.bind.annotation.RestController;
 // core
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 // own
+import io.github.dp3510.infra_plane.models.universal.TimeRangeDocumentsPage;
+import io.github.dp3510.infra_plane.models.universal.TimeRangeIdsPage;
+import io.github.dp3510.infra_plane.models.universal.TimeRangeScanRequest;
 import io.github.dp3510.infra_plane.modules.EndPointModule;
 import io.github.dp3510.infra_plane.services.Universal_Service;
 import io.github.dp3510.infra_plane.tools.AuthHashSupport;
@@ -86,6 +89,34 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
             return ProcessingResult.error(authHashResult.getLog());
 
         return universalService.fetchManyById(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, ids);
+    }
+    @PostMapping(EndPointModule.UNIVERSAL_FETCH_IDS_BY_TIME_RANGE_END_POINT)
+    public ProcessingResult<TimeRangeIdsPage> fetchIdsByTimeRange(
+        @RequestHeader("Request-Maker-Id") String requestMakerId,
+        @RequestHeader("Auth-Clear-Key") String authClearKey,
+        @RequestParam("dataBaseName") String dataBaseName,
+        @RequestParam("collectionName") String collectionName,
+        @RequestBody TimeRangeScanRequest request
+    ) {
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return universalService.fetchIdsByTimeRange(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, request);
+    }
+    @PostMapping(EndPointModule.UNIVERSAL_FETCH_DOCS_BY_TIME_RANGE_END_POINT)
+    public ProcessingResult<TimeRangeDocumentsPage> fetchDocsByTimeRange(
+        @RequestHeader("Request-Maker-Id") String requestMakerId,
+        @RequestHeader("Auth-Clear-Key") String authClearKey,
+        @RequestParam("dataBaseName") String dataBaseName,
+        @RequestParam("collectionName") String collectionName,
+        @RequestBody TimeRangeScanRequest request
+    ) {
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return universalService.fetchDocsByTimeRange(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, request);
     }
 
     // WRITE

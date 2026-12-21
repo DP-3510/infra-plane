@@ -70,6 +70,8 @@ public class EndPointModule {
     
     public static final String UNIVERSAL_FETCH_BY_ID_END_POINT = "/fetch-by-id";
     public static final String UNIVERSAL_FETCH_MANY_BY_ID_END_POINT = "/fetch-many-by-id"; // new
+    public static final String UNIVERSAL_FETCH_IDS_BY_TIME_RANGE_END_POINT = "/fetch-ids-by-time-range"; // new
+    public static final String UNIVERSAL_FETCH_DOCS_BY_TIME_RANGE_END_POINT = "/fetch-docs-by-time-range"; // new
         // WRITE
     public static final String UNIVERSAL_PLACE_END_POINT = "/place";
     public static final String UNIVERSAL_PLACE_MANY_END_POINT = "/place-many"; // new
