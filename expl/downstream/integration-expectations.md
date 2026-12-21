@@ -23,7 +23,10 @@ run from this repository.
 
 - [rest-api.example.http](rest-api.example.http) — copy-adaptable `.http`
   request collection covering the status endpoint, collection CRUD reads, an
-  owned-list call, and a universal-namespace probe.
+  owned-list call, a universal-namespace probe, and the newer universal
+  endpoints: `upsert-by-id`, `increment-field`, `create-collection`, and the
+  GridFS binary family (`place-binary`, `fetch-binary`,
+  `fetch-binary-metadata`, `exist-binary-by-id`, `remove-binary`).
 - This file — the integration contract summary below.
 
 ## Integration contract summary
@@ -44,7 +47,10 @@ run from this repository.
 - **Response envelope:** HTTP `200` with a JSON `ProcessingResult<T>` body
   (`success`, `message`, `data`, ...). Application failures are
   `success=false` payloads; HTTP error codes are reserved for transport-level
-  problems (400/404/405).
+  problems (400/404/405) — **except** `GET /infra-plane/universal/fetch-binary`,
+  which streams `application/octet-stream` on success and returns a non-2xx
+  status (`403`/`404`/`400`/`500` by failure class) carrying the same
+  `ProcessingResult` JSON envelope on failure.
 - **Bootstrap prerequisite:** a caller cannot be authorized until its
   `Service_Model` (with `authHashKey` and granted `dataBases`/`collections`
   permissions) exists in MongoDB. Bootstrap the first service record through
@@ -61,11 +67,21 @@ curl -s -G "http://localhost:8080/infra-plane/services/fetch-by-id" \
   --data-urlencode "id=example-service-id" \
   -H "Request-Maker-Id: example-service" \
   -H "Auth-Clear-Key: REPLACE_ME_CLEAR_KEY"
+
+# Binary download (streams application/octet-stream; failures are non-2xx
+# JSON ProcessingResult envelopes, not HTTP-200 error payloads)
+curl -s -G "http://localhost:8080/infra-plane/universal/fetch-binary" \
+  --data-urlencode "dataBaseName=infra_plane" \
+  --data-urlencode "collectionName=services" \
+  --data-urlencode "id=example-artifact-id" \
+  -H "Request-Maker-Id: example-service" \
+  -H "Auth-Clear-Key: REPLACE_ME_CLEAR_KEY" \
+  -o artifact.bin
 ```
 
 ## Related documentation
 
-- [REST endpoint reference](../../docs/api/interfaces/endpoints.md) — all 37
+- [REST endpoint reference](../../docs/api/interfaces/endpoints.md) — all 47
   endpoints with params, bodies, and permission requirements.
 - [Security model](../../docs/service/security-model.md) and
   [Secrets management](../../docs/service/secrets-management.md).

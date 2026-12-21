@@ -12,8 +12,11 @@
 #   ../integration-expectations.md and ../../docs/api/interfaces/endpoints.md.
 #
 # Response envelope: every secured endpoint returns HTTP 200 with a JSON
-# ProcessingResult body (success/message/data). Application failures are
-# success=false payloads, not HTTP error codes.
+# ProcessingResult body (success/message/data), EXCEPT
+# GET /infra-plane/universal/fetch-binary — it streams
+# application/octet-stream on success and returns a non-2xx status carrying
+# the same ProcessingResult JSON envelope on failure. Application failures
+# on all other endpoints are success=false payloads, not HTTP error codes.
 
 @baseUrl = http://localhost:8080
 @requestMakerId = example-service
@@ -54,3 +57,76 @@ Auth-Clear-Key: {{authClearKey}}
 Content-Type: application/json
 
 "example-document-id"
+
+### 7. Universal upsert-by-id — atomic replace-or-insert (WRITE permission)
+# Body is a full Document that MUST contain an "_id" field. Single
+# round trip: replaceOne({_id}, body, {upsert: true}). Response data is the
+# upserted id.
+POST {{baseUrl}}/infra-plane/universal/upsert-by-id?dataBaseName=infra_plane&collectionName=services
+Request-Maker-Id: {{requestMakerId}}
+Auth-Clear-Key: {{authClearKey}}
+Content-Type: application/json
+
+{"_id": "example-document-id", "name": "example", "revision": 3}
+
+### 8. Universal increment-field — atomic $inc returning the new value (WRITE)
+# Body {"id","field","delta"}: field is a BSON path (top-level or dotted,
+# never "_id"); delta must be integral. Response data is the NEW field value
+# as a Long. Runs findOneAndUpdate upsert — safe under concurrency.
+POST {{baseUrl}}/infra-plane/universal/increment-field?dataBaseName=infra_plane&collectionName=services
+Request-Maker-Id: {{requestMakerId}}
+Auth-Clear-Key: {{authClearKey}}
+Content-Type: application/json
+
+{"id": "example-document-id", "field": "stats.hits", "delta": 1}
+
+### 9. Universal create-collection — idempotent provisioning (env allowlist)
+# NOT gated by the per-collection ACL (the collection does not exist yet):
+# the caller's service must be authorized AND the namespace must match the
+# server-side INFRA_PLANE_ADMIN_DATABASES allowlist (* / dbName /
+# dbName.collectionName; unset denies everyone). Body is optional — omit it
+# or send {"indexes":[...]} to create indexes in the same call; an existing
+# collection is success, not an error.
+POST {{baseUrl}}/infra-plane/universal/create-collection?dataBaseName=infra_plane&collectionName=example_collection
+Request-Maker-Id: {{requestMakerId}}
+Auth-Clear-Key: {{authClearKey}}
+Content-Type: application/json
+
+{"indexes": [{"keys": {"createdAt": 1}, "name": "createdAt_asc"}]}
+
+### 10. Universal place-binary — GridFS artifact upload (WRITE permission)
+# Body is the RAW binary payload (Content-Type: application/octet-stream),
+# streamed — not base64, not a Document. "id" is the caller-facing artifact
+# id (stored in GridFS metadata.artifactId behind a unique index). Uploads
+# are capped server-side by INFRA_PLANE_BINARY_MAX_BYTES (default 512 MiB);
+# overwrite=true replaces an existing artifact with the same id.
+POST {{baseUrl}}/infra-plane/universal/place-binary?dataBaseName=infra_plane&collectionName=services&id=example-artifact-id&contentType=application/zip&overwrite=false
+Request-Maker-Id: {{requestMakerId}}
+Auth-Clear-Key: {{authClearKey}}
+Content-Type: application/octet-stream
+
+< ./example-artifact.zip
+
+### 11. Universal fetch-binary — GridFS artifact download (READ permission)
+# The ONE GET exception on the universal surface: 200 streams
+# application/octet-stream; every failure returns a non-2xx status carrying
+# the ProcessingResult JSON envelope (403 auth / 404 missing / 400 bad
+# input / 500 error). No Range support in v1.
+GET {{baseUrl}}/infra-plane/universal/fetch-binary?dataBaseName=infra_plane&collectionName=services&id=example-artifact-id
+Request-Maker-Id: {{requestMakerId}}
+Auth-Clear-Key: {{authClearKey}}
+
+### 12. Universal fetch-binary-metadata — GridFS file document (READ permission)
+POST {{baseUrl}}/infra-plane/universal/fetch-binary-metadata?dataBaseName=infra_plane&collectionName=services&id=example-artifact-id
+Request-Maker-Id: {{requestMakerId}}
+Auth-Clear-Key: {{authClearKey}}
+
+### 13. Universal exist-binary-by-id — artifact existence probe (READ permission)
+POST {{baseUrl}}/infra-plane/universal/exist-binary-by-id?dataBaseName=infra_plane&collectionName=services&id=example-artifact-id
+Request-Maker-Id: {{requestMakerId}}
+Auth-Clear-Key: {{authClearKey}}
+
+### 14. Universal remove-binary — artifact delete (DELETE permission)
+POST {{baseUrl}}/infra-plane/universal/remove-binary?dataBaseName=infra_plane&collectionName=services&id=example-artifact-id
+Request-Maker-Id: {{requestMakerId}}
+Auth-Clear-Key: {{authClearKey}}
