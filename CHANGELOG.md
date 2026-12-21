@@ -173,6 +173,18 @@ Keep a Changelog, and the project uses semantic versioning once published.
   Read per request, so `$ env-edit`/`$ rb-modules` refreshes are honored
   without restart; documented in
   `docs/2.0.0/arguments/infra-plane/INFRA_PLANE_ADMIN_DATABASES.md`.
+- Universal atomic-write endpoints (public REST surface — see
+  `docs/api/interfaces/endpoints.md`):
+  `POST /infra-plane/universal/upsert-by-id` runs
+  `replaceOne({_id}, body, {upsert: true})` — whole-document
+  replace-or-insert in a single round trip — and
+  `POST /infra-plane/universal/increment-field` runs an atomic
+  `findOneAndUpdate({_id}, {$inc}, {upsert: true, returnDocument: AFTER})`
+  returning the new field value as `Long` (body
+  `{"id","field","delta"}`; `field` is a validated BSON path, `delta`
+  must be integral). Both reuse the READ/WRITE/DELETE per-collection ACL
+  (`WRITE`) and fix the exist→place/replace double calls and
+  read-modify-write counter races of the two-call patterns.
 
 ### Changed
 

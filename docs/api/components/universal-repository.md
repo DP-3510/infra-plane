@@ -5,7 +5,7 @@
 `repositories/implementations/Universal_RepositoryImpl.java`) is infra-plane's
 generic MongoDB escape hatch: every method accepts a caller-supplied
 `(dataBase, collection)` pair and operates on raw `org.bson.Document` bodies —
-no entity model, no fixed namespace. It backs the eighteen
+no entity model, no fixed namespace. It backs the twenty
 `/infra-plane/universal/*` endpoints (see [endpoints.md](../interfaces/endpoints.md))
 through `Universal_Service`, which adds the `SecurityController` permission
 check on the requested namespace before delegating.
@@ -24,10 +24,10 @@ this page documents the operational semantics that table summarizes.
 | Concern | Behavior (verified against source) |
 |---------|-------------------------------------|
 | Namespace resolution | `MongoCollectionFactory.getCollection(dataBase, collection)` on **every** call; factory failure (`INFO`-level error) is propagated unchanged |
-| Document `_id` | write bodies (`place`, `placeMany`, `replaceById`, `replaceManyById`) must contain a non-empty string `_id`; `place`/`replaceById` check the single body, `replaceManyById` validates **all** bodies up front and names the failing index, `placeMany` performs **no** `_id` validation |
+| Document `_id` | write bodies (`place`, `placeMany`, `replaceById`, `replaceManyById`, `upsertById`) must contain a non-empty string `_id`; `place`/`replaceById`/`upsertById` check the single body, `replaceManyById` validates **all** bodies up front and names the failing index, `placeMany` performs **no** `_id` validation |
 | Duplicate handling | `place` pre-checks `find(_id)` → `WARNING` on duplicate; `placeMany` does no pre-check — duplicate `_id`s surface as bulk-write errors |
 | Existence semantics | `checkExistanceById`/`fetchById` return `success=false` at `LogStatus.INFO` for missing documents (quirk shared with `ServiceReports_RepositoryImpl`); `removeById`/`replaceById` on missing ids succeed silently |
-| Return payloads | `place`/`placeMany`/`replace*`/`remove*` return `ProcessingResult<String>` with `null` data on success; `checkExistanceManyById` returns `HashMap<String, Boolean>`; `fetchManyById` returns `List<Document>` in **unspecified order** |
+| Return payloads | `place`/`placeMany`/`replace*`/`remove*` return `ProcessingResult<String>` with `null` data on success (`upsertById` returns the upserted id); `incrementField` returns `ProcessingResult<Long>` with the new field value; `checkExistanceManyById` returns `HashMap<String, Boolean>`; `fetchManyById` returns `List<Document>` in **unspecified order** |
 
 ## Batching — `INFRA_PLANE_UNIVERSAL_BATCH_SIZE`
 
@@ -187,6 +187,44 @@ for bucket resolution. Semantics verified against source:
   Downloads are uncapped.
 - **No `Range` support** in v1 — `GridFSDownloadStream` always starts at
   offset 0.
+
+## Atomic writes — `upsertById` / `incrementField`
+
+The `// ATOMIC WRITES (Proposal C)` methods collapse the two-call
+exist→place/replace and read-modify-write patterns into ONE server-side
+atomic operation each — the TOCTOU fix for counter/registry consumers.
+Like the scan core they are deliberately not execution-engine workloads:
+single bounded round trips whose payload must return synchronously.
+
+- **`upsertById`** validates the body exactly like `place`/`replaceById`
+  (non-empty `Document` with a non-empty string `_id` → `ERROR`
+  otherwise) then issues
+  `replaceOne(eq("_id", id), body, new ReplaceOptions().upsert(true))`.
+  The replacement is a **whole-document** replace — fields absent from
+  the new body are dropped, never merged. Success returns the upserted id
+  as `ProcessingResult<String>` data (the `place`/`replace*` null-data
+  convention does not apply here).
+- **`incrementField`** validates `id`/`field`/`delta` before any write:
+  `field` must match the same path grammar the scan applies to
+  `timeField` (`^[A-Za-z_][A-Za-z0-9_.]*$`, no `_id`, no `..`, no
+  leading/trailing `.` — dotted paths like `stats.hits` are legal) and
+  `delta` must be an integral `Byte`/`Short`/`Integer`/`Long` — a
+  fractional delta is `ERROR` because the response contract is the new
+  value as `Long`. It then issues
+  `findOneAndUpdate(eq("_id", id), Updates.inc(field, delta),
+  new FindOneAndUpdateOptions().upsert(true).returnDocument(AFTER))`:
+  `$inc` is atomic under the server-side document lock, a missing
+  document is created as `{_id, field: delta}` (cold counters need no
+  place-then-increment race), and the post-update document's field value
+  — resolved through the shared dotted-path numeric extractor
+  `extractTimeUs` — is returned as `ProcessingResult<Long>`. A `null`
+  update result is `WARNING`; a non-numeric terminal value is `ERROR`.
+- **Concurrency proof.** `UniversalUpsertIncrementRepositoryTest` runs 8
+  threads × 250 increments against the `WriteTestFakes` in-memory
+  collection (atomic per-key `compute`, same contract as the server
+  document lock) and asserts the exact sum plus exactly one
+  `findOneAndUpdate` call per increment — a read-modify-write
+  implementation would lose updates and fail.
 
 ## Collection provisioning — `createCollection`
 

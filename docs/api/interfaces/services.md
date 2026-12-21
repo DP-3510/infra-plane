@@ -127,6 +127,8 @@ arrives as method arguments and is forwarded to both the
 | `placeMany` | `(String dataBaseName, String collectionName, List<Document> documents)` | same, `WRITE` | `String` |
 | `replaceById` | `(String dataBaseName, String collectionName, Document document)` | same, `WRITE` | `String` |
 | `replaceManyById` | `(String dataBaseName, String collectionName, List<Document> documents)` | same, `WRITE` | `String` |
+| `upsertById` | `(String dataBaseName, String collectionName, Document document)` | same, `WRITE` | `String` (the upserted id) |
+| `incrementField` | `(String dataBaseName, String collectionName, IncrementFieldRequest request)` | same, `WRITE` | `Long` (the new field value) |
 | `removeById` | `(String dataBaseName, String collectionName, String id)` | same, `DELETE` | `String` |
 | `removeManyById` | `(String dataBaseName, String collectionName, List<String> ids)` | same, `DELETE` | `String` |
 | `placeBinaryArtifact` | `(String dataBaseName, String collectionName, String artifactId, String contentType, String sha256, String metadataJson, boolean overwrite, Long contentLength, InputStream content)` | same, `WRITE` | `String` (artifact id) |

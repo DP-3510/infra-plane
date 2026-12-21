@@ -3,10 +3,11 @@
 Complete enumeration of every HTTP endpoint served by infra-plane, verified
 against `io.github.dp3510.infra_plane.controllers.*` and the
 `io.github.dp3510.infra_plane.modules.EndPointModule` path constants. There are
-**45 mapped endpoints across 6 controllers** (the plan estimate of ~43 was
+**47 mapped endpoints across 6 controllers** (the plan estimate of ~43 was
 high; the grep-verified count was 37 before the two universal time-range
-scan endpoints, the five universal GridFS binary endpoints, and the
-universal `create-collection` endpoint were added).
+scan endpoints, the five universal GridFS binary endpoints, the
+universal `create-collection` endpoint, and the two universal atomic-write
+endpoints (`upsert-by-id`, `increment-field`) were added).
 
 **Source:** `io.github.dp3510.infra_plane.controllers`,
 `io.github.dp3510.infra_plane.modules.EndPointModule`,
@@ -113,6 +114,7 @@ flowchart LR
         U3["POST remove(+many)-by-id"]
         U4["GridFS binary: POST place-binary / GET fetch-binary /<br/>POST fetch-binary-metadata / exist-binary-by-id / remove-binary"]
         U5["POST create-collection (env-allowlist gated)"]
+        U6["Atomic writes: POST upsert-by-id / increment-field"]
     end
 ```
 
@@ -217,8 +219,8 @@ carry raw `org.bson.Document` JSON or plain id strings.
 > of the granular-access model is owned by the
 > [security model](../../service/security-model.md).
 
-Write bodies (`place`, `place-many`, `replace-by-id`, `replace-many-by-id`)
-must contain an `_id` field; bulk variants are chunked by
+Write bodies (`place`, `place-many`, `replace-by-id`, `replace-many-by-id`,
+`upsert-by-id`) must contain an `_id` field; bulk variants are chunked by
 `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` (default `1000`).
 
 | Method | Path | Params | Body | Response (`ProcessingResult<…>`) | Permission |
@@ -233,6 +235,8 @@ must contain an `_id` field; bulk variants are chunked by
 | POST | `/infra-plane/universal/place-many` | `dataBaseName`, `collectionName` (query) | `List<Document>` | `String` | WRITE on the named collection |
 | PUT | `/infra-plane/universal/replace-by-id` | `dataBaseName`, `collectionName` (query) | `Document` (must contain `_id`) | `String` | WRITE on the named collection |
 | PUT | `/infra-plane/universal/replace-many-by-id` | `dataBaseName`, `collectionName` (query) | `List<Document>` | `String` | WRITE on the named collection |
+| POST | `/infra-plane/universal/upsert-by-id` | `dataBaseName`, `collectionName` (query) | `Document` (must contain `_id`) | `String` (the upserted id) | WRITE on the named collection |
+| POST | `/infra-plane/universal/increment-field` | `dataBaseName`, `collectionName` (query) | `IncrementFieldRequest` JSON (`{"id","field","delta"}`) | `Long` (the new field value) | WRITE on the named collection |
 | POST | `/infra-plane/universal/remove-by-id` | `dataBaseName`, `collectionName` (query) | `String` id | `String` | DELETE on the named collection |
 | POST | `/infra-plane/universal/remove-many-by-id` | `dataBaseName`, `collectionName` (query) | `List<String>` ids | `String` | DELETE on the named collection |
 | POST | `/infra-plane/universal/place-binary` | `dataBaseName`, `collectionName`, `id`, optional `contentType`, `sha256`, `metadata` (JSON object string), `overwrite` (query); body = raw `application/octet-stream` bytes | streamed binary body | `String` (artifact id) | WRITE on the named collection |
@@ -336,6 +340,39 @@ the collection with no extra indexes. Malformed specs fail with `ERROR`
 before the factory is touched. Success returns `ProcessingResult<String>`;
 with `MONGO_DB_USE=false` the call returns the standard
 `"Mongo client is not available."` error.
+
+### Atomic write endpoints
+
+`upsert-by-id` and `increment-field` are the single-round-trip variants
+that fix the exist→place/replace double calls and read-modify-write
+races of the two-call patterns (Proposal C). Both are `POST`, gated by
+the same per-collection `WRITE` ACL as `place`/`replace-*`, and issue
+exactly one MongoDB operation per call.
+
+**`upsert-by-id`.** Body is a full `Document` that must contain a
+non-empty string `_id` (same validation as `place`/`replace-by-id`). The
+repository runs `replaceOne({_id: id}, body, {upsert: true})` — the whole
+document is replaced when the id exists and inserted when it does not,
+with no exist-check pre-pass, so concurrent upserts of the same id cannot
+interleave a stale read. Success returns
+`ProcessingResult<String>` carrying the upserted id. Use this instead of
+`exist-by-id` + `place`/`replace-by-id` pairs.
+
+**`increment-field`.** Body is `IncrementFieldRequest` —
+`{"id": "<document _id>", "field": "<field path>", "delta": <number>}`.
+`field` is a BSON field path (top-level or dotted, e.g. `"counter"` or
+`"stats.hits"`) validated against the same grammar as the scan
+`timeField` — `_id`, `..`, and leading/trailing `.` are rejected. `delta`
+must be an **integral** number (`Byte`/`Short`/`Integer`/`Long`); a
+fractional delta is `ERROR` because the response contract is the new
+value as a `Long`. The repository runs
+`findOneAndUpdate({_id: id}, {$inc: {field: delta}}, {upsert: true,
+returnDocument: AFTER})` — `$inc` is applied atomically under the
+document lock, a missing document is created as `{_id, field: delta}`
+(cold counters start correctly with no place-then-increment race), and
+the post-update document's field value is returned as
+`ProcessingResult<Long>`. N concurrent increments always land the exact
+sum — proven by `UniversalUpsertIncrementRepositoryTest`.
 
 ### Time-range scan endpoints
 
