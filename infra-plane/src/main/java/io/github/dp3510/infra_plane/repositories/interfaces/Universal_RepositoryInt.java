@@ -28,6 +28,14 @@ public interface Universal_RepositoryInt {
     
     public ProcessingResult<String> replaceById(String dataBase, String collection, Document body);
     public ProcessingResult<String> replaceManyById(String dataBase, String collection, List<Document> bodies);
+    // atomic single-round-trip writes (Proposal C): upsertById is
+    // replaceOne({_id}, body, upsert=true); incrementField is
+    // findOneAndUpdate({_id}, {$inc: {field: delta}}, upsert=true,
+    // ReturnDocument.AFTER) returning the new field value — both fix the
+    // exist→place/replace and read-modify-write TOCTOU races of the
+    // two-call variants
+    public ProcessingResult<String> upsertById(String dataBase, String collection, Document body);
+    public ProcessingResult<Long> incrementField(String dataBase, String collection, String id, String field, Number delta);
     // COLLECTION PROVISIONING — idempotent createCollection; each indexSpecs
     // entry is {"keys": {...}, "name"?, "unique"?, "sparse"?,
     // "expireAfterSeconds"?} (see CreateCollectionRequest)

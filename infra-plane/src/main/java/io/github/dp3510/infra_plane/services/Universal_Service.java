@@ -14,6 +14,7 @@ import io.github.dp3510.infra_plane.repositories.implementations.Universal_Repos
 import io.github.dp3510.infra_plane.security.SecurityController;
 import io.github.dp3510.infra_plane.models.service.*;
 import io.github.dp3510.infra_plane.models.universal.BinaryArtifactDownload;
+import io.github.dp3510.infra_plane.models.universal.IncrementFieldRequest;
 import io.github.dp3510.infra_plane.models.universal.TimeRangeScanRequest;
 import io.github.dp3510.infra_plane.models.universal.TimeRangeIdsPage;
 import io.github.dp3510.infra_plane.models.universal.TimeRangeDocumentsPage;
@@ -211,7 +212,50 @@ public class Universal_Service {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while replacing many data by id", e);
         }
     }
-    
+
+    // ATOMIC WRITES (Proposal C) — same per-collection WRITE ACL as
+    // place/replace: upsertById replaces-or-inserts the whole document in
+    // one round trip; incrementField applies an atomic server-side $inc
+    // and returns the new value
+    public ProcessingResult<String> upsertById(
+        String requestMakerId,
+        String authHashKey,
+        String dataBaseName,
+        String collectionName,
+        Document document
+    ) {
+        try {
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
+                return universalRepository.upsertById(dataBaseName, collectionName, document);
+
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
+        }
+        catch(Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while upserting data by id", e);
+        }
+    }
+
+    public ProcessingResult<Long> incrementField(
+        String requestMakerId,
+        String authHashKey,
+        String dataBaseName,
+        String collectionName,
+        IncrementFieldRequest request
+    ) {
+        try {
+            if (request == null)
+                return ProcessingResult.error(LogStatus.ERROR, "Variable [request] is null.");
+
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, dataBaseName, collectionName, Permissions_Model.WRITE))
+                return universalRepository.incrementField(dataBaseName, collectionName, request.getId(), request.getField(), request.getDelta());
+
+            return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
+        }
+        catch(Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while incrementing field", e);
+        }
+    }
+
 
     // DELETE
     public ProcessingResult<String> removeById(

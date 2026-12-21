@@ -82,6 +82,8 @@ public class EndPointModule {
 
     public static final String UNIVERSAL_REPLACE_BY_ID_END_POINT = "/replace-by-id";
     public static final String UNIVERSAL_REPLACE_MANY_BY_ID_END_POINT = "/replace-many-by-id"; // new
+    public static final String UNIVERSAL_UPSERT_BY_ID_END_POINT = "/upsert-by-id"; // new — replaceOne upsert, single atomic round trip
+    public static final String UNIVERSAL_INCREMENT_FIELD_END_POINT = "/increment-field"; // new — atomic $inc via findOneAndUpdate AFTER
     public static final String UNIVERSAL_CREATE_COLLECTION_END_POINT = "/create-collection"; // new — idempotent namespace provisioning, gated by the INFRA_PLANE_ADMIN_DATABASES env allowlist (not the per-collection ACL)
         // DELETE
     public static final String UNIVERSAL_REMOVE_BY_ID_END_POINT = "/remove-by-id";

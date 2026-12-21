@@ -24,6 +24,7 @@ import io.github.dp3510.core.tools.debugging.ProcessingResult;
 // own
 import io.github.dp3510.infra_plane.models.universal.BinaryArtifactDownload;
 import io.github.dp3510.infra_plane.models.universal.CreateCollectionRequest;
+import io.github.dp3510.infra_plane.models.universal.IncrementFieldRequest;
 import io.github.dp3510.infra_plane.models.universal.TimeRangeDocumentsPage;
 import io.github.dp3510.infra_plane.models.universal.TimeRangeIdsPage;
 import io.github.dp3510.infra_plane.models.universal.TimeRangeScanRequest;
@@ -186,6 +187,42 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
             return ProcessingResult.error(authHashResult.getLog());
 
         return universalService.replaceManyById(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, documents);
+    }
+
+    // ATOMIC WRITES (Proposal C) — single-round-trip variants that fix
+    // the exist→place/replace and read-modify-write TOCTOU races:
+    // upsert-by-id is replaceOne({_id}, doc, upsert=true) on the full
+    // Document body (must contain _id); increment-field is an atomic
+    // server-side $inc via findOneAndUpdate(upsert, AFTER) returning the
+    // new value as Long
+    @PostMapping(EndPointModule.UNIVERSAL_UPSERT_BY_ID_END_POINT)
+    public ProcessingResult<String> upsertById(
+        @RequestHeader("Request-Maker-Id") String requestMakerId,
+        @RequestHeader("Auth-Clear-Key") String authClearKey,
+        @RequestParam("dataBaseName") String dataBaseName,
+        @RequestParam("collectionName") String collectionName,
+        @RequestBody Document document
+    ) {
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return universalService.upsertById(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, document);
+    }
+
+    @PostMapping(EndPointModule.UNIVERSAL_INCREMENT_FIELD_END_POINT)
+    public ProcessingResult<Long> incrementField(
+        @RequestHeader("Request-Maker-Id") String requestMakerId,
+        @RequestHeader("Auth-Clear-Key") String authClearKey,
+        @RequestParam("dataBaseName") String dataBaseName,
+        @RequestParam("collectionName") String collectionName,
+        @RequestBody IncrementFieldRequest request
+    ) {
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return universalService.incrementField(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, request);
     }
 
     // COLLECTION PROVISIONING — idempotent create-collection (Proposal B);

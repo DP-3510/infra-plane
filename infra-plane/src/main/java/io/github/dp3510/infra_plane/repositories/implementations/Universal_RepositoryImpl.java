@@ -16,13 +16,17 @@ import com.mongodb.client.gridfs.GridFSUploadStream;
 import com.mongodb.client.gridfs.model.GridFSFile;
 import com.mongodb.client.gridfs.model.GridFSUploadOptions;
 import com.mongodb.client.model.BulkWriteOptions;
+import com.mongodb.client.model.FindOneAndUpdateOptions;
 import com.mongodb.client.model.IndexModel;
 import com.mongodb.client.model.Indexes;
 import com.mongodb.client.model.IndexOptions;
 import com.mongodb.client.model.InsertOneModel;
 import com.mongodb.client.model.Projections;
 import com.mongodb.client.model.ReplaceOneModel;
+import com.mongodb.client.model.ReplaceOptions;
+import com.mongodb.client.model.ReturnDocument;
 import com.mongodb.client.model.Sorts;
+import com.mongodb.client.model.Updates;
 import com.mongodb.client.model.WriteModel;
 import com.mongodb.client.result.DeleteResult;
 
@@ -398,8 +402,128 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
             return ProcessingResult.success(LogStatus.INFO, "Successfully replaced many data by id.");
         }
         catch (Exception e) {
-            return ProcessingResult.error(LogStatus.EXCEPTION, 
+            return ProcessingResult.error(LogStatus.EXCEPTION,
                 "Exception while replacing many data by id, in collection [" + collectionName + "], in database [" + dataBaseName + "]", e);
+        }
+    }
+
+    // ATOMIC WRITES (Proposal C)
+    // upsertById/incrementField collapse the exist→place/replace and
+    // read-modify-write double calls into ONE server-side atomic
+    // operation each — the pinned TOCTOU fix for consumers like QRE's
+    // IdCountersRepository. Both are deliberately NOT execution-engine
+    // workloads for the same reason the chunked "many" ops are not:
+    // they are single bounded round trips that must return their payload
+    // synchronously through the ProcessingResult contract
+    @Override
+    public ProcessingResult<String> upsertById(
+        String dataBaseName,
+        String collectionName,
+        Document bodyDocument
+    ) {
+        try {
+            ProcessingResult<MongoCollection<Document>> collectionResult = FACTORY.getCollection(dataBaseName, collectionName);
+            if (!collectionResult.getSuccess())
+                return ProcessingResult.error(collectionResult.getLog());
+
+            if (bodyDocument == null || bodyDocument.isEmpty())
+                return ProcessingResult.error(LogStatus.ERROR, "BodyDocument to upsert is empty.");
+
+            String id = bodyDocument.getString("_id");
+            if (id == null || id.isEmpty())
+                return ProcessingResult.error(LogStatus.ERROR, "BodyDocument to upsert doesn`t contain [_id] param.");
+
+            // single atomic round trip: the whole document is replaced
+            // when the _id exists and inserted when it does not — no
+            // exist-check pre-pass, so concurrent upserts of the same id
+            // can never interleave a stale read
+            collectionResult.getData().replaceOne(
+                eq("_id", id), bodyDocument, new ReplaceOptions().upsert(true));
+
+            return ProcessingResult.success(LogStatus.INFO, "Data upserted by id successfully.", id);
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION,
+                "Exception while upserting data by id, in collection [" + collectionName + "], in database [" + dataBaseName + "]", e);
+        }
+    }
+
+    @Override
+    public ProcessingResult<Long> incrementField(
+        String dataBaseName,
+        String collectionName,
+        String id,
+        String field,
+        Number delta
+    ) {
+        try {
+            ProcessingResult<MongoCollection<Document>> collectionResult = FACTORY.getCollection(dataBaseName, collectionName);
+            if (!collectionResult.getSuccess())
+                return ProcessingResult.error(collectionResult.getLog());
+
+            if (id == null || id.isEmpty())
+                return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.");
+
+            if (field == null || field.isEmpty())
+                return ProcessingResult.error(LogStatus.ERROR, "Variable [field] is null or empty.");
+
+            // the same field-path grammar the time-range scan applies to
+            // timeField: a pure BSON field path (top-level or dotted),
+            // never "_id" or operator syntax — $inc on "_id" would be a
+            // server error anyway, so it fails fast here as ERROR
+            if (!TIME_FIELD_PATTERN.matcher(field).matches()
+                || "_id".equals(field)
+                || field.contains("..")
+                || field.startsWith(".")
+                || field.endsWith(".")) {
+                return ProcessingResult.error(LogStatus.ERROR,
+                    "Variable [field] [" + field + "] is not a valid field path.");
+            }
+
+            if (delta == null)
+                return ProcessingResult.error(LogStatus.ERROR, "Variable [delta] is null.");
+
+            // the response contract is ProcessingResult<Long>, so only
+            // integral deltas are accepted — a fractional $inc would
+            // make the returned new value lossy
+            if (!(delta instanceof Byte || delta instanceof Short ||
+                  delta instanceof Integer || delta instanceof Long)) {
+                return ProcessingResult.error(LogStatus.ERROR,
+                    "Variable [delta] must be an integral number, got [" + delta.getClass().getSimpleName() + "].");
+            }
+
+            // one atomic round trip: $inc is applied server-side under
+            // the document lock, upsert creates {_id, field: delta} on a
+            // cold counter, and ReturnDocument.AFTER returns the new
+            // value — N concurrent increments can never lose an update
+            Document updatedDocument = collectionResult.getData().findOneAndUpdate(
+                eq("_id", id),
+                Updates.inc(field, delta.longValue()),
+                new FindOneAndUpdateOptions()
+                    .upsert(true)
+                    .returnDocument(ReturnDocument.AFTER));
+
+            if (updatedDocument == null)
+                return ProcessingResult.error(LogStatus.WARNING,
+                    "No document was updated or created for id [" + id + "] in collection [" + collectionName + "] in database [" + dataBaseName + "].");
+
+            // extractTimeUs is the generic dotted-path numeric extractor
+            // shared with the scan core — a matched $inc result always
+            // carries a numeric terminal value, so null marks a data
+            // anomaly (e.g. the field was overwritten by a non-numeric
+            // value between calls is impossible inside one atomic op,
+            // but a pre-existing non-numeric field fails the $inc itself)
+            Long newValue = extractTimeUs(updatedDocument, field);
+            if (newValue == null) {
+                return ProcessingResult.error(LogStatus.ERROR,
+                    "The updated document for id [" + id + "] in collection [" + collectionName + "] in database [" + dataBaseName + "] does not carry a numeric [" + field + "] value.");
+            }
+
+            return ProcessingResult.success(LogStatus.INFO, "Field incremented successfully.", newValue);
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION,
+                "Exception while incrementing field [" + field + "] by id [" + id + "], in collection [" + collectionName + "], in database [" + dataBaseName + "]", e);
         }
     }
 
