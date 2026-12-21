@@ -60,6 +60,7 @@ jobs:
         with:
           repository: DP-3510/core
           path: core-repo
+          ref: main-dev
 
       - name: Install core
         run: mvn -B -ntp -f core-repo/core/pom.xml clean install -DskipTests
