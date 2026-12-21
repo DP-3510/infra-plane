@@ -15,7 +15,7 @@ configuration and integration entry points for this release line.
 | [Docker deployment](../../guides/integration/docker.md) | Container expectations and templates (evergreen) |
 
 The per-endpoint REST tables — method, path, headers, body, response payload,
-and required permission for all 37 endpoints — are the evergreen canonical
+and required permission for all 47 endpoints — are the evergreen canonical
 reference at [../../api/interfaces/endpoints.md](../../api/interfaces/endpoints.md);
 [this page's REST section](rest-api.md) summarizes the wire contract of the
 2.0.0 line without duplicating them. Component-level contracts live under

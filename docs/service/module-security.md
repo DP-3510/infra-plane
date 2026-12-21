@@ -80,7 +80,7 @@ The two layers answer different questions for different principals:
 | Principal | calling service (`requestMakerId` + `authHashKey`) | composition-root credential (`authorization` object evaluated by `LxSecurityPolicyInt`) |
 | Grant store | MongoDB `Service_Model.dataBaseList` / ownership lists / `Token_Model.allowedServices` | core token infrastructure (`LxTokenManagerInt`) behind the policy SPI |
 | Enforcement point | every `@Service` method before repository access | the module's own transition methods |
-| Scope | all 37 REST endpoints | `InfraPlanePerformanceModule` state transitions only |
+| Scope | all 47 REST endpoints | `InfraPlanePerformanceModule` state transitions only |
 
 Routing HTTP calls through `LxModuleSecInt` would be wrong on both axes:
 the module contract gates *object-internal* transitions, not request

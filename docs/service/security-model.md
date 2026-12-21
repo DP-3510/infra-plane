@@ -110,9 +110,9 @@ reload is honored without rebuilding the service bean);
 | `Tokens_Service` | `place`, `replaceById` | `hasPermittionForActionInCollection` | `TOKENS_COLLECTION_NAME` | `WRITE` |
 | `Tokens_Service` | `removeById` | `hasPermittionForActionInCollection` | `TOKENS_COLLECTION_NAME` | `DELETE` |
 | `Tokens_Service` | `approveAccessToEndPoint` | `isAuthorizedTokenUsage` | token usage approval | token `isActive` + caller ∈ `allowedServices` + `endPoint` ∈ `allowedEndPoints` |
-| `Universal_Service` | `chekExistanceById`, `checkExistanceManyById`, `fetchById`, `fetchManyById` | `hasPermittionForActionInCollection` | caller-supplied `(dataBaseName, collectionName)` | `READ` |
-| `Universal_Service` | `place`, `placeMany`, `replaceById`, `replaceManyById` | `hasPermittionForActionInCollection` | caller-supplied `(dataBaseName, collectionName)` | `WRITE` |
-| `Universal_Service` | `removeById`, `removeManyById` | `hasPermittionForActionInCollection` | caller-supplied `(dataBaseName, collectionName)` | `DELETE` |
+| `Universal_Service` | `chekExistanceById`, `checkExistanceManyById`, `fetchById`, `fetchManyById`, `fetchIdsByTimeRange`, `fetchDocsByTimeRange`, `fetchBinaryArtifact`, `fetchBinaryArtifactMetadata`, `checkBinaryArtifactExistence` | `hasPermittionForActionInCollection` | caller-supplied `(dataBaseName, collectionName)` | `READ` |
+| `Universal_Service` | `place`, `placeMany`, `replaceById`, `replaceManyById`, `upsertById`, `incrementField`, `placeBinaryArtifact` | `hasPermittionForActionInCollection` | caller-supplied `(dataBaseName, collectionName)` | `WRITE` |
+| `Universal_Service` | `removeById`, `removeManyById`, `removeBinaryArtifact` | `hasPermittionForActionInCollection` | caller-supplied `(dataBaseName, collectionName)` | `DELETE` |
 | `Universal_Service` | `createCollection` | `hasPermittionToCreateCollection` — `isServiceAuthorized` **plus** `INFRA_PLANE_ADMIN_DATABASES` env allowlist (`*` / `dbName` / `dbName.collectionName`; unset denies) | caller-supplied `(dataBaseName, collectionName)` | env allowlist — **no `Permissions_Model` value** (the target collection does not exist yet, so the per-collection ACL cannot apply) |
 | `Base_Service` | `status()` | none | — | unauthenticated (`GET /infra-plane/status`) |
 
@@ -249,4 +249,4 @@ internal guard chain and which check emits which denial.
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-19
+**Last verified:** 2.0.0-beta-01 — 2026-12-21

@@ -33,7 +33,7 @@ machinery lives in the evergreen tree — linked per group below.
 
 | Component | Package | Role |
 |-----------|---------|------|
-| `Base_Controller` + 5 entity controllers | `controllers` | 6 `@RestController`s exposing the 37 endpoints under `/infra-plane`; `Base_Controller.status()` is the unauthenticated health endpoint |
+| `Base_Controller` + 5 entity controllers | `controllers` | 6 `@RestController`s exposing the 47 endpoints under `/infra-plane`; `Base_Controller.status()` is the unauthenticated health endpoint |
 | `Base_Service` + 5 `@Service`s | `services` | Business layer; every secured method routes through `SecurityController` before the repository |
 | `*_RepositoryInt` / `*_RepositoryImpl` | `repositories.interfaces` / `repositories.implementations` | 5 contract/impl pairs (Services, Configs, ServiceReports, Tokens, Universal); impls self-register into `ModuleManager`'s typed registry |
 | `SecurityController` + `ValidateAction` | `security` | 8-method authorization facade + permission helpers behind every service guard |

@@ -126,7 +126,7 @@ The service is built to stay diagnosable and recoverable at runtime:
 
 The REST surface is unchanged for `1.5.x`-era clients except for the removed
 `fetch-all` endpoints. The canonical per-endpoint reference — method, path,
-headers, body, response payload, and required permission for all 37 endpoints —
+headers, body, response payload, and required permission for all 47 endpoints —
 is the evergreen
 [`docs/api/interfaces/endpoints.md`](docs/api/interfaces/endpoints.md); the
 release-line contract summary for `2.0.0-beta-01-SNAPSHOT` (base path, port
