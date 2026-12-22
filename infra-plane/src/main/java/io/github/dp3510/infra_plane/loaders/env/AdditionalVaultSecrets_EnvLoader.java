@@ -1,5 +1,6 @@
 package io.github.dp3510.infra_plane.loaders.env;
 // java
+import java.util.Arrays;
 // mvn
 // core
 import io.github.dp3510.core.interfaces.environment.LxEnvironmentInt;
@@ -29,14 +30,28 @@ public class AdditionalVaultSecrets_EnvLoader {
         ProcessingResult<char[]> additionalVaultSecretPathResult = environment.parseCharArray("ADDITIONAL_VAULT_SECRET_PATH");
         ProcessingResult<char[]> additionalVaultSecretTokenResult = environment.parseCharArray("ADDITIONAL_VAULT_SECRET_TOKEN");
 
-        if (!additionalVaultSecretPathResult.getSuccess() || !additionalVaultSecretTokenResult.getSuccess())
-            return ProcessingResult.error(LogStatus.ERROR, "Failed to load additional Vault secrets from environment.");
+        // parseCharArray hands back a caller-owned char[]; secretManager.put
+        // stores a defensive copy, so both arrays are zeroed in finally —
+        // including the partial-failure path where only one parse succeeded
+        char[] secretPath = additionalVaultSecretPathResult.getSuccess() ? additionalVaultSecretPathResult.getData() : null;
+        char[] secretToken = additionalVaultSecretTokenResult.getSuccess() ? additionalVaultSecretTokenResult.getData() : null;
 
-        LxSecretStoreInt secretManager = ModuleManager.getSecretManager();
-        secretManager.put("ADDITIONAL_VAULT_SECRET_PATH", additionalVaultSecretPathResult.getData());
-        secretManager.put("ADDITIONAL_VAULT_SECRET_TOKEN", additionalVaultSecretTokenResult.getData());
+        try {
+            if (secretPath == null || secretToken == null)
+                return ProcessingResult.error(LogStatus.ERROR, "Failed to load additional Vault secrets from environment.");
 
-        return ProcessingResult.success(LogStatus.INFO, "Additional Vault secrets were loaded from environment.", true);
+            LxSecretStoreInt secretManager = ModuleManager.getSecretManager();
+            secretManager.put("ADDITIONAL_VAULT_SECRET_PATH", secretPath);
+            secretManager.put("ADDITIONAL_VAULT_SECRET_TOKEN", secretToken);
+
+            return ProcessingResult.success(LogStatus.INFO, "Additional Vault secrets were loaded from environment.", true);
+        }
+        finally {
+            if (secretPath != null)
+                Arrays.fill(secretPath, '\0');
+            if (secretToken != null)
+                Arrays.fill(secretToken, '\0');
+        }
     }
 
     public ProcessingResult<Boolean> processing() {
@@ -45,7 +60,8 @@ public class AdditionalVaultSecrets_EnvLoader {
             if (vaultModule == null || !vaultModule.VAULT_USE)
                 return ProcessingResult.success(LogStatus.INFO, "Additional Vault secrets loading was skipped because Vault is disabled.", true);
 
-            if (MongoDBModule.MONGO_DB_AUTH == null || !MongoDBModule.MONGO_DB_AUTH)
+            Boolean mongoDbAuth = MongoDBModule.config().getMongoDbAuth();
+            if (mongoDbAuth == null || !mongoDbAuth)
                 return ProcessingResult.success(LogStatus.INFO, "Additional Vault secrets loading was skipped because MongoDB authentication is disabled.", true);
 
             return tryToLoad();

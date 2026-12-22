@@ -8,6 +8,7 @@ import io.github.dp3510.core.interfaces.environment.LxDataLoadControllerInt;
 import io.github.dp3510.core.interfaces.environment.LxEnvironmentInt;
 import io.github.dp3510.core.interfaces.environment.LxSecretStoreInt;
 import io.github.dp3510.core.loaders.DataLoadControllerModule;
+import io.github.dp3510.core.modules.NetworkModule;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
@@ -404,6 +405,8 @@ public class SpringRuntimeModule {
             this.applicationContext = newContext;
             this.launchArgs = effectiveArgs;
 
+            reportTransportTlsState();
+
             return ProcessingResult.success(LogStatus.INFO, "Spring application context was created.", true);
         }
         catch (Exception e) {
@@ -414,6 +417,38 @@ public class SpringRuntimeModule {
             removeStaleRepositoryModules();
 
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while launching the spring application context.", e);
+        }
+    }
+
+    // TRANSPORT TLS REPORT
+    // runs on every successful launch (boot via launchInitial, plus
+    // spring-start/restart): the core SslSetterModule customizes the
+    // embedded Tomcat connector directly from NetworkModule.SSL_ENABLED,
+    // so that flag IS the effective transport TLS state — no parallel
+    // detector is invented here. The state is re-read per launch because
+    // [$ rb-modules] can rebuild the network module with new env values
+    private void reportTransportTlsState() {
+        try {
+            NetworkModule networkModule = ModuleManager.getNetworkModule();
+
+            if (networkModule == null) {
+                ProcessingResult.success(LogStatus.WARNING, "Transport TLS state cannot be determined because the core [NetworkModule] is not registered; the HTTP transport may be running without TLS.");
+                return;
+            }
+
+            // MESSAGE, not INFO: the core DebuggingModule gates INFO
+            // console output off by default, so an INFO line would be
+            // invisible at boot; MESSAGE is the always-on informational
+            // channel this codebase uses for lifecycle notices
+            if (networkModule.SSL_ENABLED) {
+                ProcessingResult.success(LogStatus.MESSAGE, "Transport TLS is enabled (SSL_ENABLED=true).");
+            }
+            else {
+                ProcessingResult.success(LogStatus.WARNING, "Transport TLS is disabled (SSL_ENABLED=false); the HTTP transport is serving plaintext and credentials such as Auth-Clear-Key travel unencrypted.");
+            }
+        }
+        catch (Exception e) {
+            ProcessingResult.error(LogStatus.EXCEPTION, "Exception while reporting the transport TLS state.", e);
         }
     }
 

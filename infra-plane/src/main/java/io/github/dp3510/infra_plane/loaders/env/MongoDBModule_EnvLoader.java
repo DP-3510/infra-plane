@@ -7,7 +7,9 @@ import io.github.dp3510.core.interfaces.environment.LxEnvironmentInt;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
+import io.github.dp3510.infra_plane.modules.MongoDBConfig;
 import io.github.dp3510.infra_plane.modules.MongoDBModule;
+import io.github.dp3510.infra_plane.modules.MongoDBModuleState;
 
 public class MongoDBModule_EnvLoader {
 
@@ -23,28 +25,26 @@ public class MongoDBModule_EnvLoader {
         this.environment = environment == null ? ModuleManager.getEnvironment() : environment;
     }
 
-    private void clearDependentModules() {
-        MongoDBModule.MONGO_DB_HOST = null;
-        MongoDBModule.MONGO_DB_PORT = null;
-
-        MongoDBModule.MONGO_DB_AUTH = null;
-
-        MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME = null;
-        MongoDBModule.SERVICES_COLLECTION_NAME = null;
-        MongoDBModule.CONFIGS_COLLECTION_NAME = null;
-        MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME = null;
-        MongoDBModule.TOKENS_COLLECTION_NAME = null;
-    }
-
-    private ProcessingResult<Boolean> tryToLoad() {
+    // ASSEMBLE-THEN-PUBLISH (concurrency-audit F2 / C2 phase 2): every
+    // parse lands in LOCALS and the result is a candidate MongoDBConfig —
+    // nothing is published until validate(candidate) has checked the
+    // candidate itself, and the whole outcome becomes visible through
+    // ONE volatile MongoDBModule.publish() write. A failed load or a
+    // thrown exception publishes the empty state so readers can never
+    // observe a half-written or stale configuration: the canonical
+    // "not loaded" snapshot replaces whatever was published before
+    private ProcessingResult<MongoDBConfig> tryToLoad() {
         ProcessingResult<Boolean> mongoDBUseResult = environment.parseBoolean("MONGO_DB_USE");
         if (!mongoDBUseResult.getSuccess())
             return ProcessingResult.error(LogStatus.ERROR, "Failed to load MONGO_DB_USE configuration.");
 
         if (!mongoDBUseResult.getData()) {
-            MongoDBModule.MONGO_DB_USE = false;
-            clearDependentModules();
-            return ProcessingResult.success(LogStatus.INFO, "MongoDB configurations loading was skipped because MongoDB usage is disabled.", true);
+            // usage disabled: the dependent variables are irrelevant —
+            // the candidate carries MONGO_DB_USE=false with every other
+            // field null, exactly like the old clearDependentModules()
+            // null-writes did
+            return ProcessingResult.success(LogStatus.INFO, "MongoDB configurations loading was skipped because MongoDB usage is disabled.",
+                new MongoDBConfig(false, null, null, null, null, null, null, null, null));
         }
 
         // network
@@ -72,65 +72,72 @@ public class MongoDBModule_EnvLoader {
 
             mongoDBAuthResult.getSuccess()
         ) {
-            MongoDBModule.MONGO_DB_USE = true;
+            MongoDBConfig candidate = new MongoDBConfig(
+                true,
+                mongoDBHostResult.getData(),
+                mongoDBPortResult.getData(),
+                mongoDBAuthResult.getData(),
+                infrastructureDBNameResult.getData(),
+                serviceCollectionNameResult.getData(),
+                configsCollectionNameResult.getData(),
+                servicesReportsCollectionNameResult.getData(),
+                tokensCollectionNameResult.getData()
+            );
 
-            MongoDBModule.MONGO_DB_HOST = mongoDBHostResult.getData();
-            MongoDBModule.MONGO_DB_PORT = mongoDBPortResult.getData();
-
-            MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME = infrastructureDBNameResult.getData();
-            MongoDBModule.SERVICES_COLLECTION_NAME = serviceCollectionNameResult.getData();
-            MongoDBModule.CONFIGS_COLLECTION_NAME = configsCollectionNameResult.getData();
-            MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME = servicesReportsCollectionNameResult.getData();
-            MongoDBModule.TOKENS_COLLECTION_NAME = tokensCollectionNameResult.getData();
-
-            MongoDBModule.MONGO_DB_AUTH = mongoDBAuthResult.getData();
-
-            return ProcessingResult.success(LogStatus.INFO, "MongoDB configurations were loaded successfully.", true);
+            return ProcessingResult.success(LogStatus.INFO, "MongoDB configurations were loaded successfully.", candidate);
         }
 
         return ProcessingResult.error(LogStatus.ERROR, "Failed to load one or more MongoDB configurations.");
     }
 
-    private boolean validate() {
-        if (MongoDBModule.MONGO_DB_USE == null) {
+    // validates the CANDIDATE holder BEFORE it is published — the old
+    // code validated the already-written static fields, so a validation
+    // failure still left the torn values visible; now a rejected
+    // candidate never reaches MongoDBModule at all (it is published
+    // with wereLoaded=false only to preserve the observable
+    // "loaded-but-invalid" flag semantics)
+    private boolean validate(
+        MongoDBConfig candidate
+    ) {
+        if (candidate == null || candidate.getMongoDbUse() == null) {
             ProcessingResult.error(LogStatus.ERROR, "Variable [MONGO_DB_USE] is null.");
             return false;
         }
 
-        if (!MongoDBModule.MONGO_DB_USE)
+        if (!candidate.getMongoDbUse())
             return true;
 
-        if (MongoDBModule.MONGO_DB_HOST == null) {
+        if (candidate.getMongoDbHost() == null) {
             ProcessingResult.error(LogStatus.ERROR, "Variable [MONGO_DB_HOST] is null.");
             return false;
         }
-        if (MongoDBModule.MONGO_DB_PORT == null) {
+        if (candidate.getMongoDbPort() == null) {
             ProcessingResult.error(LogStatus.ERROR, "Variable [MONGO_DB_PORT] is null.");
             return false;
         }
 
-        if (MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME == null) {
+        if (candidate.getInfrastructureDataBaseName() == null) {
             ProcessingResult.error(LogStatus.ERROR, "Variable [INFRASTRUCTURE_DATA_BASE_NAME] is null.");
             return false;
         }
-        if (MongoDBModule.SERVICES_COLLECTION_NAME == null) {
+        if (candidate.getServicesCollectionName() == null) {
             ProcessingResult.error(LogStatus.ERROR, "Variable [SERVICES_COLLECTION_NAME] is null.");
             return false;
         }
-        if (MongoDBModule.CONFIGS_COLLECTION_NAME == null) {
+        if (candidate.getConfigsCollectionName() == null) {
             ProcessingResult.error(LogStatus.ERROR, "Variable [CONFIGS_COLLECTION_NAME] is null.");
             return false;
         }
-        if (MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME == null) {
+        if (candidate.getServicesReportsCollectionName() == null) {
             ProcessingResult.error(LogStatus.ERROR, "Variable [SERVICES_REPORTS_COLLECTION_NAME] is null.");
             return false;
         }
-        if (MongoDBModule.TOKENS_COLLECTION_NAME == null) {
+        if (candidate.getTokensCollectionName() == null) {
             ProcessingResult.error(LogStatus.ERROR, "Variable [TOKENS_COLLECTION_NAME] is null.");
             return false;
         }
 
-        if (MongoDBModule.MONGO_DB_AUTH == null) {
+        if (candidate.getMongoDbAuth() == null) {
             ProcessingResult.error(LogStatus.ERROR, "Variable [MONGO_DB_AUTH] is null.");
             return false;
         }
@@ -140,20 +147,29 @@ public class MongoDBModule_EnvLoader {
 
     public ProcessingResult<Boolean> processing() {
         try {
-            ProcessingResult<Boolean> loadResult = tryToLoad();
+            ProcessingResult<MongoDBConfig> loadResult = tryToLoad();
             if (!loadResult.getSuccess()) {
-                MongoDBModule.WERE_LOADED = false;
+                MongoDBModule.publish(MongoDBModuleState.empty());
                 return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, failed to load MongoDB configurations.");
             }
 
-            MongoDBModule.WERE_LOADED = validate();
-            if (!MongoDBModule.WERE_LOADED)
+            MongoDBConfig candidate = loadResult.getData();
+            boolean wereLoaded = validate(candidate);
+
+            // single atomic publication: the candidate config and the
+            // wereLoaded flag become visible to every reader at once —
+            // a validation failure publishes the candidate with
+            // wereLoaded=false, mirroring the old "fields written but
+            // WERE_LOADED=false" observable state
+            MongoDBModule.publish(new MongoDBModuleState(candidate, wereLoaded));
+
+            if (!wereLoaded)
                 return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, MongoDB configurations validation failed.");
 
             return ProcessingResult.success(LogStatus.INFO, "MongoDB configurations were processed successfully.", true);
         }
         catch (Exception e) {
-            MongoDBModule.WERE_LOADED = false;
+            MongoDBModule.publish(MongoDBModuleState.empty());
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while loading MongoDB configurations.", e);
         }
     }

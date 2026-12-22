@@ -8,15 +8,18 @@ import io.github.dp3510.core.tools.Output;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
+import io.github.dp3510.infra_plane.modules.MongoDBConfig;
 import io.github.dp3510.infra_plane.modules.MongoDBModule;
+import io.github.dp3510.infra_plane.modules.MongoDBModuleState;
 import io.github.dp3510.infra_plane.modules.SpringRuntimeModule;
 import io.github.dp3510.infra_plane.setters.MongoDBSetter;
 
 public class MongoStatusCommand implements LxNonInteractiveCommandInt {
 
-    // per-collection probe rows: spaced display label -> MongoDBModule
-    // collection name static, resolved lazily inside processing so a
-    // mid-command statics rewrite is observed. The labels are spaced
+    // per-collection probe rows: spaced display label -> MongoDBConfig
+    // collection-name getter, resolved lazily inside processing so the
+    // names are read from the single state snapshot captured at the top
+    // of the run. The labels are spaced
     // on purpose: core Output.isSensitiveName redacts compact names
     // containing the "token" substring, and "TOKENS COLLECTION" takes
     // the spaced-token equals-match path ("tokens" != "token") so the
@@ -33,17 +36,22 @@ public class MongoStatusCommand implements LxNonInteractiveCommandInt {
         try {
             LinkedHashMap<String, Object> outputRows = new LinkedHashMap<>();
 
-            // module statics are always printed, even when mongo is
-            // disabled or the spring context is down; only flags and
-            // names are shown, never secret values
-            outputRows.put("MONGO_DB_USE", MongoDBModule.MONGO_DB_USE);
-            outputRows.put("WERE_LOADED", MongoDBModule.WERE_LOADED);
-            outputRows.put("MONGO_DB_HOST", MongoDBModule.MONGO_DB_HOST);
-            outputRows.put("MONGO_DB_PORT", MongoDBModule.MONGO_DB_PORT);
-            outputRows.put("MONGO_DB_AUTH", MongoDBModule.MONGO_DB_AUTH);
-            outputRows.put("INFRASTRUCTURE_DATA_BASE_NAME", MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME);
+            // ONE volatile state read for the whole run: the module
+            // state is an immutable published snapshot, so every row
+            // below reports a consistent configuration even if a
+            // [$ rb-modules] republish lands mid-command. Only flags
+            // and names are shown, never secret values
+            MongoDBModuleState mongoState = MongoDBModule.state();
+            MongoDBConfig mongoConfig = mongoState.getConfig();
 
-            boolean mongoEnabled = Boolean.TRUE.equals(MongoDBModule.MONGO_DB_USE) && MongoDBModule.WERE_LOADED;
+            outputRows.put("MONGO_DB_USE", mongoConfig.getMongoDbUse());
+            outputRows.put("WERE_LOADED", mongoState.getWereLoaded());
+            outputRows.put("MONGO_DB_HOST", mongoConfig.getMongoDbHost());
+            outputRows.put("MONGO_DB_PORT", mongoConfig.getMongoDbPort());
+            outputRows.put("MONGO_DB_AUTH", mongoConfig.getMongoDbAuth());
+            outputRows.put("INFRASTRUCTURE_DATA_BASE_NAME", mongoConfig.getInfrastructureDataBaseName());
+
+            boolean mongoEnabled = Boolean.TRUE.equals(mongoConfig.getMongoDbUse()) && mongoState.getWereLoaded();
 
             MongoDBSetter.MongoCollectionFactory factory = fetchCollectionFactory();
 
@@ -60,7 +68,7 @@ public class MongoStatusCommand implements LxNonInteractiveCommandInt {
             outputRows.put("CONNECTION", !mongoEnabled ? "SKIPPED" : connectionOk ? "OK" : clientAvailable ? "FAILED" : "UNKNOWN");
 
             for (int i = 0; i < COLLECTION_KEYS.length; i++) {
-                outputRows.put(COLLECTION_KEYS[i], resolveCollectionStatus(factory, mongoEnabled, connectionOk, COLLECTION_KEYS[i]));
+                outputRows.put(COLLECTION_KEYS[i], resolveCollectionStatus(factory, mongoEnabled, connectionOk, mongoConfig, COLLECTION_KEYS[i]));
             }
 
             Output.printSection("Mongo status", outputRows);
@@ -106,6 +114,7 @@ public class MongoStatusCommand implements LxNonInteractiveCommandInt {
         MongoDBSetter.MongoCollectionFactory factory,
         boolean mongoEnabled,
         boolean connectionOk,
+        MongoDBConfig mongoConfig,
         String collectionKey
     ) {
         try {
@@ -115,8 +124,8 @@ public class MongoStatusCommand implements LxNonInteractiveCommandInt {
             if (!connectionOk)
                 return "UNKNOWN";
 
-            String dataBaseName = MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME;
-            String collectionName = resolveCollectionName(collectionKey);
+            String dataBaseName = mongoConfig.getInfrastructureDataBaseName();
+            String collectionName = resolveCollectionName(mongoConfig, collectionKey);
 
             if (dataBaseName == null || collectionName == null)
                 return "UNKNOWN";
@@ -130,20 +139,21 @@ public class MongoStatusCommand implements LxNonInteractiveCommandInt {
     }
 
     private String resolveCollectionName(
+        MongoDBConfig mongoConfig,
         String collectionKey
     ) {
         try {
             if ("SERVICES COLLECTION".equals(collectionKey))
-                return MongoDBModule.SERVICES_COLLECTION_NAME;
+                return mongoConfig.getServicesCollectionName();
 
             if ("CONFIGS COLLECTION".equals(collectionKey))
-                return MongoDBModule.CONFIGS_COLLECTION_NAME;
+                return mongoConfig.getConfigsCollectionName();
 
             if ("SERVICES REPORTS COLLECTION".equals(collectionKey))
-                return MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME;
+                return mongoConfig.getServicesReportsCollectionName();
 
             if ("TOKENS COLLECTION".equals(collectionKey))
-                return MongoDBModule.TOKENS_COLLECTION_NAME;
+                return mongoConfig.getTokensCollectionName();
 
             return null;
         }
