@@ -4,10 +4,15 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 // mvn
+import com.mongodb.DuplicateKeyException;
+import com.mongodb.MongoBulkWriteException;
+import com.mongodb.bulk.BulkWriteError;
 import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.gridfs.GridFSBucket;
@@ -29,6 +34,7 @@ import com.mongodb.client.model.Sorts;
 import com.mongodb.client.model.Updates;
 import com.mongodb.client.model.WriteModel;
 import com.mongodb.client.result.DeleteResult;
+import com.mongodb.client.result.UpdateResult;
 
 import org.bson.Document;
 import org.bson.conversions.Bson;
@@ -42,6 +48,8 @@ import static com.mongodb.client.model.Filters.or;
 
 import org.springframework.stereotype.Repository;
 // core
+import io.github.dp3510.core.core.ModuleManager;
+import io.github.dp3510.core.interfaces.environment.LxEnvironmentInt;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
@@ -81,6 +89,20 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
     private static final int UNIVERSAL_SCAN_PAGE_SIZE_CEILING = 10000;
     private static final Pattern TIME_FIELD_PATTERN = Pattern.compile("^[A-Za-z_][A-Za-z0-9_.]*$");
 
+    // st-16 (perf F4 / decision D6): the scan-index creation policy is
+    // read PER CALL through ModuleManager.getEnvironment() — the
+    // INFRA_PLANE_ADMIN_DATABASES precedent — so a [$ env-edit]/
+    // [$ rb-modules] reload changes behavior without a restart and no
+    // builder wiring is needed. POLICY unset/blank resolves to the
+    // D6-approved "allowlist" default; FIELDS is the comma-separated
+    // timeField allowlist consulted only under "allowlist"; an
+    // unrecognized POLICY value fails closed (never creates)
+    private static final String SCAN_INDEX_POLICY_ENV_KEY = "INFRA_PLANE_SCAN_INDEX_POLICY";
+    private static final String SCAN_INDEX_FIELDS_ENV_KEY = "INFRA_PLANE_SCAN_INDEX_FIELDS";
+    private static final String SCAN_INDEX_POLICY_AUTO = "auto";
+    private static final String SCAN_INDEX_POLICY_ALLOWLIST = "allowlist";
+    private static final String SCAN_INDEX_POLICY_NEVER = "never";
+
     private final MongoDBSetter.MongoCollectionFactory FACTORY;
     private volatile InfraPlanePerformanceModule performanceConfig;
     // keys "dataBaseName.collectionName.timeField" of the compound
@@ -88,8 +110,16 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
     // only SUCCESSFUL ensures are cached — a failed createIndex is never
     // recorded so the next request retries it. Racy first-accesses may
     // issue a benign duplicate idempotent createIndex (same spec is a
-    // server-side no-op), which is the pinned concurrency semantic
+    // server-side no-op), which is the pinned concurrency semantic.
+    // Bounded by INFRA_PLANE_SCAN_INDEX_CACHE_MAX_SIZE (st-16): on
+    // overflow new markers simply are not cached, so the next call
+    // re-issues the idempotent createIndex — bounded RAM, honest retry
     private final ConcurrentHashMap<String, Boolean> ensuredScanIndexes = new ConcurrentHashMap<>();
+    // indexKeys whose policy-skip WARNING was already emitted — bounds
+    // the "one-time WARNING" of the never/non-allowlisted path to once
+    // per (db,collection,timeField); same CACHE_MAX_SIZE bound, overflow
+    // stops recording so extra keys warn again per call (bounded RAM)
+    private final Set<String> warnedScanIndexSkips = ConcurrentHashMap.newKeySet();
     
     // CONSTRUCTORS
     public Universal_RepositoryImpl(
@@ -271,9 +301,54 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
         }
     }
 
+    // COUNT BY TIME RANGE (st-22 / A1)
+    // the countDocuments equivalent of the scan: the SAME validated
+    // range inputs and the SAME gte(from)/lt(to) filter, served by the
+    // same ensured compound index. limit/cursor are paging-only fields
+    // of TimeRangeScanRequest and do NOT narrow the count — the result
+    // always covers the whole [fromInclusive, toExclusive) window, so a
+    // caller counting a paged scan must not expect the count of a page
+    @Override
+    public ProcessingResult<Long> countByTimeRange(
+        String dataBaseName,
+        String collectionName,
+        TimeRangeScanRequest request
+    ) {
+        try {
+            ProcessingResult<MongoCollection<Document>> collectionResult = FACTORY.getCollection(dataBaseName, collectionName);
+            if (!collectionResult.getSuccess()) return ProcessingResult.error(collectionResult.getLog());
+
+            ProcessingResult<TimeRangeBounds> boundsResult = resolveTimeRangeBounds(request);
+            if (!boundsResult.getSuccess()) return ProcessingResult.error(boundsResult.getLog());
+
+            TimeRangeBounds bounds = boundsResult.getData();
+
+            // shares the scan's ensured (timeField ASC, _id ASC) index so
+            // a repeated count on the same (db, collection, timeField)
+            // reuses it; the once-per-key cache and the never-cache-
+            // failures semantics are identical to the scan path
+            ProcessingResult<Boolean> indexResult = ensureScanIndex(
+                collectionResult.getData(), dataBaseName, collectionName, bounds.timeField);
+            if (!indexResult.getSuccess()) return ProcessingResult.error(indexResult.getLog());
+
+            Bson rangeFilter = and(gte(bounds.timeField, bounds.fromInclusive), lt(bounds.timeField, bounds.toExclusive));
+
+            long count = collectionResult.getData().countDocuments(rangeFilter);
+
+            return ProcessingResult.success(LogStatus.INFO, "Data counted by time range successfully.", count);
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION,
+                "Exception while counting data by time range, in collection [" + collectionName + "], in database [" + dataBaseName + "]", e);
+        }
+    }
+
     // WRITE
     @Override
     public ProcessingResult<String> place(String dataBaseName, String collectionName, Document bodyDocument) {
+        // hoisted so the duplicate-key catch below can name the id
+        // without re-reading a possibly-null bodyDocument
+        String id = null;
         try {
             ProcessingResult<MongoCollection<Document>> collectionResult = FACTORY.getCollection(dataBaseName, collectionName);
             if (!collectionResult.getSuccess()) 
@@ -282,15 +357,22 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
             if (bodyDocument == null || bodyDocument.isEmpty()) 
                 return ProcessingResult.error(LogStatus.ERROR,"BodyDocument to place is empty.");
             
-            String id = bodyDocument.getString("_id");
+            id = bodyDocument.getString("_id");
             if (id == null || id.isEmpty()) 
                 return ProcessingResult.error(LogStatus.ERROR,"BodyDocument to place doesn`t contain [_id] param.");
             
-            if (collectionResult.getData().find(eq("_id", id)).first() !=  null)
-                return ProcessingResult.error(LogStatus.WARNING, "Data to place by id [" + id + "] already exist.");
-
+            // st-33 (perf F6 / concurrency F4): no find().first()
+            // existence pre-check — the unique _id index is the atomic
+            // guard. A repeated or concurrently racing place loses the
+            // insert and surfaces as DuplicateKeyException (E11000),
+            // mapped to WARNING below — the same shape as the entity
+            // repositories' st-08 fix and the placeMany bulk path
             collectionResult.getData().insertOne(bodyDocument);
             return ProcessingResult.success(LogStatus.INFO,"Data placed successfully.");
+        }
+        catch (DuplicateKeyException e) {
+            return ProcessingResult.error(LogStatus.WARNING,
+                "Data to place by id [" + id + "] already exists.");
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, 
@@ -309,10 +391,34 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
 
             if (bodies == null || bodies.isEmpty()) return ProcessingResult.error(LogStatus.ERROR, "Variable bodies is null or empty");
 
+            // st-13 (S6): every document must carry a non-empty string
+            // _id — placeMany previously let _id-less documents through
+            // and the server minted ObjectIds, silently diverging from
+            // the place/replaceById identity contract. The whole request
+            // is rejected (WARNING, no partial accept) with the offender
+            // count so the caller can fix the payload and retry
+            int missingIdCount = 0;
+            for (Document body : bodies) {
+                Object id = body == null ? null : body.get("_id");
+                if (!(id instanceof String) || ((String) id).isEmpty())
+                    missingIdCount++;
+            }
+            if (missingIdCount > 0)
+                return ProcessingResult.error(LogStatus.WARNING,
+                    "Request rejected: [" + missingIdCount + "] of [" + bodies.size() + "] documents do not carry a non-empty string [_id]; place-many requires every document to declare its _id.");
+
             int batchSize = performanceConfig().getUniversalBatchSize();
             ProcessingResult<List<int[]>> rangesResult = BatchingSupport.chunkRanges(bodies.size(), batchSize);
             if (!rangesResult.getSuccess())
                 return ProcessingResult.error(rangesResult.getLog());
+
+            // ordered bulk semantics (st-09): every chunk stops at its
+            // first failure so a mid-batch error can never leave an
+            // unknowable partial application; processedCount tracks the
+            // documents committed by the fully completed chunks so the
+            // error result can state the committed prefix honestly —
+            // a retry can then never silently double-apply them
+            long processedCount = 0;
 
             for (int i = 0; i < rangesResult.getData().size(); i++) {
                 int[] range = rangesResult.getData().get(i);
@@ -324,7 +430,43 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
                     operations.add(new InsertOneModel<Document>(chunkBodies.get(j)));
                 }
 
-                collectionResult.getData().bulkWrite(operations, new BulkWriteOptions().ordered(false));
+                try {
+                    collectionResult.getData().bulkWrite(operations, new BulkWriteOptions().ordered(true));
+                    processedCount += chunkBodies.size();
+                }
+                catch (MongoBulkWriteException bulkException) {
+                    // ordered mode: every op BEFORE the first write
+                    // error's index is committed, the failing op and
+                    // everything after it was never attempted; the
+                    // driver (mongodb-driver 5.13) does NOT report a
+                    // committed count, so the chunk prefix is inferred
+                    // from the first error index
+                    long committedInChunk = committedPrefixCount(bulkException, operations.size());
+                    long committedTotal = committedInChunk < 0 ? processedCount : processedCount + committedInChunk;
+
+                    // st-33: when EVERY write error is a duplicate-key
+                    // code the failure is a client-side _id conflict —
+                    // WARNING, not EXCEPTION; the committed prefix is
+                    // still reported honestly so a retry never
+                    // double-applies it. Mixed/non-dup failures stay
+                    // EXCEPTION
+                    if (allDuplicateKeyErrors(bulkException))
+                        return ProcessingResult.error(LogStatus.WARNING,
+                            "Duplicate key conflict while placing many data in collection [" + collectionName + "], in database [" + dataBaseName + "] — processed " + committedTotal + " of " + bodies.size() + " documents before failure.",
+                            bulkException);
+
+                    return ProcessingResult.error(LogStatus.EXCEPTION,
+                        "Exception while placing many data in collection [" + collectionName + "], in database [" + dataBaseName + "] — processed " + committedTotal + " of " + bodies.size() + " documents before failure.",
+                        bulkException);
+                }
+                catch (Exception chunkException) {
+                    // a non-bulk failure leaves the current chunk's
+                    // outcome unknown; only the fully completed chunks
+                    // can be counted honestly
+                    return ProcessingResult.error(LogStatus.EXCEPTION,
+                        "Exception while placing many data in collection [" + collectionName + "], in database [" + dataBaseName + "] — processed " + processedCount + " of " + bodies.size() + " documents before failure; the failing chunk outcome is unknown.",
+                        chunkException);
+                }
             }
 
             return ProcessingResult.success(LogStatus.INFO, "Successfully placed many data.");
@@ -353,7 +495,13 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
             if (id == null || id.isEmpty()) 
                 return ProcessingResult.error(LogStatus.ERROR, "BodyDocument to replace doesn`t contain [_id] param.");
             
-            collectionResult.getData().replaceOne(eq("_id", id), bodyDocument);
+            // st-13 (S6): no-match honesty — a replaceOne that matched
+            // nothing is a WARNING, not a silent "replaced" success
+            UpdateResult result = collectionResult.getData().replaceOne(eq("_id", id), bodyDocument);
+            if (result.getMatchedCount() == 0)
+                return ProcessingResult.error(LogStatus.WARNING,
+                    "No document matched id [" + id + "] in collection [" + collectionName + "] in database [" + dataBaseName + "]; nothing was replaced.");
+
             return ProcessingResult.success(LogStatus.INFO, "Data replaced by id successfully.");
         }
         catch(Exception e) {
@@ -384,6 +532,12 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
             if (!rangesResult.getSuccess())
                 return ProcessingResult.error(rangesResult.getLog());
 
+            // ordered bulk semantics (st-09): same committed-prefix
+            // contract as placeMany — a mid-batch failure reports the
+            // documents committed before it so retries cannot
+            // double-apply them
+            long processedCount = 0;
+
             for (int i = 0; i < rangesResult.getData().size(); i++) {
                 int[] range = rangesResult.getData().get(i);
                 List<Document> chunkBodies = bodies.subList(range[0], range[1]);
@@ -396,7 +550,23 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
                     operations.add(new ReplaceOneModel<Document>(eq("_id", id), chunkBodies.get(j)));
                 }
 
-                collectionResult.getData().bulkWrite(operations, new BulkWriteOptions().ordered(false));
+                try {
+                    collectionResult.getData().bulkWrite(operations, new BulkWriteOptions().ordered(true));
+                    processedCount += chunkBodies.size();
+                }
+                catch (MongoBulkWriteException bulkException) {
+                    long committedInChunk = committedPrefixCount(bulkException, operations.size());
+                    long committedTotal = committedInChunk < 0 ? processedCount : processedCount + committedInChunk;
+
+                    return ProcessingResult.error(LogStatus.EXCEPTION,
+                        "Exception while replacing many data by id, in collection [" + collectionName + "], in database [" + dataBaseName + "] — processed " + committedTotal + " of " + bodies.size() + " documents before failure.",
+                        bulkException);
+                }
+                catch (Exception chunkException) {
+                    return ProcessingResult.error(LogStatus.EXCEPTION,
+                        "Exception while replacing many data by id, in collection [" + collectionName + "], in database [" + dataBaseName + "] — processed " + processedCount + " of " + bodies.size() + " documents before failure; the failing chunk outcome is unknown.",
+                        chunkException);
+                }
             }
 
             return ProcessingResult.success(LogStatus.INFO, "Successfully replaced many data by id.");
@@ -642,7 +812,13 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
 
             if (id == null || id.isEmpty()) return ProcessingResult.error(LogStatus.ERROR, "Varaible [id] is null or empty.");
 
-            collectionResult.getData().deleteOne(eq("_id", id));
+            // st-13 (S6): no-match honesty — a deleteOne that removed
+            // nothing is a WARNING, not a silent "removed" success
+            DeleteResult result = collectionResult.getData().deleteOne(eq("_id", id));
+            if (result.getDeletedCount() == 0)
+                return ProcessingResult.error(LogStatus.WARNING,
+                    "No document matched id [" + id + "] in collection [" + collectionName + "] in database [" + dataBaseName + "]; nothing was removed.");
+
             return ProcessingResult.success(LogStatus.INFO, "Data removed successfully.");
         }
         catch (Exception e) {
@@ -669,13 +845,26 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
                 return ProcessingResult.error(rangesResult.getLog());
 
             long deletedCount = 0;
+            // ids covered by the fully completed chunks — deleteMany is
+            // a single command per chunk (no per-op index to infer a
+            // prefix from), so a mid-loop failure can only honestly
+            // report the ids of the chunks that finished (st-09)
+            long processedIds = 0;
 
             for (int i = 0; i < rangesResult.getData().size(); i++) {
                 int[] range = rangesResult.getData().get(i);
                 List<String> chunkIds = ids.subList(range[0], range[1]);
 
-                DeleteResult result = collectionResult.getData().deleteMany(in("_id", chunkIds));
-                deletedCount += result.getDeletedCount();
+                try {
+                    DeleteResult result = collectionResult.getData().deleteMany(in("_id", chunkIds));
+                    deletedCount += result.getDeletedCount();
+                    processedIds += chunkIds.size();
+                }
+                catch (Exception chunkException) {
+                    return ProcessingResult.error(LogStatus.EXCEPTION,
+                        "Exception while removing many data by id [" + ids.toString() + "], in collection [" + collectionName + "], in database [" + dataBaseName + "] — processed " + processedIds + " of " + ids.size() + " ids before failure; the failing chunk outcome is unknown.",
+                        chunkException);
+                }
             }
 
             return ProcessingResult.success(LogStatus.INFO, "Successfully removed many data by id, [" + deletedCount + "].");
@@ -686,24 +875,69 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
         }
     }
 
-    // TIME-RANGE SCAN
-    // single indexed range query per page: filter gte(timeField, from)
-    // AND lt(timeField, to) AND the strictly-after cursor resume
-    // predicate, sort compound (timeField ASC, _id ASC), limit
-    // pageSize + 1 as the hasMore probe. Unlike the chunked "many" ops
-    // above this is deliberately NOT an execution-engine workload: the
-    // result is one bounded page that fits the synchronous request
-    // contract, so no payload side channels are needed
-    private ProcessingResult<TimeRangeDocumentsPage> scanByTimeRange(
-        String dataBaseName,
-        String collectionName,
-        TimeRangeScanRequest request,
-        boolean idsOnly
+    // infers the committed prefix of a failed ORDERED bulkWrite from the
+    // first write error's index: every operation before that index was
+    // committed, the failing operation and all later operations were
+    // never attempted; mongodb-driver 5.13 does NOT report a committed
+    // count, so the first error index is the only honest source. The
+    // result is clamped to [0, chunkSize]. Returns -1 when the exception
+    // carries no usable write errors — the chunk's outcome is then
+    // unknowable and the caller must count only the fully completed
+    // chunks
+    private long committedPrefixCount(
+        MongoBulkWriteException bulkException,
+        int chunkSize
     ) {
         try {
-            ProcessingResult<MongoCollection<Document>> collectionResult = FACTORY.getCollection(dataBaseName, collectionName);
-            if (!collectionResult.getSuccess()) return ProcessingResult.error(collectionResult.getLog());
+            List<BulkWriteError> writeErrors = bulkException.getWriteErrors();
+            if (writeErrors == null || writeErrors.isEmpty()) return -1;
 
+            long firstErrorIndex = writeErrors.get(0).getIndex();
+            if (firstErrorIndex < 0) return 0;
+            if (firstErrorIndex > chunkSize) return chunkSize;
+            return firstErrorIndex;
+        }
+        catch (Exception e) {
+            return -1;
+        }
+    }
+
+    // st-33: true when EVERY write error in a failed bulkWrite carries
+    // a duplicate-key code (11000/11001/12582/16460 — the same set the
+    // driver maps to DuplicateKeyException for single writes). A mixed
+    // failure (dup + anything else) or an error list the driver did
+    // not populate stays non-dup so the caller keeps EXCEPTION
+    // semantics; an empty error list is NOT treated as duplicate-only
+    private boolean allDuplicateKeyErrors(
+        MongoBulkWriteException bulkException
+    ) {
+        try {
+            List<BulkWriteError> writeErrors = bulkException.getWriteErrors();
+            if (writeErrors == null || writeErrors.isEmpty()) return false;
+
+            for (BulkWriteError writeError : writeErrors) {
+                int code = writeError.getCode();
+                if (code != 11000 && code != 11001 && code != 12582 && code != 16460)
+                    return false;
+            }
+            return true;
+        }
+        catch (Exception e) {
+            return false;
+        }
+    }
+
+    // TIME-RANGE SCAN
+    // validated range inputs shared by the scan core and countByTimeRange:
+    // the timeField grammar, the required boxed bounds and the from <= to
+    // ordering produce the IDENTICAL ERROR rejections on both paths, so a
+    // request the scan rejects is rejected the same way by the count.
+    // Paging fields (limit, cursor) are deliberately NOT validated here —
+    // they are scan-page concerns the count ignores by contract
+    private ProcessingResult<TimeRangeBounds> resolveTimeRangeBounds(
+        TimeRangeScanRequest request
+    ) {
+        try {
             if (request == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [request] is null.");
 
             String timeField = request.getTimeField();
@@ -727,6 +961,60 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
             if (toExclusive == null) return ProcessingResult.error(LogStatus.ERROR, "Variable [toExclusive] is required but absent.");
 
             if (fromInclusive > toExclusive) return ProcessingResult.error(LogStatus.ERROR, "Variable [fromInclusive] is greater than [toExclusive].");
+
+            return ProcessingResult.successWithoutOutput(LogStatus.INFO,
+                "Time range bounds resolved successfully.",
+                new TimeRangeBounds(timeField, fromInclusive, toExclusive));
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while resolving time range bounds.", e);
+        }
+    }
+
+    // immutable carrier for the validated range inputs — the boxed Longs
+    // keep the explicit-bound contract (absent bounds are null and were
+    // already rejected, never silently defaulted)
+    private static final class TimeRangeBounds {
+
+        private final String timeField;
+        private final Long fromInclusive;
+        private final Long toExclusive;
+
+        private TimeRangeBounds(
+            String timeField,
+            Long fromInclusive,
+            Long toExclusive
+        ) {
+            this.timeField = timeField;
+            this.fromInclusive = fromInclusive;
+            this.toExclusive = toExclusive;
+        }
+    }
+
+    // single indexed range query per page: filter gte(timeField, from)
+    // AND lt(timeField, to) AND the strictly-after cursor resume
+    // predicate, sort compound (timeField ASC, _id ASC), limit
+    // pageSize + 1 as the hasMore probe. Unlike the chunked "many" ops
+    // above this is deliberately NOT an execution-engine workload: the
+    // result is one bounded page that fits the synchronous request
+    // contract, so no payload side channels are needed
+    private ProcessingResult<TimeRangeDocumentsPage> scanByTimeRange(
+        String dataBaseName,
+        String collectionName,
+        TimeRangeScanRequest request,
+        boolean idsOnly
+    ) {
+        try {
+            ProcessingResult<MongoCollection<Document>> collectionResult = FACTORY.getCollection(dataBaseName, collectionName);
+            if (!collectionResult.getSuccess()) return ProcessingResult.error(collectionResult.getLog());
+
+            ProcessingResult<TimeRangeBounds> boundsResult = resolveTimeRangeBounds(request);
+            if (!boundsResult.getSuccess()) return ProcessingResult.error(boundsResult.getLog());
+
+            TimeRangeBounds bounds = boundsResult.getData();
+            String timeField = bounds.timeField;
+            Long fromInclusive = bounds.fromInclusive;
+            Long toExclusive = bounds.toExclusive;
 
             Integer requestedLimit = request.getLimit();
             if (requestedLimit != null && requestedLimit < 1) return ProcessingResult.error(LogStatus.ERROR, "Variable [limit] must be >= 1.");
@@ -815,7 +1103,14 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
     // is retried by the next request instead of disabling the scan
     // permanently. Racy first-accesses may both reach createIndex — the
     // same-spec create is idempotent server-side, so the duplicate is
-    // benign and both threads record the same TRUE marker
+    // benign and both threads record the same TRUE marker.
+    // st-16 (P4/D6): creation is gated per call by
+    // INFRA_PLANE_SCAN_INDEX_POLICY — "auto" keeps the historical
+    // behavior, "allowlist" (the default when unset/blank) creates only
+    // for timeFields listed in INFRA_PLANE_SCAN_INDEX_FIELDS, "never"
+    // and any unrecognized value never create; a skipped ensure still
+    // returns SUCCESS so the scan runs unindexed, emitting a bounded
+    // one-time WARNING per index key
     private ProcessingResult<Boolean> ensureScanIndex(
         MongoCollection<Document> collection,
         String dataBaseName,
@@ -829,8 +1124,26 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
                 return ProcessingResult.success(LogStatus.INFO, "The time-range scan index is already ensured.", true);
             }
 
+            String skipReason = scanIndexCreationSkipReason(timeField);
+            if (skipReason != null) {
+                boolean firstWarning = markScanIndexSkipWarned(indexKey);
+                String message = "The time-range scan index on [" + timeField + "], in collection [" +
+                    collectionName + "], in database [" + dataBaseName + "] was not ensured (" + skipReason +
+                    "); the scan runs without it.";
+                if (firstWarning) {
+                    return ProcessingResult.success(LogStatus.WARNING,
+                        message + " Set [" + SCAN_INDEX_POLICY_ENV_KEY + "]/[" + SCAN_INDEX_FIELDS_ENV_KEY +
+                        "] to allow index creation.", true);
+                }
+                return ProcessingResult.success(LogStatus.INFO, message + " (warning already emitted)", true);
+            }
+
             collection.createIndex(Indexes.compoundIndex(Indexes.ascending(timeField), Indexes.ascending("_id")));
-            this.ensuredScanIndexes.put(indexKey, Boolean.TRUE);
+
+            int cacheMaxSize = performanceConfig().getScanIndexCacheMaxSize();
+            if (cacheMaxSize < 0 || this.ensuredScanIndexes.size() < cacheMaxSize) {
+                this.ensuredScanIndexes.putIfAbsent(indexKey, Boolean.TRUE);
+            }
 
             return ProcessingResult.success(LogStatus.INFO, "The time-range scan index was ensured.", true);
         }
@@ -838,6 +1151,71 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
             return ProcessingResult.error(LogStatus.EXCEPTION,
                 "Exception while ensuring the time-range scan index on [" + timeField + "], in collection [" + collectionName + "], in database [" + dataBaseName + "]", e);
         }
+    }
+
+    // returns null when the per-call policy allows creating the index
+    // for this timeField, otherwise the human-readable skip reason;
+    // the environment is read on EVERY call (no caching) so a runtime
+    // env reload takes effect on the next scan — the same contract as
+    // the ADMIN_DATABASES allowlist reads in SecurityController
+    private String scanIndexCreationSkipReason(
+        String timeField
+    ) {
+        try {
+            LxEnvironmentInt environment = ModuleManager.getEnvironment();
+            // no environment published at all (unmanaged dev/test
+            // contexts): preserve the pre-st-16 auto behavior — the D6
+            // allowlist default applies once an environment exists but
+            // leaves POLICY unset
+            if (environment == null) return null;
+
+            String rawPolicy = environment.get(SCAN_INDEX_POLICY_ENV_KEY);
+            String policy = rawPolicy == null ? "" : rawPolicy.trim().toLowerCase(Locale.ROOT);
+
+            if (SCAN_INDEX_POLICY_AUTO.equals(policy)) return null;
+            if (SCAN_INDEX_POLICY_NEVER.equals(policy))
+                return "policy [" + SCAN_INDEX_POLICY_NEVER + "]";
+
+            // unset/blank and "allowlist" share the D6 default path;
+            // anything else fails closed with an explicit reason so a
+            // typo'd knob can never silently re-enable auto-creation
+            if (!policy.isEmpty() && !SCAN_INDEX_POLICY_ALLOWLIST.equals(policy))
+                return "unrecognized policy [" + rawPolicy.trim() + "] treated as [" + SCAN_INDEX_POLICY_NEVER + "]";
+
+            String rawFields = environment.get(SCAN_INDEX_FIELDS_ENV_KEY);
+            if (rawFields != null) {
+                for (String entry : rawFields.split(",")) {
+                    if (entry.trim().equals(timeField)) return null;
+                }
+            }
+
+            return "policy [" + SCAN_INDEX_POLICY_ALLOWLIST + "] and [" + timeField +
+                "] is not in [" + SCAN_INDEX_FIELDS_ENV_KEY + "]";
+        }
+        catch (Exception e) {
+            // env access itself failed: fail closed — never create an
+            // index on a policy that cannot be evaluated
+            ProcessingResult.error(LogStatus.EXCEPTION,
+                "Exception while evaluating " + SCAN_INDEX_POLICY_ENV_KEY + "/" + SCAN_INDEX_FIELDS_ENV_KEY +
+                " for time field [" + timeField + "]; index creation skipped.", e);
+            return "policy evaluation failed";
+        }
+    }
+
+    // records the indexKey in warnedScanIndexSkips and returns true when
+    // THIS call owns the one-time WARNING; an already-warned key returns
+    // false, and a full bounded set returns true without recording so
+    // the warning repeats rather than the map growing past its cap
+    private boolean markScanIndexSkipWarned(
+        String indexKey
+    ) {
+        if (this.warnedScanIndexSkips.contains(indexKey)) return false;
+
+        int cacheMaxSize = performanceConfig().getScanIndexCacheMaxSize();
+        if (cacheMaxSize >= 0 && this.warnedScanIndexSkips.size() >= cacheMaxSize) return true;
+
+        this.warnedScanIndexSkips.add(indexKey);
+        return true;
     }
 
     // resolves a possibly dotted field path ("a.b") down nested
@@ -918,6 +1296,16 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
                     return ProcessingResult.error(LogStatus.WARNING,
                         "Binary artifact [" + artifactId + "] already exist.");
 
+                // overwrite race (GridFS C9/F6): two concurrent
+                // overwrite=true places can both pass this find and
+                // both delete; arbitration is delegated to the unique
+                // metadata.artifactId index ensured at bucket setup —
+                // only one file document wins the insert on
+                // uploadStream.close(), the loser's close throws a
+                // duplicate-key error which the catch below converts
+                // into an EXCEPTION result after abortQuietly discards
+                // its partial upload. Wasted streamed bytes are the
+                // accepted cost; no app-level lock is taken
                 bucket.delete(existingFile.getId());
             }
 
@@ -972,8 +1360,20 @@ public class Universal_RepositoryImpl implements Universal_RepositoryInt{
                 return ProcessingResult.error(LogStatus.WARNING,
                     "No binary artifact found by id [" + artifactId + "] in collection [" + collectionName + "], in database [" + dataBaseName + "].");
 
-            // the download stream is handed to the caller unbuffered;
-            // the servlet response owns closing it
+            // EAGER stream resolution (GridFS C9/F6): openDownloadStream
+            // runs HERE, before the result reaches the controller and
+            // long before the 200 response commits — the driver resolves
+            // the GridFS file document inside openDownloadStream, so a
+            // delete/overwrite racing the find fails THIS call and
+            // surfaces as a clean error result instead of a truncated
+            // 200. The chunk cursor itself still opens lazily on the
+            // first read inside StreamingResponseBody; a delete during
+            // that active read is the documented residual — true
+            // delete-during-read consistency would need GridFS revision
+            // pinning or app-level read locks and is out of scope (the
+            // controller logs mid-stream failures at EXCEPTION). The
+            // download stream is handed to the caller unbuffered; the
+            // servlet response owns closing it
             GridFSDownloadStream downloadStream = bucket.openDownloadStream(file.getId());
 
             String contentType = null;

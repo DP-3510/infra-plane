@@ -1,5 +1,6 @@
 package io.github.dp3510.infra_plane.execution;
 // java
+import java.util.LinkedHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 // mvn
 // core
@@ -14,6 +15,7 @@ import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
 import io.github.dp3510.infra_plane.modules.MongoDBModule;
+import io.github.dp3510.infra_plane.modules.MongoDBModuleState;
 import io.github.dp3510.infra_plane.modules.SpringRuntimeModule;
 
 // submits the saved-entity reload/purge workloads to the core execution
@@ -21,10 +23,15 @@ import io.github.dp3510.infra_plane.modules.SpringRuntimeModule;
 // by every SavedEntityStoreInt module (tokens, services, configs,
 // reports). Each workload is registered ONCE per engine instance
 // (identity-checked so an engine re-creation re-registers cleanly) and
-// a single run-result collector listener stays attached for the
+// a per-engine run-result collector listener stays attached for that
 // engine's lifetime — per-run outcomes are correlated by workload run
 // id, so concurrent or repeated calls never mix results and no
-// listener state accumulates per call.
+// listener state accumulates per call. Run ids are per-engine
+// sequences that restart at 1 on re-creation, so each engine instance
+// gets its OWN collector (engineBinding): a late callback from a dead
+// engine deposits into an orphaned collector no awaitResult reads,
+// which closes the stale-result window a shared clear() could not
+// (st-10 / concurrency-audit F9).
 //
 // Outcome honesty: runWorkloadSync returns success+runId after a
 // bounded drain wait REGARDLESS of the WorkloadOutcome (FAILED/
@@ -44,12 +51,15 @@ public final class SavedEntitiesExecutor {
     // CONSTANTS
     private static final long RUN_RESULT_AWAIT_MILLIS = 2000L;
     private static final long RUN_RESULT_POLL_MILLIS = 10L;
-    private static final int RUN_RESULT_MAP_BOUND = 128;
+    // package-private for the collector bound test (st-10)
+    static final int RUN_RESULT_MAP_BOUND = 128;
     private static final long NO_COUNT_RECORDED = -1L;
 
     // VARIABLES
     private static final Object ENGINE_LOCK = new Object();
-    private static final RunResultCollector RUN_LISTENER = new RunResultCollector();
+    // guarded by ENGINE_LOCK — every read/write happens inside a
+    // reload()/purge() synchronized block
+    private static EngineBinding engineBinding;
     private static final ConcurrentHashMap<String, RegisteredWorkload> REGISTERED_WORKLOADS = new ConcurrentHashMap<>();
 
     // CONSTRUCTORS
@@ -90,11 +100,14 @@ public final class SavedEntitiesExecutor {
                 if (springRuntime == null || !springRuntime.isRunning())
                     return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, the spring application context is not running.");
 
-                // effective mongo availability, NOT WERE_LOADED alone:
+                // effective mongo availability, NOT wereLoaded alone:
                 // MongoDBModule_EnvLoader.validate() returns true early on
-                // MONGO_DB_USE=false, leaving WERE_LOADED=true with null
-                // statics — the reload refetch would then fail per item
-                if (!Boolean.TRUE.equals(MongoDBModule.MONGO_DB_USE) || !MongoDBModule.WERE_LOADED)
+                // MONGO_DB_USE=false, leaving wereLoaded=true with a null
+                // config — the reload refetch would then fail per item.
+                // ONE volatile state read keeps the flag and the config
+                // from the same published snapshot
+                MongoDBModuleState mongoState = MongoDBModule.state();
+                if (!Boolean.TRUE.equals(mongoState.getConfig().getMongoDbUse()) || !mongoState.getWereLoaded())
                     return ProcessingResult.error(LogStatus.ERROR, "Cannot proceed, MongoDB is not available (MONGO_DB_USE=false or configurations not loaded).");
 
                 SavedEntitiesReloadWorkload workload = new SavedEntitiesReloadWorkload(store);
@@ -209,20 +222,19 @@ public final class SavedEntitiesExecutor {
                 executionManager.unregisterWorkload(workloadId);
             }
 
-            if (existing != null && existing.manager != executionManager) {
-                // engine was re-created — run ids restart at 1 on the
-                // new manager while the static collector survives, so
-                // drop every captured outcome before re-registering
-                // (feat-02a r2 hardening note)
-                RUN_LISTENER.clearResults();
-            }
+            // one collector per engine instance — swapped here when
+            // the engine changed so stale callbacks from a dead engine
+            // can never satisfy a new-engine run (run ids restart at 1
+            // per engine). Called on EVERY registration, not only on
+            // engine change, so the first registration binds too.
+            EngineBinding binding = engineBindingFor(executionManager);
 
             ProcessingResult<String> registerResult = executionManager.registerWorkload(workload);
 
             if (!registerResult.getSuccess())
                 return ProcessingResult.error(LogStatus.ERROR, "Cannot register the workload [" + workloadId + "]: " + registerResult.getMessage());
 
-            ProcessingResult<String> listenerResult = executionManager.addRunListener(workloadId, RUN_LISTENER);
+            ProcessingResult<String> listenerResult = executionManager.addRunListener(workloadId, binding.collector);
 
             if (!listenerResult.getSuccess()) {
                 executionManager.unregisterWorkload(workloadId);
@@ -245,13 +257,31 @@ public final class SavedEntitiesExecutor {
         return registered == null ? null : registered.workload;
     }
 
+    // returns the collector binding for the given engine instance,
+    // swapping in a fresh collector when the engine changed —
+    // ENGINE_LOCK serializes every caller, so the swap cannot race a
+    // submission or an awaitResult poll
+    private static EngineBinding engineBindingFor(
+        LxExecutionManagerInt executionManager
+    ) {
+        if (engineBinding == null || engineBinding.manager != executionManager)
+            engineBinding = new EngineBinding(executionManager);
+
+        return engineBinding;
+    }
+
     // TOOLS — outcome resolution
     private static ProcessingResult<String> resolveRunOutcome(
         String runId,
         String runDescription
     ) {
         try {
-            WorkloadRunResult workloadResult = RUN_LISTENER.awaitResult(runId, RUN_RESULT_AWAIT_MILLIS);
+            EngineBinding binding = engineBinding;
+
+            if (binding == null)
+                return ProcessingResult.error(LogStatus.ERROR, runDescription + " run [" + runId + "] has no result collector — the engine binding was never established.");
+
+            WorkloadRunResult workloadResult = binding.collector.awaitResult(runId, RUN_RESULT_AWAIT_MILLIS);
 
             if (workloadResult == null)
                 return ProcessingResult.error(LogStatus.WARNING, runDescription + " run [" + runId + "] did not reach a terminal state within the sync drain budget; the run may still be active — outcome unknown, check [$ exe-status].", runId);
@@ -287,14 +317,46 @@ public final class SavedEntitiesExecutor {
         }
     }
 
-    // nested listener — captures every finished workload run into a
-    // run-id-keyed map; onWorkloadFinished may fire before OR after the
-    // sync latch counts down (core notifies listeners around the
-    // aggregation listener's countDown), so awaitResult polls briefly
-    // instead of assuming the result is already visible
-    private static final class RunResultCollector implements LxExecutionListenerInt {
+    // nested engine binding — ONE collector per engine instance.
+    // Run ids are per-engine sequences that restart at 1 on engine
+    // re-creation, so a collector captured on a dead engine must never
+    // satisfy a new-engine run: engineBindingFor swaps the binding and
+    // a late old-engine callback deposits into the orphaned collector,
+    // which no awaitResult ever reads again (st-10 / audit F9)
+    private static final class EngineBinding {
 
-        private final ConcurrentHashMap<String, WorkloadRunResult> results = new ConcurrentHashMap<>();
+        private final LxExecutionManagerInt manager;
+        private final RunResultCollector collector;
+
+        private EngineBinding(
+            LxExecutionManagerInt manager
+        ) {
+            this.manager = manager;
+            this.collector = new RunResultCollector();
+        }
+    }
+
+    // nested listener — captures every finished workload run into a
+    // run-id-keyed bounded FIFO map; onWorkloadFinished may fire before
+    // OR after the sync latch counts down (core notifies listeners
+    // around the aggregation listener's countDown), so awaitResult
+    // polls briefly instead of assuming the result is already visible.
+    // Package-private (not private) so the same-package engine test can
+    // exercise the bound eviction directly.
+    //
+    // Bounded eviction (st-10 / C8+F8): the map is a LinkedHashMap in
+    // insertion order under collectorLock; a capture that would exceed
+    // RUN_RESULT_MAP_BOUND evicts the ELDEST entries only — the
+    // just-captured newest result always survives, where the old
+    // clear() wiped every outcome including results still awaited by
+    // in-flight runs. Entries are removed on read, so only timed-out
+    // runs leave stragglers; a straggler evicted before its next poll
+    // degrades to the honest "outcome unknown" WARNING, never a wrong
+    // result.
+    static final class RunResultCollector implements LxExecutionListenerInt {
+
+        private final Object collectorLock = new Object();
+        private final LinkedHashMap<String, WorkloadRunResult> results = new LinkedHashMap<>();
 
         @Override
         public void onTaskRunFinished(
@@ -310,19 +372,25 @@ public final class SavedEntitiesExecutor {
                 if (result == null || result.getWorkloadRunId() == null)
                     return;
 
-                // defensive bound — entries are removed on read; only
-                // timed-out runs can leave stragglers behind
-                if (this.results.size() >= RUN_RESULT_MAP_BOUND)
-                    this.results.clear();
+                synchronized (this.collectorLock) {
+                    this.results.put(result.getWorkloadRunId(), result);
 
-                this.results.put(result.getWorkloadRunId(), result);
+                    // bounded FIFO — evict eldest until back under the
+                    // bound; the lock makes the check-then-evict atomic
+                    // even if the engine ever calls listeners on
+                    // multiple threads
+                    while (this.results.size() > RUN_RESULT_MAP_BOUND) {
+                        String eldestRunId = this.results.keySet().iterator().next();
+                        this.results.remove(eldestRunId);
+                    }
+                }
             }
             catch (Exception e) {
                 ProcessingResult.error(LogStatus.EXCEPTION, "Exception while collecting the saved entities run result.", e);
             }
         }
 
-        private WorkloadRunResult awaitResult(
+        WorkloadRunResult awaitResult(
             String runId,
             long timeoutMillis
         ) {
@@ -330,7 +398,7 @@ public final class SavedEntitiesExecutor {
                 long deadlineNanos = System.nanoTime() + timeoutMillis * 1000000L;
 
                 while (System.nanoTime() < deadlineNanos) {
-                    WorkloadRunResult result = this.results.remove(runId);
+                    WorkloadRunResult result = removeResult(runId);
 
                     if (result != null)
                         return result;
@@ -344,7 +412,7 @@ public final class SavedEntitiesExecutor {
                     }
                 }
 
-                return this.results.remove(runId);
+                return removeResult(runId);
             }
             catch (Exception e) {
                 ProcessingResult.error(LogStatus.EXCEPTION, "Exception while awaiting the saved entities run result.", e);
@@ -352,12 +420,12 @@ public final class SavedEntitiesExecutor {
             }
         }
 
-        // drops every captured outcome — called when the engine
-        // instance changes, because run ids are per-engine sequences
-        // and a straggler from the old engine could collide with a
-        // same-sequence run on the new one
-        private void clearResults() {
-            this.results.clear();
+        private WorkloadRunResult removeResult(
+            String runId
+        ) {
+            synchronized (this.collectorLock) {
+                return this.results.remove(runId);
+            }
         }
     }
 }

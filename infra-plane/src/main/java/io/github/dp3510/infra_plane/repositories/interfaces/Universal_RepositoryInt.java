@@ -22,6 +22,11 @@ public interface Universal_RepositoryInt {
     public ProcessingResult<List<Document>> fetchManyById(String dataBase, String collection, List<String> ids);
     public ProcessingResult<TimeRangeIdsPage> fetchIdsByTimeRange(String dataBase, String collection, TimeRangeScanRequest request);
     public ProcessingResult<TimeRangeDocumentsPage> fetchDocsByTimeRange(String dataBase, String collection, TimeRangeScanRequest request);
+    // countDocuments equivalent of the time-range scan: the SAME
+    // gte(from)/lt(to) range filter and the same request validation;
+    // limit/cursor are paging-only fields and do not narrow the count —
+    // it always covers the whole [fromInclusive, toExclusive) window
+    public ProcessingResult<Long> countByTimeRange(String dataBase, String collection, TimeRangeScanRequest request);
     // WRITE
     public ProcessingResult<String> place(String dataBase, String collection, Document body);
     public ProcessingResult<String> placeMany(String dataBase, String collection, List<Document> bodies);
