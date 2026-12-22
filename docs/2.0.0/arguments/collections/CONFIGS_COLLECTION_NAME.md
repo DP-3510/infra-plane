@@ -42,7 +42,7 @@ export CONFIGS_COLLECTION_NAME=configs
 
 ## Stored in
 
-`MongoDBModule.CONFIGS_COLLECTION_NAME`
+`MongoDBModule.config().getConfigsCollectionName()`
 
 ## Related variables
 

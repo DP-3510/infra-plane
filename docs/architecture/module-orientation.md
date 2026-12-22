@@ -51,7 +51,7 @@ flowchart TD
     MDB[("MongoDB<br/>MongoCollection&lt;Document&gt;")]
 
     BOOT["loaders/L2DataLoadController<br/>+ loaders/env + loaders/remote"]
-    MODS["modules/MongoDBModule statics<br/>+ InfraPlanePerformanceModule"]
+    MODS["modules/MongoDBModule snapshot holder<br/>(config()/state()/wereLoaded())<br/>+ InfraPlanePerformanceModule"]
     SET["setters/L1CommandSetter"]
     CMD["commands/** *Command"]
     MM["core ModuleManager<br/>typed + keyed registry"]
@@ -78,10 +78,10 @@ Reading the graph top-down: controllers never touch repositories directly;
 services authorize through the static `SecurityController` facade, which reads
 entities through `QuickEntitiesAccess` (cache first, repository on miss). The
 `Saved*` stores are written by repositories on mutations and by
-`QuickEntitiesAccess` on cache misses. `L2DataLoadController` populates
-`MongoDBModule` statics and the `InfraPlanePerformanceModule` **before** the
-Spring context starts, which is why `MongoDBSetter.mongoClient()` can gate on
-`MongoDBModule.WERE_LOADED`. Terminal commands (`$ ls-*`, `$ rl-*`, `$ pg-*`)
+`QuickEntitiesAccess` on cache misses. `L2DataLoadController` publishes the
+`MongoDBModule` state snapshot and builds the `InfraPlanePerformanceModule`
+**before** the Spring context starts, which is why
+`MongoDBSetter.mongoClient()` can gate on `MongoDBModule.wereLoaded()`. Terminal commands (`$ ls-*`, `$ rl-*`, `$ pg-*`)
 operate on the `Saved*` stores directly — see
 [saved-entities.md](saved-entities.md).
 
@@ -105,7 +105,7 @@ operate on the `Saved*` stores directly — see
   client yields a null-client factory, so the context still launches).
 - Constructor injection into `private final` fields everywhere; no `@Autowired`.
 - Repositories keep the factory and resolve their `MongoCollection<Document>`
-  **per call** via `factory.getCollection(MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, <collection name>)`
+  **per call** via `factory.getCollection(MongoDBModule.config().getInfrastructureDataBaseName(), <collection name>)`
   (fixed repos through a `collection()` helper that null-checks the
   `MongoDBModule` statics first), then call
   `ModuleManager.addModule(X_RepositoryInt.class, this)` in the constructor so
@@ -156,4 +156,4 @@ operate on the `Saved*` stores directly — see
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-21
+**Last verified:** 2.0.0-beta-01 — 2026-12-22

@@ -37,7 +37,16 @@ Request-Maker-Id: {{requestMakerId}}
 Auth-Clear-Key: {{authClearKey}}
 
 ### 4. List configs owned by the caller — service authorization + ownership filter
+# Optional ?limit=&cursor= query params switch the response to the
+# OwnedListPage envelope {"items":[...],"nextCursor":"...","hasMore":bool};
+# call again with cursor=<nextCursor> while hasMore=true. With neither
+# param the legacy bare List response is returned.
 GET {{baseUrl}}/infra-plane/configs/fetch-owned-list
+Request-Maker-Id: {{requestMakerId}}
+Auth-Clear-Key: {{authClearKey}}
+
+### 4b. Paged owned-list read — limit + cursor (OwnedListPage envelope)
+GET {{baseUrl}}/infra-plane/configs/fetch-owned-list?limit=50&cursor=
 Request-Maker-Id: {{requestMakerId}}
 Auth-Clear-Key: {{authClearKey}}
 
@@ -128,5 +137,31 @@ Auth-Clear-Key: {{authClearKey}}
 
 ### 14. Universal remove-binary — artifact delete (DELETE permission)
 POST {{baseUrl}}/infra-plane/universal/remove-binary?dataBaseName=infra_plane&collectionName=services&id=example-artifact-id
+Request-Maker-Id: {{requestMakerId}}
+Auth-Clear-Key: {{authClearKey}}
+
+### 15. Universal count-by-time-range — range count without fetching (READ)
+# Same TimeRangeScanRequest body and the same READ permission as
+# fetch-ids-by-time-range / fetch-docs-by-time-range. The server runs a
+# countDocuments over the gte(fromInclusive)/lt(toExclusive) filter on
+# timeField — limit and cursor are paging-only fields and do NOT narrow
+# the count: the result always covers the whole range. Response data is
+# the count as a Long.
+POST {{baseUrl}}/infra-plane/universal/count-by-time-range?dataBaseName=infra_plane&collectionName=services
+Request-Maker-Id: {{requestMakerId}}
+Auth-Clear-Key: {{authClearKey}}
+Content-Type: application/json
+
+{"timeField": "timestampUs", "fromInclusive": 1700000000000000, "toExclusive": 1700003600000000}
+
+### 16. Token usage approval — advisory oracle (token ownership + active)
+# approve-access-to-end-point is an ADVISORY approval check only — it grants
+# no data access. The token id travels in the `Id` header as the RAW clear
+# token id (token documents are stored under their raw _id — it is NOT
+# hashed). `endPoint` must be present in the token's allowed-endpoints for
+# the caller's service; response data is a Boolean (true = approved).
+GET {{baseUrl}}/infra-plane/tokens/approve-access-to-end-point?endPoint=/infra-plane/configs/fetch-owned-list
+Token-Owner: {{tokenOwnerId}}
+Id: {{tokenId}}
 Request-Maker-Id: {{requestMakerId}}
 Auth-Clear-Key: {{authClearKey}}

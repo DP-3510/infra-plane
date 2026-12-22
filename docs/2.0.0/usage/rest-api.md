@@ -33,8 +33,10 @@ Every secured endpoint binds two request headers before the service layer runs:
 
 `GET /infra-plane/status` is the only endpoint that binds neither header.
 Tokens endpoints additionally take the token `id` as an **`id` header** (not a
-query parameter); `approve-access-to-end-point` also takes `Token-Owner` and
-hashes the `Id` header via `AuthHashSupport.hashHeaderValue`. Details:
+query parameter); `approve-access-to-end-point` also takes `Token-Owner`, and
+its `Id` header carries the **raw clear token id** (token documents are stored
+under their raw `_id` — `AuthHashSupport.hashHeaderValue` is retained but no
+longer called by production code). Details:
 [../../api/interfaces/endpoints.md](../../api/interfaces/endpoints.md).
 
 ## Response envelope
@@ -49,7 +51,7 @@ class) carrying the same `ProcessingResult` JSON envelope. Container-level
 transport errors still surface as HTTP 400/404/405. Consumers must inspect
 the result payload's success/status fields, not just the HTTP status.
 
-## Endpoint groups (47 endpoints, 6 controllers)
+## Endpoint groups (48 endpoints, 6 controllers)
 
 | Group | Root | Endpoints | Notes |
 |-------|------|-----------|-------|
@@ -58,7 +60,7 @@ the result payload's success/status fields, not just the HTTP status.
 | Configs | `/infra-plane/configs` | 7 | adds `fetch-owned-by-id`, `fetch-owned-list` (ownership-scoped reads) |
 | Tokens | `/infra-plane/tokens` | 6 | `approve-access-to-end-point` is the token-usage oracle; `id` travels in a header |
 | Service reports | `/infra-plane/service-reports` | 8 | adds `replace-content-by-id`; `fetch-owned-list` currently always returns an error payload — documented quirk |
-| Universal | `/infra-plane/universal` | 20 | arbitrary `dataBaseName`/`collectionName` namespaces; many-id batch variants chunked by `INFRA_PLANE_UNIVERSAL_BATCH_SIZE`; adds the cursor-paged `fetch-ids-by-time-range`/`fetch-docs-by-time-range` scan pair (default page size `INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE`); adds the GridFS binary family (`place-binary`, `fetch-binary`, `fetch-binary-metadata`, `exist-binary-by-id`, `remove-binary` — uploads capped by `INFRA_PLANE_BINARY_MAX_BYTES`, `fetch-binary` is the one GET exception streaming `application/octet-stream`); adds idempotent `create-collection` (optional `{"indexes":[...]}` body) gated by the `INFRA_PLANE_ADMIN_DATABASES` env allowlist instead of the per-collection ACL; adds the atomic single-round-trip writes `upsert-by-id` (`replaceOne` upsert) and `increment-field` (atomic `$inc` returning the new value); carries a stale `// TEMPORALLY NO SECURE LAYERS` comment while the service layer still enforces permissions |
+| Universal | `/infra-plane/universal` | 21 | arbitrary `dataBaseName`/`collectionName` namespaces; many-id batch variants chunked by `INFRA_PLANE_UNIVERSAL_BATCH_SIZE`; adds the cursor-paged `fetch-ids-by-time-range`/`fetch-docs-by-time-range` scan pair (default page size `INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE`); adds the GridFS binary family (`place-binary`, `fetch-binary`, `fetch-binary-metadata`, `exist-binary-by-id`, `remove-binary` — uploads capped by `INFRA_PLANE_BINARY_MAX_BYTES`, `fetch-binary` is the one GET exception streaming `application/octet-stream`); adds idempotent `create-collection` (optional `{"indexes":[...]}` body) gated by the `INFRA_PLANE_ADMIN_DATABASES` env allowlist instead of the per-collection ACL; adds the atomic single-round-trip writes `upsert-by-id` (`replaceOne` upsert) and `increment-field` (atomic `$inc` returning the new value); adds `count-by-time-range` (range `countDocuments` sharing the scan's index ensure); the service layer enforces permissions on every operation (the former `// TEMPORALLY NO SECURE LAYERS` comment is removed) |
 
 ## Breaking change on this line
 

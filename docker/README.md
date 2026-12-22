@@ -87,12 +87,13 @@ operator-facing usage of the same variables.
 
 `docker/env-presets/` holds ready-to-use scenario presets for fast deployment:
 each subdirectory (`minimal`, `mongo-auth`, `vault`, `full`, `secured`,
-`debugging`, `performance`, `execution`, `dev-trust-all`) contains nine
-`.env` files in the `java-21` `infra-plane-env/` naming layout — the preset
-surface intentionally stays at nine files: presets that need the client
-policy fold it into `vault.env` and presets that need root protection fold
-it into `main.env`, while `network.env`/`clients.env` have no preset
-counterpart — pre-filled for that need. Deploy by copying the files over
+`debugging`, `performance`, `execution`, `dev-trust-all`) contains the
+eleven `.env` files the compose `env_file` list references — the full
+`java-21` `infra-plane-env/` naming layout including `network.env` and
+`clients.env` (the Phase-2 core module knobs) — pre-filled for that need.
+Presets that need the client policy mirror it inside `vault.env` as well;
+keep the two files in sync when editing either one (compose applies
+`clients.env` after `vault.env`). Deploy by copying the files over
 `java-21/infra-plane-env/`:
 
 ```bash

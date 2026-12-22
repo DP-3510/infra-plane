@@ -43,7 +43,7 @@ export SERVICES_REPORTS_COLLECTION_NAME=service_reports
 
 ## Stored in
 
-`MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME`
+`MongoDBModule.config().getServicesReportsCollectionName()`
 
 ## Related variables
 

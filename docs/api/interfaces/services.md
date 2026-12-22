@@ -24,12 +24,13 @@ check returns `ProcessingResult.error(LogStatus.SECURITY, "Access denied.")`
   touched.
 - Every method body is wrapped in try/catch; a thrown exception becomes
   `ProcessingResult.error(LogStatus.EXCEPTION, "Exception while …", e)`.
-- Collection-scoped services read `MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME`
-  and the per-resource collection constant **per permission check** — the
-  former `public final dataBaseName`/`collectionName` fields captured at
-  construction are gone, so a `$ rb-modules` rebuild that repopulates the
-  statics is honored without rebuilding the service beans (and null statics
-  fail closed through `SecurityController`).
+- Collection-scoped services capture `MongoDBModule.config()` once per call
+  and pass `config.getInfrastructureDataBaseName()` plus the per-resource
+  collection name **per permission check** — the immutable
+  `MongoDBModuleState` snapshot means a `$ rb-modules` rebuild that
+  republishes the configuration is honored on the next request without
+  rebuilding the service beans (and an unloaded config fails closed through
+  `SecurityController`).
 - `Base_Service` is **not** a `@Service` bean — it is a static helper
   (`status()`) returning the plain-text status string for
   `GET /infra-plane/status`. It performs no authorization and touches no
@@ -44,9 +45,9 @@ Backs `Services_Controller` (`/infra-plane/services`). Collection:
 |--------|-------------------------------|-------|----------------------------|
 | `checkExistanceById` | `(String id)` | `hasPermittionForActionInCollection(…, READ)` | `Boolean` |
 | `fetchById` | `(String id)` | `hasPermittionForActionInCollection(…, READ)` | `Service_Model` |
-| `place` | `(Service_Model serviceToPlace)` | `hasPermittionForActionInCollection(…, WRITE)` | `String` |
-| `replaceById` | `(Service_Model serviceToReplace)` | `hasPermittionForActionInCollection(…, WRITE)` | `String` |
-| `removeById` | `(String id)` | `hasPermittionForActionInCollection(…, DELETE)` | `String` |
+| `place` | `(Service_Model serviceToPlace)` | `hasPermittionForManagementWrite(…, WRITE)` | `String` |
+| `replaceById` | `(Service_Model serviceToReplace)` | `hasPermittionForManagementWrite(…, WRITE)` | `String` |
+| `removeById` | `(String id)` | `hasPermittionForManagementWrite(…, DELETE)` | `String` |
 
 No owned-resource or list methods exist for services — a service manages its
 own document only through the generic collection permissions above.
@@ -60,11 +61,12 @@ Backs `Configs_Controller` (`/infra-plane/configs`). Collection:
 |--------|-------------------------------|-------|----------------------------|
 | `checkExistanceById` | `(String id)` | `hasPermittionForActionInCollection(…, READ)` | `Boolean` |
 | `fetchById` | `(String id)` | `hasPermittionForActionInCollection(…, READ)` | `Config_Model` |
-| `place` | `(Config_Model newConfig)` | `hasPermittionForActionInCollection(…, WRITE)` | `String` |
-| `replaceById` | `(Config_Model configToUpdate)` | `hasPermittionForActionInCollection(…, WRITE)` | `String` |
-| `removeById` | `(String id)` | `hasPermittionForActionInCollection(…, DELETE)` | `String` |
+| `place` | `(Config_Model newConfig)` | `hasPermittionForManagementWrite(…, WRITE)` | `String` |
+| `replaceById` | `(Config_Model configToUpdate)` | `hasPermittionForManagementWrite(…, WRITE)` | `String` |
+| `removeById` | `(String id)` | `hasPermittionForManagementWrite(…, DELETE)` | `String` |
 | `fetchOwnedById` | `(String id)` | `hasAccessForConfig(requestMakerId, authHashKey, id)` — service authorized + bidirectional ownership (`service.ownedConfigs` ∋ id ∧ `config.owners` ∋ serviceId) + `config.isActive` | `Config_Model` |
 | `fetchOwnedList` | `()` | `isServiceAuthorized` only; result filtered per item to `config.isActive` ∧ `approveConfigOwnerShip` | `List<Config_Model>` |
+| `fetchOwnedListPage` | `(Integer limit, String cursor)` | same ownership/isActive filter; `limit` bounds the owned-id window consumed per page, `cursor` resumes via the opaque `UniversalScanCursor`-style `"<index>:<id>"` codec | `OwnedListPage` (`items`, `nextCursor`, `hasMore`) |
 
 `fetchOwnedList` iterates `QuickEntitiesAccess.fetchService(requestMakerId)
 .getOwnedConfigs()`, resolves each config through the `SavedConfigs`-backed
@@ -80,12 +82,13 @@ Collection: `SERVICES_REPORTS_COLLECTION_NAME`.
 |--------|-------------------------------|-------|----------------------------|
 | `checkExistanceById` | `(String id)` | `hasPermittionForActionInCollection(…, READ)` | `Boolean` |
 | `fetchById` | `(String id)` | `hasPermittionForActionInCollection(…, READ)` | `ServiceReport_Model` |
-| `place` | `(ServiceReport_Model serviceReportToPlace)` | `hasPermittionForActionInCollection(…, WRITE)` | `String` |
-| `replaceById` | `(ServiceReport_Model serviceReportToReplace)` | `hasPermittionForActionInCollection(…, WRITE)` | `String` |
-| `removeById` | `(String id)` | `hasPermittionForActionInCollection(…, DELETE)` | `String` |
-| `fetchOwnedById` | `(String id)` | `hasAccessForServiceReport(…, READ)` — service authorized + ownership via `service.ownedServiceReports` ∧ `report.owners` + `report.isActive` + per-report `READ` permission | `ServiceReport_Model`; denial returns `LogStatus.WARNING` (not `SECURITY`) |
-| `fetchOwnedList` | `(String requestMarketId, String authHashKey)` | `isServiceAuthorized`, then per-item `isActive` ∧ `approveServiceReportOwnerShip` filter — **but the method always falls through to `ProcessingResult.error(LogStatus.SECURITY, "Access denied.")`**, even when authorized (known quirk, also documented in [endpoints.md](endpoints.md)) | `List<ServiceReport_Model>` — never actually returned |
-| `replaceContentOfOwnedById` | `(String id, Map<String, Object> content)` | `hasAccessForServiceReport(…, WRITE)`; fetches the report via `QuickEntitiesAccess`, sets `content`, then `replaceById` | `String` |
+| `place` | `(ServiceReport_Model serviceReportToPlace)` | `hasPermittionForManagementWrite(…, WRITE)` | `String` |
+| `replaceById` | `(ServiceReport_Model serviceReportToReplace)` | `hasPermittionForManagementWrite(…, WRITE)` | `String` |
+| `removeById` | `(String id)` | `hasPermittionForManagementWrite(…, DELETE)` | `String` |
+| `fetchOwnedById` | `(String id)` | `hasAccessForServiceReport(…, READ)` — service authorized + ownership via `service.ownedServiceReports` ∧ `report.owners` + `report.isActive` + per-report `READ` permission | `ServiceReport_Model`; denial returns `LogStatus.SECURITY` like every other guard |
+| `fetchOwnedList` | `(String requestMarketId, String authHashKey)` | `isServiceAuthorized`, then per-item `isActive` ∧ `approveServiceReportOwnerShip` filter — returns the filtered `List<ServiceReport_Model>` on success (the former always-error fall-through was fixed) | `List<ServiceReport_Model>` |
+| `fetchOwnedListPage` | `(String requestMakerId, String authHashKey, Integer limit, String cursor)` | same ownership/isActive filter with windowed pagination — identical contract to `Configs_Service.fetchOwnedListPage` | `OwnedListPage` |
+| `replaceContentOfOwnedById` | `(String id, Map<String, Object> content)` | `hasAccessForServiceReport(…, WRITE)`; fetches a **repository-fresh** copy via `serviceReportsRepository.fetchById` (never the live cached model), sets `content`, then `replaceById` — a failed write cannot poison the cache | `String` |
 
 Note the parameter name in source is `requestMarketId` (sic) on
 `fetchOwnedList` — the identifier is kept as-is.
@@ -99,10 +102,10 @@ Backs `Tokens_Controller` (`/infra-plane/tokens`). Collection:
 |--------|-------------------------------|-------|----------------------------|
 | `checkExistanceById` | `(String id)` | `hasPermittionForActionInCollection(…, READ)` | `Boolean` |
 | `fetchById` | `(String id)` | `hasPermittionForActionInCollection(…, READ)` | `Token_Model` |
-| `place` | `(Token_Model newToken)` | `hasPermittionForActionInCollection(…, WRITE)` | `String` |
-| `replaceById` | `(Token_Model tokenToUpdate)` | `hasPermittionForActionInCollection(…, WRITE)` | `String` — note the repository returns `success=false`/`INFO` on success (quirk in [repositories.md](repositories.md)) |
-| `removeById` | `(String id)` | `hasPermittionForActionInCollection(…, DELETE)` | `String` |
-| `approveAccessToEndPoint` | `(String requestedEndPoint, String tokenOwnerId, String tokenId)` | `isAuthorizedTokenUsage` — request-maker authorized + token ownership (`tokenOwner`'s service owns the token ∧ `token.owners` ∋ owner) + `token.isActive` + `token.allowedServices[requestMakerId].allowedEndPoints` ∋ `requestedEndPoint` | `Boolean` (`true` = approved); denial returns `error(SECURITY, "Access denied.", false)` |
+| `place` | `(Token_Model newToken)` | `hasPermittionForManagementWrite(…, WRITE)` | `String` |
+| `replaceById` | `(Token_Model tokenToUpdate)` | `hasPermittionForManagementWrite(…, WRITE)` | `String` — repository returns `success(INFO)` on match and `WARNING` on a 0-match (the former `error(INFO)` false-failure was fixed) |
+| `removeById` | `(String id)` | `hasPermittionForManagementWrite(…, DELETE)` | `String` |
+| `approveAccessToEndPoint` | `(String requestedEndPoint, String tokenOwnerId, String tokenId)` — controller passes the **raw** `Id` header value (no hashing; token `_id`s are stored raw) | `isAuthorizedTokenUsage` — request-maker authorized + token ownership (`tokenOwner`'s service owns the token ∧ `token.owners` ∋ owner) + `token.isActive` + `token.allowedServices[requestMakerId].allowedEndPoints` ∋ `requestedEndPoint` | `Boolean` (`true` = approved); denial returns `error(SECURITY, "Access denied.", false)` |
 
 `approveAccessToEndPoint` does not touch the tokens collection — it is a pure
 authorization probe used by callers to validate a token before using it
@@ -123,6 +126,7 @@ arrives as method arguments and is forwarded to both the
 | `fetchManyById` | `(String dataBaseName, String collectionName, List<String> ids)` | same, `READ` | `List<Document>` |
 | `fetchIdsByTimeRange` | `(String dataBaseName, String collectionName, TimeRangeScanRequest request)` | same, `READ` | `TimeRangeIdsPage` |
 | `fetchDocsByTimeRange` | `(String dataBaseName, String collectionName, TimeRangeScanRequest request)` | same, `READ` | `TimeRangeDocumentsPage` |
+| `countByTimeRange` | `(String dataBaseName, String collectionName, TimeRangeScanRequest request)` | same, `READ` — shares the scan's lazy index ensure; `limit`/`cursor` do not narrow the count | `Long` |
 | `place` | `(String dataBaseName, String collectionName, Document document)` | same, `WRITE` | `String` |
 | `placeMany` | `(String dataBaseName, String collectionName, List<Document> documents)` | same, `WRITE` | `String` |
 | `replaceById` | `(String dataBaseName, String collectionName, Document document)` | same, `WRITE` | `String` |
@@ -148,7 +152,8 @@ by `SecurityController.hasPermittionToCreateCollection` — service
 authorization plus the `INFRA_PLANE_ADMIN_DATABASES` env allowlist
 (`*`, `dbName`, or `dbName.collectionName` entries; unset denies). See
 [security-controller.md](../components/security-controller.md) for the check
-chain and the `Universal_Controller` "TEMPORALLY NO SECURE LAYERS" caveat.
+chain; the former `Universal_Controller` "TEMPORALLY NO SECURE LAYERS" comment
+has been removed.
 
 ## Call flow
 
@@ -177,4 +182,4 @@ flowchart TD
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-21
+**Last verified:** 2.0.0-beta-01 — 2026-12-22

@@ -1,8 +1,11 @@
 # SecurityController — authorization facade
 
 `io.github.dp3510.infra_plane.security.SecurityController` is the single
-authorization facade for the whole service: eight `public static` boolean
-guards that every `@Service` method calls before touching a repository. All
+authorization facade for the whole service: `public static` boolean
+guards that every `@Service` method calls before touching a repository —
+the eight guard methods plus the management-write allowlist helpers added
+by the audit-hardening initiative (`hasPermittionForManagementWrite`,
+`isServiceInManagementWriters`, `hasPermittionForServiceSelfModify`). All
 entity lookups inside the guards go through `QuickEntitiesAccess`, so
 authorization decisions read from the bounded `Saved*` caches whenever
 possible. This page is the **contract-level** inventory; the deep security
@@ -22,8 +25,11 @@ already logged `WARNING` "does not exist" upstream.
 
 | Method | Signature | Checks performed, in order | Used by |
 |--------|-----------|----------------------------|---------|
-| `isServiceAuthorized` | `(String id, String authHashKey)` | `authHashKey != null` → `QuickEntitiesAccess.fetchService(id)` non-null → `service.isActive` → `service.authHashKey.equals(authHashKey)` (plain `String.equals`, **not** constant-time) | every guard below; `fetchOwnedList` methods |
-| `hasPermittionForActionInCollection` | `(String id, String authHashKey, String dataBase, String collection, Permissions_Model requiredPermission)` | `isServiceAuthorized` → `ValidateAction.serviceToCollection(service, permission, dataBase, collection)` | all fixed-collection CRUD service methods; all `Universal_Service` methods except `createCollection` |
+| `isServiceAuthorized` | `(String id, String authHashKey)` | `authHashKey != null` → `QuickEntitiesAccess.fetchService(id)` non-null → `service.isActive` → `service.authHashKey` non-empty → `AuthHashSupport.compareAuthHashes(stored, presented)` — **constant-time** `MessageDigest.isEqual` over the UTF-8 bytes | every guard below; `fetchOwnedList` methods |
+| `hasPermittionForManagementWrite` | `(String id, String authHashKey, String dataBase, String collection, Permissions_Model requiredPermission)` | `hasPermittionForActionInCollection` (unchanged grant check) **AND** `isServiceInManagementWriters(id)` — exact trimmed csv match against `INFRA_PLANE_MANAGEMENT_WRITERS` read per call via `ModuleManager.getEnvironment()`; unset/empty/unmatched/env-exception all fail closed | all 12 fixed-collection management write/remove service methods (`place`, `replaceById`, `removeById` on Services/Configs/Tokens/ServiceReports) — READ paths are not gated |
+| `isServiceInManagementWriters` | `(String id)` | per-call `environment.get("INFRA_PLANE_MANAGEMENT_WRITERS")` → comma-separated exact `entry.trim().equals(id)`; no wildcard; exception → `false` | `hasPermittionForManagementWrite`, `hasPermittionForServiceSelfModify`, and (via `Universal_Service`) the universal-write management gate |
+| `hasPermittionForServiceSelfModify` | `(String requestMakerId, String targetServiceId)` | `true` when `targetServiceId` differs from `requestMakerId` or is null; when self-targeting, requires `isServiceInManagementWriters(requestMakerId)` — defense-in-depth on top of the management gate already applied upstream | `Services_Service.replaceById`, `Services_Service.removeById` |
+| `hasPermittionForActionInCollection` | `(String id, String authHashKey, String dataBase, String collection, Permissions_Model requiredPermission)` | `isServiceAuthorized` → `ValidateAction.serviceToCollection(service, permission, dataBase, collection)` | READ paths of all fixed-collection CRUD service methods; the grant half of every management write; `Universal_Service` READ endpoints |
 | `hasPermittionToCreateCollection` | `(String id, String authHashKey, String dataBase, String collection)` | `isServiceAuthorized` → `isNamespaceAllowedForCreation(dataBase, collection)` — `INFRA_PLANE_ADMIN_DATABASES` env allowlist match (`*` / `dbName` / `dbName.collectionName`, comma-separated, read per request via `ModuleManager.getEnvironment()`; unset/empty/unmatched denies) | `Universal_Service.createCollection` only — the per-collection ACL cannot apply because the target collection does not exist yet |
 | `hasAccessForConfig` | `(String serviceId, String authHashKey, String configId)` | `isServiceAuthorized` → `approveConfigOwnerShip(serviceId, configId)` → `config.isActive` | `Configs_Service.fetchOwnedById` |
 | `hasAccessForServiceReport` | `(String serviceId, String authHashKey, String serviceReportId, Permissions_Model requiredPermission)` | `isServiceAuthorized` → `approveServiceReportOwnerShip` → `serviceReport.isActive` → `ValidateAction.serviceToServiceReport(service, reportId, permission)` | `ServiceReports_Service.fetchOwnedById` (READ), `replaceContentOfOwnedById` (WRITE) |
@@ -49,9 +55,11 @@ already logged `WARNING` "does not exist" upstream.
 - **`serviceToServiceReport(Service_Model service, String serviceReportId,
   Permissions_Model permission)`** — linear scan of
   `service.ownedServiceReports` for `id == serviceReportId`, then
-  `report.permissions.contains(requiredPermission)`. Null arguments log
-  `ERROR`; a non-matching report id returns `false` **without** a `SECURITY`
-  log (unlike `serviceToCollection`).
+  `report.permissions.contains(requiredPermission)`. Null `service`,
+  `serviceReportId`, `requiredPermission`, or `ownedServiceReports` list
+  log `ERROR`; a walked-but-unmatched report id or a missing permission
+  logs `SECURITY` via `logServiceReportDenial` — symmetric with
+  `serviceToCollection` (the earlier silent-miss asymmetry was removed).
 
 ## Call graph summary
 
@@ -104,12 +112,22 @@ returns `null`, which every guard treats as denial.
 
 - **Denials never throw.** All guards return `false`; the service layer then
   emits the single `ProcessingResult.error(LogStatus.SECURITY, "Access
-  denied.")` response payload. `ServiceReports_Service.fetchOwnedById` is the
-  one exception — it logs its denial at `WARNING`.
-- **`isServiceAuthorized` compares `authHashKey` with `String.equals`** — the
-  stored hash on `Service_Model` is compared in non-constant time. Documented
-  as-is; constant-time comparison requirements for secret material are tracked
-  under the [security model](../../service/security-model.md).
+  denied.")` response payload.
+- **`isServiceAuthorized` compares `authHashKey` in constant time** via
+  `AuthHashSupport.compareAuthHashes` (`MessageDigest.isEqual` over the
+  UTF-8 bytes of the canonical lowercase SHA-256 hex strings) — the earlier
+  plain `String.equals` early-exit comparison was replaced during the
+  audit-hardening initiative.
+- **Management writes carry a second gate.** `hasPermittionForManagementWrite`
+  = the unchanged per-collection grant check **AND** membership in the
+  `INFRA_PLANE_MANAGEMENT_WRITERS` csv allowlist (exact service-id match,
+  read per call so `$ env-edit`/`$ rb-modules` refreshes apply without
+  restart). Unset allowlist denies every management write — fail closed.
+  `Universal_Service` write/provisioning endpoints targeting a configured
+  management namespace (infra DB + services/configs/service-reports/tokens
+  collections) apply the same allowlist via `isManagementNamespace` +
+  `managementWriteViolation`; universal READs and non-management namespaces
+  are unaffected.
 - **Ownership checks are bidirectional** for configs, service reports, and
   tokens: the service's owned-* list must contain the target id **and** the
   target's `owners` list must contain the service id. A one-sided link denies.
@@ -137,4 +155,4 @@ returns `null`, which every guard treats as denial.
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-18
+**Last verified:** 2.0.0-beta-01 — 2026-12-22

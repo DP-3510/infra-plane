@@ -12,9 +12,9 @@ machinery lives in the evergreen tree — linked per group below.
 
 | Component | Package | Role |
 |-----------|---------|------|
-| `MongoDBModule` | `modules` | Static env-loaded holder: `MONGO_DB_*` flags, `INFRASTRUCTURE_DATA_BASE_NAME`, `*_COLLECTION_NAME` values, `WERE_LOADED` gate |
+| `MongoDBModule` | `modules` | Atomic env-loaded snapshot holder: `config()`/`state()`/`wereLoaded()` accessors over an immutable `MongoDBModuleState` (single volatile publish; legacy public statics removed) |
 | `EndPointModule` | `modules` | Compile-time REST path constants (`/infra-plane` root + per-resource segments) |
-| `InfraPlanePerformanceModule` | `modules` | Immutable `INFRA_PLANE_*` knobs (`SAVED_ENTITIES_IDLE_TTL_MS` 600000, `SAVED_ENTITIES_MAX_SIZE` 10000, `UNIVERSAL_BATCH_SIZE` 1000); implements `LxModuleSecInt` (feat-03) |
+| `InfraPlanePerformanceModule` | `modules` | Immutable `INFRA_PLANE_*` knobs (12 builder knobs: saved-entity cache bounds + sweep interval, universal batch/scan-page/request-cardinality caps, binary upload cap, collection-cache bounds, create-collection index cap, scan-index marker bound); implements `LxModuleSecInt` (feat-03) |
 | `InfraPlanePerformanceModuleBuilder` | `builders.env.modules` | All-or-nothing env parser for the `INFRA_PLANE_*` group; registered in core `BuilderRegistry` under `infra-plane-performance` |
 
 ## Bootstrap and loading
@@ -27,13 +27,13 @@ machinery lives in the evergreen tree — linked per group below.
 | `MongoDBModule_EnvLoader` / `MongoDBSecrets_EnvLoader` / `AdditionalVaultSecrets_EnvLoader` | `loaders.env` | Env-source loaders for the all-or-nothing `MONGO_DB_*` group and the `MONGO_DB_AUTH_*`/`ADDITIONAL_VAULT_*` secrets |
 | `AdditionalSecrets_Loader` | `loaders.remote` | Remote Vault fetch via core `VaultServerAdapterModule` + `getPreferredHttpClient`; gated on `VAULT_USE && MONGO_DB_AUTH`; removes coordinates after fetch |
 | `L1CommandSetter` | `setters` | Registers the 22 infra-plane terminal registrations (20 `placeCommand` + 2 `replaceCommand`: `$ help` → `L1HelpCommand`, `$ rb-modules` → `InfraPlaneBuildModulesCommand` overlay) — 5 `ls-*` + 5 `rl-*` + 5 `pg-*` + 3 `spring-*` + `$ mongo-status` + `$ iperf-stats` |
-| `MongoDBSetter` | `setters` | Spring `@Configuration`: `MongoClient`/`MongoCredential`/SSL context beans (gated on `MongoDBModule.WERE_LOADED`) + `MongoCollectionFactory` existence-checked collection resolution |
+| `MongoDBSetter` | `setters` | Spring `@Configuration`: `MongoClient`/`MongoCredential`/SSL context beans (gated on `MongoDBModule.wereLoaded()`) + `MongoCollectionFactory` existence-checked collection resolution |
 
 ## HTTP layer
 
 | Component | Package | Role |
 |-----------|---------|------|
-| `Base_Controller` + 5 entity controllers | `controllers` | 6 `@RestController`s exposing the 47 endpoints under `/infra-plane`; `Base_Controller.status()` is the unauthenticated health endpoint |
+| `Base_Controller` + 5 entity controllers | `controllers` | 6 `@RestController`s exposing the 48 endpoints under `/infra-plane`; `Base_Controller.status()` is the unauthenticated health endpoint |
 | `Base_Service` + 5 `@Service`s | `services` | Business layer; every secured method routes through `SecurityController` before the repository |
 | `*_RepositoryInt` / `*_RepositoryImpl` | `repositories.interfaces` / `repositories.implementations` | 5 contract/impl pairs (Services, Configs, ServiceReports, Tokens, Universal); impls self-register into `ModuleManager`'s typed registry |
 | `SecurityController` + `ValidateAction` | `security` | 8-method authorization facade + permission helpers behind every service guard |
@@ -74,7 +74,7 @@ Every `rl-*`/`pg-*` command submits a workload to the core execution engine via
 |-----------|---------|------|
 | `SavedServices` / `SavedConfigs` / `SavedServiceReports` / `SavedTokens` | `tools.saved_entities` | Static `HashMap` RAM caches with TTL/size eviction (`INFRA_PLANE_SAVED_ENTITIES_*`) |
 | `QuickEntitiesAccess` | `tools` | Read-through facade: `requireModule` → repository `fetchById` → cache `add` |
-| `AuthHashSupport` | `tools` | SHA-256 hashing of `Auth-Clear-Key`/`Id` headers (`hashAuthClearKey`, `hashHeaderValue`) |
+| `AuthHashSupport` | `tools` | SHA-256 hashing of `Auth-Clear-Key` plus constant-time compare (`hashAuthClearKey`, `compareAuthHashes`); `hashHeaderValue` retained but unused since the raw token-id transport (D5) |
 | `BatchingSupport` | `tools` | Chunk-range splitting for the universal many-operations |
 | `InfraPlaneVersion` | `tools` | Runtime version from filtered `infra-plane-version.properties` |
 | `SavedEntityStoreInt` | `execution` | Store contract (snapshotIds/wipe/refetchItem/purge) the engine tasks drive |

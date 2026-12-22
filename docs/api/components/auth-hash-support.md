@@ -1,10 +1,13 @@
 # AuthHashSupport — credential hashing
 
 `io.github.dp3510.infra_plane.tools.AuthHashSupport` is a `final` utility class
-(private constructor) with two `public static` methods that turn clear-text
-credential material arriving in HTTP headers into the SHA-256 hex
-`authHashKey`/`id` values the service layer compares against stored hashes.
-Both delegate to core's `io.github.dp3510.core.tools.Parse.toSha256`.
+(private constructor) with three `public static` methods around SHA-256:
+`hashAuthClearKey` turns the clear-text `Auth-Clear-Key` header into the
+`authHashKey` the service layer verifies; `compareAuthHashes` performs the
+**constant-time** (`MessageDigest.isEqual`) comparison used by
+`SecurityController.isServiceAuthorized`; and `hashHeaderValue` is a generic
+header-value hashing helper. All hashing delegates to core's
+`io.github.dp3510.core.tools.Parse.toSha256`.
 
 **Source:** `tools/AuthHashSupport.java`, core `tools/Parse.java`
 (`toSha256(String)` at `Parse.java:285`, core `1f940de`)
@@ -16,19 +19,21 @@ Both delegate to core's `io.github.dp3510.core.tools.Parse.toSha256`.
 |--------|-----------|------------------|----------------------------|---------------|
 | `hashAuthClearKey` | `(String authClearKey)` | `null`/empty → `error(ERROR, "Variable [authClearKey] is null or empty.")` | `ProcessingResult<String>` — lowercase hex SHA-256 of the UTF-8 bytes | `error` propagates the `Parse.toSha256` result on hash failure; `EXCEPTION` on any throwable |
 | `hashHeaderValue` | `(String value, String variableName)` | `null`/empty `value` → `error(ERROR, "Variable [<variableName>] is null or empty.")` | `ProcessingResult<String>` — same SHA-256 hex | identical |
+| `compareAuthHashes` | `(String storedHash, String requestHash)` | `null`/empty either side → `error(SECURITY)` | `ProcessingResult<Boolean>` — `MessageDigest.isEqual` over the UTF-8 bytes of both canonical lowercase hex strings (constant time) | `EXCEPTION` on throwable |
 
-`hashHeaderValue` exists for non-credential header values that must be hashed
-before use — currently only the `Id` header of
-`GET /infra-plane/tokens/approve-access-to-end-point`
-(`Tokens_Controller.java:112`). `variableName` is used solely for log
-messages; it does not affect the hash.
+**`hashHeaderValue` status:** **unused by main code** since the token-id
+transport normalization (decision D5) — the `Id` header of
+`GET /infra-plane/tokens/approve-access-to-end-point` now travels raw (token
+documents are stored under their raw `_id`), so nothing calls this helper.
+It is retained as a public utility covered by `AuthHashSupportTest`;
+`variableName` is used solely for log messages and does not affect the hash.
 
 ## Where it is called
 
 Every secured controller hashes `Auth-Clear-Key` exactly once per request via
 `hashAuthClearKey` before invoking its `@Service` — grep-verified call sites:
 `Services_Controller` (5), `Configs_Controller` (7), `ServiceReports_Controller`
-(8), `Tokens_Controller` (6), `Universal_Controller` (10). `Base_Controller`
+(8), `Tokens_Controller` (6), `Universal_Controller` (21). `Base_Controller`
 (`GET /infra-plane/status`) does not hash anything — it is unauthenticated.
 On hash failure the controller returns
 `ProcessingResult.error(authHashResult.getLog())` immediately; the service
@@ -50,7 +55,8 @@ layer is never reached.
 - The stored counterpart is `Service_Model.authHashKey`, populated when the
   service document is written (see
   [data models](../../service/data-models.md)). `isServiceAuthorized`
-  compares the two with `String.equals` — see
+  verifies it through `compareAuthHashes` — constant-time
+  `MessageDigest.isEqual`, not `String.equals` — see
   [security-controller.md](security-controller.md).
 
 ## Error contract for callers
@@ -78,4 +84,4 @@ stays consistent across endpoints.
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-20
+**Last verified:** 2.0.0-beta-01 — 2026-12-22

@@ -186,6 +186,70 @@ Keep a Changelog, and the project uses semantic versioning once published.
   (`WRITE`) and fix the exist→place/replace double calls and
   read-modify-write counter races of the two-call patterns.
 
+- Infra-audit-hardening wave (`plan/infra-audit-hardening`, st-01..st-26):
+  bounded caches and request-cardinality caps across the universal surface —
+  `MongoCollectionFactory` namespace-existence cache is now TTL/size bounded
+  (`INFRA_PLANE_COLLECTION_CACHE_TTL_MS`/`_MAX_SIZE`, positive results only),
+  `Saved*` stores amortize eviction sweeps
+  (`INFRA_PLANE_SAVED_ENTITIES_SWEEP_INTERVAL_MS`), universal id/document
+  request bodies are capped
+  (`INFRA_PLANE_UNIVERSAL_MAX_IDS_PER_REQUEST`/
+  `INFRA_PLANE_UNIVERSAL_MAX_DOCUMENTS_PER_REQUEST`, checked after the
+  permission gate, before the repository), `create-collection` index specs
+  are capped (`INFRA_PLANE_CREATE_COLLECTION_MAX_INDEXES`), and the
+  ensured-scan-index marker/warning sets are bounded
+  (`INFRA_PLANE_SCAN_INDEX_CACHE_MAX_SIZE`).
+- `POST /infra-plane/universal/count-by-time-range` endpoint: `countDocuments`
+  over the same validated `[fromInclusive, toExclusive)` range as the
+  time-range scans, sharing the same `ensureScanIndex` path; `limit`/`cursor`
+  are paging-only fields and do not narrow the count.
+- `GET /infra-plane/configs/fetch-owned-list` and
+  `GET /infra-plane/service-reports/fetch-owned-list` accept optional
+  `limit`/`cursor` query params returning an `OwnedListPage`
+  (`{"items","nextCursor","hasMore"}`) envelope; calling with neither param
+  preserves the legacy bare-`List` response.
+- `GET /infra-plane/tokens/approve-access-to-end-point` now transports the
+  raw clear token id in the `Id` header (decision D5) — token documents are
+  stored under their raw `_id`, so `AuthHashSupport.hashHeaderValue` is no
+  longer called by production code (retained as a tested public utility).
+- Transport-error envelope: binding/transport failures that never reach a
+  controller are rendered by `TransportErrorAdvice` in the standard
+  `ProcessingResult` shape (`status`, `message`, `stackTrace`, `data`) at the
+  transport-appropriate HTTP status instead of escaping as bare servlet
+  errors.
+- `Service_Model.sanitizedCopy()` strips `authHashKey` from REST-visible
+  service payloads; the universal `Document`-returning endpoints
+  (`fetch-by-id`, `fetch-many-by-id`, `fetch-docs-by-time-range`) sanitize
+  the same field when the target namespace is the configured services
+  collection (st-18/st-18b).
+
+### Security
+
+- Credential comparison is now constant-time: `AuthHashSupport.compareAuthHashes`
+  uses `MessageDigest.isEqual` over the canonical lowercase-hex UTF-8 bytes
+  instead of `String.equals`.
+- `INFRA_PLANE_MANAGEMENT_WRITERS` — new fail-closed, per-request allowlist
+  (comma-separated service ids, exact match — no wildcard) gating the management
+  `place`/`replace-by-id`/`remove-by-id` writes on the four fixed collections
+  (`services`, `configs`, `service-reports`, `tokens`); unset denies every
+  management write regardless of the caller's collection WRITE grant.
+- `INFRA_PLANE_SCAN_INDEX_POLICY` (`auto`/`allowlist`/`never`, unset =
+  `allowlist`) + `INFRA_PLANE_SCAN_INDEX_FIELDS` (verbatim `timeField`
+  whitelist, dotted paths supported) gate the lazy scan-index `createIndex`
+  ensure; skipped ensures still return success and run the scan unindexed
+  with a bounded one-time warning per `(db, collection, timeField)`.
+- `MongoDBModule` configuration is now published as a single atomic
+  `MongoDBModuleState` snapshot (`config()`/`state()`/`wereLoaded()`); the
+  legacy public static fields were removed — readers can never observe a
+  torn mix of old and new values during a `$ rb-modules` rebuild.
+- Deny-not-crash hardening: null/malformed cached models in the ownership
+  checks and `ValidateAction` collection matching now deny (SECURITY/false)
+  instead of throwing `NullPointerException`.
+- Universal single-`place` is now a single atomic `insertOne` — the
+  existence pre-check is gone and duplicate-key outcomes map to an honest
+  WARNING; `placeMany` ordered-bulk all-duplicate-key failures report the
+  committed prefix count.
+
 ### Changed
 
 - Relicensed from GPLv2 to the Apache License, Version 2.0.

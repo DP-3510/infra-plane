@@ -219,7 +219,7 @@ Since `2.0.0-beta-01-SNAPSHOT` core writes a two-level session tree
   Spring's `server.port` (default `8080`); with auto-start enabled it is
   `MAIN_MODULE_APP_PORT` (default `8080`).
 - **Entity commands or REST calls fail with mongo errors after a successful
-  boot** — run `$ mongo-status` first: it prints the `MongoDBModule` statics,
+  boot** — run `$ mongo-status` first: it prints the `MongoDBModule` configuration snapshot,
   the live client/connection probe, and one row per collection.
   `EXISTS`/`MISSING` mean the client is live — act on the reported namespace
   (create it; repositories resolve collections lazily per call, so it becomes

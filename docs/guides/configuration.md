@@ -40,7 +40,7 @@ All parsed inside this repository; full tables with types, defaults, and
 | MongoDB connection | `MONGO_DB_USE`, `MONGO_DB_HOST`, `MONGO_DB_PORT`, `MONGO_DB_AUTH` | `MONGO_DB_USE` required, no default; the other three required when `true`; all-or-nothing group |
 | Database & collection names | `INFRASTRUCTURE_DATA_BASE_NAME`, `SERVICES_COLLECTION_NAME`, `CONFIGS_COLLECTION_NAME`, `SERVICES_REPORTS_COLLECTION_NAME`, `TOKENS_COLLECTION_NAME` | required when `MONGO_DB_USE=true`; consumed by `MongoCollectionFactory` |
 | Secrets | `MONGO_DB_AUTH_DATA_BASE`, `MONGO_DB_AUTH_USER`, `MONGO_DB_AUTH_PWD`, `ADDITIONAL_VAULT_SECRET_PATH`, `ADDITIONAL_VAULT_SECRET_TOKEN` | `char[]` end-to-end, never `String`, never logged; env or Vault source selected by core's `VAULT_USE` |
-| Performance | `INFRA_PLANE_SAVED_ENTITIES_IDLE_TTL_MS` (default `600000`), `INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE` (default `10000`, `-1` = unlimited), `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` (default `1000`, must be `>= 1`), `INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE` (default `1000`, must be `>= 1`) | optional, all-or-nothing; parsed by `InfraPlanePerformanceModuleBuilder`, registered under builder key `infra-plane-performance` |
+| Performance | 12 builder knobs — `INFRA_PLANE_SAVED_ENTITIES_IDLE_TTL_MS` (`600000`), `INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE` (`10000`, `-1` = unlimited), `INFRA_PLANE_SAVED_ENTITIES_SWEEP_INTERVAL_MS` (`1000`), `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` (`1000`), `INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE` (`1000`), `INFRA_PLANE_UNIVERSAL_MAX_IDS_PER_REQUEST` (`10000`), `INFRA_PLANE_UNIVERSAL_MAX_DOCUMENTS_PER_REQUEST` (`1000`), `INFRA_PLANE_BINARY_MAX_BYTES` (`536870912`), `INFRA_PLANE_COLLECTION_CACHE_TTL_MS` (`300000`), `INFRA_PLANE_COLLECTION_CACHE_MAX_SIZE` (`4096`, `-1` = unlimited), `INFRA_PLANE_CREATE_COLLECTION_MAX_INDEXES` (`64`), `INFRA_PLANE_SCAN_INDEX_CACHE_MAX_SIZE` (`1024`, `-1` = unlimited) — plus 4 per-request security keys `INFRA_PLANE_ADMIN_DATABASES`, `INFRA_PLANE_MANAGEMENT_WRITERS`, `INFRA_PLANE_SCAN_INDEX_POLICY`, `INFRA_PLANE_SCAN_INDEX_FIELDS` | optional; the 12 builder knobs are all-or-nothing via `InfraPlanePerformanceModuleBuilder` (builder key `infra-plane-performance`), the 4 security keys are read live per request and deny on bad values |
 
 Per-variable pages for the 2.0.0 release line:
 [../2.0.0/arguments/](../2.0.0/arguments/README.md).
@@ -114,13 +114,14 @@ semantics, secret `char[]` handling — is documented in the core repository at
   for live mongo state and `$ iperf-stats` for the performance knobs.
 - **Rebuild modules**: `$ rb-modules` is overlaid by infra-plane — it runs
   the core rebuild **and** the app rebuild: `L2DataLoadController.loadEnvData()`
-  (so `MongoDBModule` statics and `INFRA_PLANE_*` are re-read from the
-  current environment) plus a secrets clear → reseed → clear cycle and
+  (so the `MongoDBModule` state snapshot and `INFRA_PLANE_*` are re-read
+  from the current environment) plus a secrets clear → reseed → clear cycle and
   performance-cache invalidation. A failed `INFRA_PLANE_*` parse still
   falls back to all defaults (non-fatal), and `VAULT_USE=true` still wins
   over env-edited secret values on the reseed.
-- **MongoDB connection values**: `MongoDBModule` statics are populated by
-  `MongoDBModule_EnvLoader` at boot **and re-populated by `$ rb-modules`** —
+- **MongoDB connection values**: the `MongoDBModule` state snapshot is
+  published by `MongoDBModule_EnvLoader` at boot **and re-published by
+  `$ rb-modules`** —
   runtime changes are possible but bounded. Because the running
   `MongoClient` bean is bound at context creation, changed mongo
   coordinates reach it only after a context relaunch: the typical flow is
@@ -164,4 +165,4 @@ semantics, secret `char[]` handling — is documented in the core repository at
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-21
+**Last verified:** 2.0.0-beta-01 — 2026-12-22

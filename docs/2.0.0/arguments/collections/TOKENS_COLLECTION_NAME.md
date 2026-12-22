@@ -42,7 +42,7 @@ export TOKENS_COLLECTION_NAME=tokens
 
 ## Stored in
 
-`MongoDBModule.TOKENS_COLLECTION_NAME`
+`MongoDBModule.config().getTokensCollectionName()`
 
 ## Related variables
 

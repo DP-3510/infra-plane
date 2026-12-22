@@ -38,7 +38,7 @@ sequenceDiagram
     L2->>DLC: new L2DataLoadController(environment)
     L2->>DLC: loadEnvData()
     DLC->>LD: MongoDBModule_EnvLoader.processing()
-    LD-->>MM: MongoDBModule statics + WERE_LOADED = true
+    LD-->>MM: MongoDBModule.publish(state) — atomic snapshot, wereLoaded = true
     DLC->>MM: BuilderRegistry.addBuilder("infra-plane-performance", InfraPlanePerformanceModuleBuilder)
     DLC->>MM: addModule / replaceModule(InfraPlanePerformanceModule.class, module)
     L2->>DLC: loadEnvSecrets()
@@ -54,7 +54,7 @@ sequenceDiagram
     SRM->>Runner: run(args)
     Runner->>Spring: app.run(args) — @ComponentScan creates controllers/services/repositories
     Spring-->>SRM: ConfigurableApplicationContext — captured in the holder
-    Note over Spring: MongoDBSetter.mongoClient() @Bean runs during refresh and returns null with an ERROR log when MongoDBModule.WERE_LOADED is false
+    Note over Spring: MongoDBSetter.mongoClient() @Bean runs during refresh and returns null with an ERROR log when MongoDBModule.wereLoaded() is false
     JVM->>SRM: clearSecrets() — removes MONGO_DB_AUTH_*, KEY_STORE_PWD, TRUST_STORE_PWD
     JVM->>TS: terminal.start() — interactive "> " loop
     Note over TS,SRM: runtime — $ spring-stop → holder.stop() (graceful close + stale repo-module cleanup)
@@ -144,7 +144,7 @@ exposure as the old exception path.
 
 - `MongoDBSetter.mongoClient()` (`@Bean`) builds the `MongoClient` from
   `MongoDBModule` host/port and core `NetworkModule` SSL/mTLS settings. It
-  returns `null` with an `ERROR` log if `MongoDBModule.WERE_LOADED` is false —
+  returns `null` with an `ERROR` log if `MongoDBModule.wereLoaded()` is false —
   repositories then fail on `getCollection`.
 - The five `@Repository` implementations resolve their
   `MongoCollection<Document>` via `MongoCollectionFactory` and self-register
@@ -188,7 +188,7 @@ exposure as the old exception path.
 | Core bootstrap | error log + `shutdown(1)`, process exits |
 | Any L2 loader step (`loadEnvData`/`loadEnvSecrets`/`loadRemoteSecrets`) | error `ProcessingResult` propagates; `Main` logs + `shutdown(1)` |
 | `L1CommandSetter` registration failure | logged inside the setter only — `processing()` result is discarded by `L2AppStarterImpl`, bootstrap continues (non-fatal) |
-| `MongoDBModule.WERE_LOADED == false` at bean creation | `mongoClient()` returns `null` with `ERROR`; repositories fail when resolving collections |
+| `MongoDBModule.wereLoaded() == false` at bean creation | `mongoClient()` returns `null` with `ERROR`; repositories fail when resolving collections |
 | `springBootStart`/`launchInitial` failure at boot | error `ProcessingResult` → `Main` logs + `shutdown(1)`; `clearSecrets()` skipped (fail-fast preserved) |
 | Missing terminal after Spring start | `ERROR` + `shutdown(1)` |
 | Uncaught exception anywhere in `main` | `EXCEPTION` log + `shutdown(1)` |
@@ -228,4 +228,4 @@ path in [request-flow.md](request-flow.md).
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-20
+**Last verified:** 2.0.0-beta-01 — 2026-12-22

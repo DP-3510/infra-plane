@@ -138,8 +138,9 @@ deliberately **not** taken:
    `Tokens_Service` (MongoDB-backed token entities) is unaffected.
 
 Also evaluated and rejected at module granularity: `MongoDBModule` and
-`EndPointModule` — both are static holders/constant classes (env fields +
-`WERE_LOADED` flag; compile-time endpoint path constants) with no instances,
+`EndPointModule` — both are static holders/constant classes (an immutable
+`MongoDBModuleState` snapshot published by one volatile write +
+compile-time endpoint path constants) with no instances,
 no `ModuleManager` registration, and no operations to gate;
 `LxModuleSecInt` is a per-object instance contract that does not fit them.
 
@@ -160,4 +161,4 @@ no `ModuleManager` registration, and no operations to gate;
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-21
+**Last verified:** 2.0.0-beta-01 — 2026-12-22

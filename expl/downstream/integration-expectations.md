@@ -24,9 +24,12 @@ run from this repository.
 - [rest-api.example.http](rest-api.example.http) — copy-adaptable `.http`
   request collection covering the status endpoint, collection CRUD reads, an
   owned-list call, a universal-namespace probe, and the newer universal
-  endpoints: `upsert-by-id`, `increment-field`, `create-collection`, and the
-  GridFS binary family (`place-binary`, `fetch-binary`,
-  `fetch-binary-metadata`, `exist-binary-by-id`, `remove-binary`).
+  endpoints: `upsert-by-id`, `increment-field`, `create-collection`, the
+  time-range scan/count family (`fetch-ids-by-time-range`,
+  `fetch-docs-by-time-range`, `count-by-time-range`), the `OwnedListPage`
+  pagination variant of `fetch-owned-list`, and the GridFS binary family
+  (`place-binary`, `fetch-binary`, `fetch-binary-metadata`,
+  `exist-binary-by-id`, `remove-binary`).
 - This file — the integration contract summary below.
 
 ## Integration contract summary
@@ -41,9 +44,11 @@ run from this repository.
   - `Auth-Clear-Key` — the caller's clear credential; the controller SHA-256
     hashes it (`AuthHashSupport.hashAuthClearKey` → core `Parse.toSha256`,
     lowercase hex) and only the resulting `authHashKey` reaches services.
-- **Tokens endpoints** additionally use `Token-Owner`/`Id` headers
-  (`Id` is itself SHA-256-hashed) and an `id` header rather than `?id=` —
-  see [../../docs/api/interfaces/endpoints.md](../../docs/api/interfaces/endpoints.md).
+- **Tokens endpoints** take the token id as an `?id=` query param on the CRUD
+  routes; `approve-access-to-end-point` additionally uses `Token-Owner` and
+  `Id` **headers**, where `Id` carries the raw clear token id (NOT hashed —
+  token documents are stored under their raw `_id`) plus an `endPoint` query
+  param — see [../../docs/api/interfaces/endpoints.md](../../docs/api/interfaces/endpoints.md).
 - **Response envelope:** HTTP `200` with a JSON `ProcessingResult<T>` body
   (`success`, `message`, `data`, ...). Application failures are
   `success=false` payloads; HTTP error codes are reserved for transport-level
@@ -81,7 +86,7 @@ curl -s -G "http://localhost:8080/infra-plane/universal/fetch-binary" \
 
 ## Related documentation
 
-- [REST endpoint reference](../../docs/api/interfaces/endpoints.md) — all 47
+- [REST endpoint reference](../../docs/api/interfaces/endpoints.md) — all 48
   endpoints with params, bodies, and permission requirements.
 - [Security model](../../docs/service/security-model.md) and
   [Secrets management](../../docs/service/secrets-management.md).

@@ -48,7 +48,7 @@ export MONGO_DB_AUTH=false
 
 ## Stored in
 
-`MongoDBModule.MONGO_DB_AUTH`
+`MongoDBModule.config().getMongoDbAuth()`
 
 ## Related variables
 

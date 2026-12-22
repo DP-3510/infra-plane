@@ -77,11 +77,16 @@ Two knobs bound every store, parsed by
 |---------|--------------|---------|-----------|
 | `INFRA_PLANE_SAVED_ENTITIES_IDLE_TTL_MS` | `SAVED_ENTITIES_IDLE_TTL_MS` | `600000` (10 min) | entries idle longer than this are evicted from both maps on the next store access |
 | `INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE` | `SAVED_ENTITIES_MAX_SIZE` | `10000` | while `size > max`, the entry with the oldest `lastActivity` is evicted; `-1` disables the bound entirely |
+| `INFRA_PLANE_SAVED_ENTITIES_SWEEP_INTERVAL_MS` | `SAVED_ENTITIES_SWEEP_INTERVAL_MS` | `1000` | amortization gate: the eviction/size-bound sweep runs **at most once per interval** per store instead of on every access (values `<= 0` are rejected by the builder; the test seam uses the same knob) |
 
-The builder parses all four module knobs (`INFRA_PLANE_SAVED_ENTITIES_*` plus
-`INFRA_PLANE_UNIVERSAL_BATCH_SIZE` and `INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE`,
-which belong to `Universal_RepositoryImpl` batching/scanning, not to these
-stores) all-or-nothing: any
+Residency bound per store: `O(maxSize + adds-per-sweep-interval)` — between
+sweeps the map can overshoot `maxSize` by the number of `add`/`addBatch`
+calls in one interval; TTL staleness is bounded by `TTL + interval`.
+
+The builder parses all twelve module knobs (`INFRA_PLANE_SAVED_ENTITIES_*`,
+`INFRA_PLANE_COLLECTION_CACHE_*`, `INFRA_PLANE_UNIVERSAL_*`,
+`INFRA_PLANE_BINARY_MAX_BYTES`, `INFRA_PLANE_CREATE_COLLECTION_MAX_INDEXES`,
+`INFRA_PLANE_SCAN_INDEX_CACHE_MAX_SIZE`) all-or-nothing: any
 parse failure or out-of-range value fails the whole build and the loader
 falls back to a default-constructed module. Size-overflow eviction logs
 `LogStatus.WARNING` ("Saved ... cache exceeded [max], evicted oldest entries.").
@@ -122,14 +127,16 @@ metrics come from the engine, and outcomes are reported honestly. The
 ### Store contract — `SavedEntityStoreInt`
 
 One module per saved entity kind, wired in by composition (polymorphic
-modular design — no per-entity executor triplets). Six methods:
+modular design — no per-entity executor triplets). Seven methods:
 `getEntityKey()` (stable kebab key used in workload/task/metric names),
 `getStoreName()` (display name for logs), `snapshotIds()` (detached `List`
 copy of the cached ids — `keySet()` already returns a snapshot, and the
 adapter copies it so no store view leaks into a task), `wipe()`,
 `refetchItem(id)` (re-fetch through `QuickEntitiesAccess`, which re-populates
-the cache on success; `true` = resolved), `purge()` (count-then-wipe,
-returns removed count).
+the cache on success; `true` = resolved), `refetchItems(ids)` (BC-safe
+`default` batch variant — per-item loop fallback; the four adapters override
+it with the repositories' chunked `fetchByIds` + `Saved*.addBatch`, returning
+the resolved count), `purge()` (count-then-wipe, returns removed count).
 
 The four adapters — `SavedTokensStoreAdapter`, `SavedServicesStoreAdapter`,
 `SavedConfigsStoreAdapter`, `SavedServiceReportsStoreAdapter` — are stateless
@@ -145,14 +152,25 @@ own (misses surface as `null`/`false`/counts), so the contract carries no
 | `SavedEntitiesReloadWorkload` | `saved-<key>-reload` | `reload-saved-<key>` | `fetchTasks()` snapshots `snapshotIds()` once per run, sorts for deterministic progress, and emits ONE `SavedEntitiesReloadTask` |
 | `SavedEntitiesPurgeWorkload` | `saved-<key>-purge` | `purge-saved-<key>` | `fetchTasks()` resets a per-run `AtomicLong` count channel and emits ONE `SavedEntitiesPurgeTask` |
 
-**Reload task** mirrors the old `reloadAll()` loop: a cancellation checkpoint
-(`saved-<key>-reload-start`) runs **before** `store.wipe()` so a pre-cancelled
-run never deletes the cache; then per id a checkpoint
-(`saved-<key>-reload-item`) plus `store.refetchItem(id)`. A failed item is
-logged and the loop continues — the task only fails on cancellation or an
-internal error, so engine `FAIL_FAST` never sees per-item misses. Unresolved
-items produce a success-level `WARNING` result ("reload finished with [n]
-unresolved entities"), not a task failure. Progress is a nested item bar
+**Reload task** mirrors the old `reloadAll()` loop but **chunked**: a
+cancellation checkpoint (`saved-<key>-reload-start`) runs **before**
+`store.wipe()` so a pre-cancelled run never deletes the cache; ids are then
+refetched in chunks of `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` (resolved lazily,
+non-positive degrades to 1) — each chunk issues **one**
+`refetchItems(List<String>)` batch call on the store adapter (which maps to
+the repositories' chunked `fetchByIds`, one `in("_id", …)` query per chunk
+instead of N sequential `fetchById` round-trips) followed by a bulk
+`Saved*.addBatch` insert (one eviction sweep per chunk, not per item). A
+per-chunk checkpoint (`saved-<key>-reload-chunk`) plus throttled progress
+update keeps cancellation honest mid-run, and a final
+`saved-<key>-reload-finish` checkpoint catches a cancel arriving during the
+last chunk's fetch. A failed item/chunk is logged and the loop continues —
+the task only fails on cancellation or an internal error, so engine
+`FAIL_FAST` never sees per-item misses; unresolved items produce a
+success-level `WARNING` result ("reload finished with [n] unresolved
+entities"), not a task failure. `SavedEntityStoreInt.refetchItems` is a
+BC-safe `default` that falls back to the per-item `refetchItem` loop, so
+external implementers stay source-compatible. Progress is a nested item bar
 (`saved-<key>-reload-items`) under the engine task session, updates throttled
 to 250 ms; metrics: `saved-<key>-reload.items`, `.unresolved`,
 `.fetch-nanos`.
@@ -177,21 +195,23 @@ correct and the `$ rl-entities`/`$ pg-entities` fan-outs cannot interleave.
 **Reload precondition:** `reload()` refuses with an `ERROR` result — before
 any workload is registered — unless `SpringRuntimeModule.get()` returns a
 holder whose context `isRunning()` **and** mongo is effectively available
-(`Boolean.TRUE.equals(MongoDBModule.MONGO_DB_USE) &&
-MongoDBModule.WERE_LOADED`). The guard exists because the reload task wipes
-the RAM cache before re-fetching each id through repository beans that only
-exist while the context runs — without it a `$ rl-*` on a stopped context
-(or with `MONGO_DB_USE=false`, where `WERE_LOADED` is still `true` but the
-statics are null) would leave every cache silently empty. Declared residual:
+the `MongoDBModule.state()` snapshot's `mongoDbUse`/`wereLoaded` flags).
+The guard exists because the reload task wipes the RAM cache before
+re-fetching each id through repository beans that only exist while the
+context runs — without it a `$ rl-*` on a stopped context (or with
+`MONGO_DB_USE=false`, where `wereLoaded` is still `true` but the config
+fields are unset) would leave every cache silently empty. Declared residual:
 `MONGO_DB_USE=true` with a failed `MongoClient` build still passes the
-statics check (the client probe lives on the context-bound factory bean).
+snapshot check (the client probe lives on the context-bound factory bean).
 `purge()` is intentionally unguarded — it is RAM-only.
 
 - **Registration:** each workload registers once per engine instance; the
   `ConcurrentHashMap<String, RegisteredWorkload>` record holds
   `{manager, workload, store}` and an identity check covers engine
-  re-creation (a new manager clears the listener's captured outcomes because
-  run ids are per-engine sequences) and same-engine store swaps.
+  re-creation; each engine instance gets its **own** `RunResultCollector`
+  (run ids restart at 1 per engine, so a dead engine's late callback deposits
+  into an orphaned collector no `awaitResult` reads — the per-engine
+  `EngineBinding` swap closes that stale-result window).
 - **Outcome contract:** `runWorkloadSync` returns success + run id after its
   bounded drain wait *regardless* of outcome, so a single static
   `RunResultCollector` (`LxExecutionListenerInt`) captures every finished run
@@ -253,4 +273,4 @@ flowchart LR
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-21
+**Last verified:** 2.0.0-beta-01 — 2026-12-22

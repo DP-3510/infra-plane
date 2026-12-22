@@ -18,34 +18,35 @@ compatibility shims — apply the renames in
 ## Process-wide runtime registry
 
 Core's `ModuleManager` is a static process-scoped registry. infra-plane
-registers its modules (`MongoDBModule` static fields,
+registers its modules (`MongoDBModule` configuration holder,
 `InfraPlanePerformanceModule`, repositories, `Saved*` caches) into that
 single registry, so exactly one infra-plane instance can run per JVM. This
 matches the deployable-service model; embedding multiple isolated instances
 in one JVM is not supported.
 
-## MongoDB configuration is static-field state, rebuildable via `$ rb-modules`
+## MongoDB configuration is snapshot state, rebuildable via `$ rb-modules`
 
 `MongoDBModule` is a static-field holder populated by
 `MongoDBModule_EnvLoader` (deliberately kept rename-only — no
-builder/POJO conversion). The fields are **not** `volatile`, so cross-thread
-visibility relies on the lifecycle lock and happens-before edges of the
-callers — treat them as effectively immutable between rebuilds. Runtime
+builder/POJO conversion). Publication is now a single volatile write of an
+immutable `MongoDBModuleState` snapshot (`MongoDBModule.publish`), so
+readers can never observe a torn mix of old and new values; the legacy
+public static fields were removed. Runtime
 changes are possible but bounded: `$ env-edit` + `$ rb-modules` re-runs the
-env loader and fully overwrites the statics (including the
+env loader and fully republishes the configuration snapshot (including the
 `MONGO_DB_USE=false` clear path), and `$ spring-restart` relaunches the
 context so beans re-resolve. Two caveats: the running `MongoClient` bean is
 bound at context creation, so changed mongo coordinates only reach it after
 a context relaunch (`$ rb-modules` prints a `$ spring-restart` advisory);
 and `MONGO_DB_USE=true`-but-client-failed still passes the
-`MONGO_DB_USE && WERE_LOADED` availability guard used by `$ rl-*` and
+`mongoDbUse && wereLoaded` availability guard used by `$ rl-*` and
 `$ mongo-status` — the client probe lives on the factory bean, not the
-statics.
+configuration snapshot.
 
 ## `MONGO_DB_USE=false` runs degraded, not refused
 
 The loader accepts `MONGO_DB_USE=false` (clears the dependent variables and
-skips the group; `WERE_LOADED` still ends up `true`). Since the mongo
+skips the group; `wereLoaded` still ends up `true`). Since the mongo
 hardening, `MongoDBSetter.mongoClient()` returns `null` instead of throwing,
 the `mongoCollectionFactory` bean is built through an `ObjectProvider` with
 a `null` client, and the Spring context **does start** — every repository
@@ -66,7 +67,7 @@ BASIC/ADDITIONAL module-key lists (`ModuleBuilderControllerModule`), so the
 (`commands/modules/InfraPlaneBuildModulesCommand.java`): the core rebuild
 runs first (delegated verbatim), then
 `SpringRuntimeModule.rebuildConfigurationModules()` reloads the L2 env
-data (`MongoDBModule` statics + `InfraPlanePerformanceModule`), runs the
+data (`MongoDBModule` configuration + `InfraPlanePerformanceModule`), runs the
 secrets clear → reseed → clear cycle, and every cached
 `InfraPlanePerformanceModule` consumer is invalidated. Env-edited values
 take effect on the next rebuild/restart; a running context gets a
@@ -111,7 +112,7 @@ terminal session is established — see
 Vault coordinates) then `L2DataLoadController` env+remote
 (`MONGO_DB_AUTH_*`), followed by `clearSecrets()` after the new context
 launches. They do **not** call `loadEnvData`/`loadRemoteData`, so
-`MongoDBModule` statics, collection names, and `INFRA_PLANE_*` values are
+`MongoDBModule` configuration, collection names, and `INFRA_PLANE_*` values are
 not reloaded by a plain restart — rebuild them first with `$ rb-modules`,
 then bounce the context with `$ spring-restart` so changed mongo
 coordinates reach the new `MongoClient`. What **did** change: the holder
@@ -157,14 +158,14 @@ the same constraint core documents in its own known-issues page.
 
 ## Universal controller security posture
 
-`Universal_Controller` carries a stale `// TEMPORALLY NO SECURE LAYERS`
-comment (`controllers/Universal_Controller.java:23`), but the service layer
-does enforce `SecurityController` permission checks on universal operations
-against caller-supplied database/collection namespaces — see
+The stale `// TEMPORALLY NO SECURE LAYERS` comment that `Universal_Controller`
+once carried has been removed; the service layer enforces
+`SecurityController` permission checks on universal operations against
+caller-supplied database/collection namespaces — see
 [../api/interfaces/endpoints.md](../api/interfaces/endpoints.md) and
 [../api/components/security-controller.md](../api/components/security-controller.md).
-Treat the comment as historical, not as a missing-authz signal; the
-namespace-level permission model is documented in the service security pages.
+The namespace-level permission model is documented in the service security
+pages.
 
 ## Release publication
 
@@ -175,4 +176,4 @@ repository visibility decisions, and a release workflow execution — see
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-20
+**Last verified:** 2.0.0-beta-01 — 2026-12-22

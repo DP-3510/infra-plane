@@ -114,31 +114,51 @@ synchronous `ProcessingResult` contract.
 Before the query runs, `ensureScanIndex` lazily creates the compound index
 `Indexes.compoundIndex(ascending(timeField), ascending("_id"))` — it serves
 the range predicate, the total-order sort, and the cursor resume predicate
-without an in-memory sort. Ensures are cached in a
-`ConcurrentHashMap<String, Boolean>` keyed
-`dataBaseName + "." + collectionName + "." + timeField`; **only successful
-`createIndex` calls are cached** — a failure returns `EXCEPTION` and is
-retried by the next request, never permanently disabling the scan. The scan
-is unreachable without a successful ensure: it never runs unindexed
-(COLLSCAN at event-series volume is unacceptable). Racy first-accesses may
-issue a benign duplicate `createIndex` — the same-spec create is idempotent
-server-side — which is the pinned concurrency semantic (proven by
-`UniversalScanRepositoryTest`).
+without an in-memory sort. Whether the ensure actually issues `createIndex`
+is gated **per call** by two env vars read through
+`ModuleManager.getEnvironment()` (reload honored without restart):
+
+- **`INFRA_PLANE_SCAN_INDEX_POLICY`** — `auto` preserves the historical
+  always-create behavior; `allowlist` creates only for `timeField`s listed
+  in `INFRA_PLANE_SCAN_INDEX_FIELDS`; `never` never creates; **unset/blank
+  defaults to `allowlist`** (decision D6); any unrecognized value fails
+  closed like `never`.
+- **`INFRA_PLANE_SCAN_INDEX_FIELDS`** — comma-separated field paths matched
+  verbatim (dotted paths like `meta.ts` supported).
+
+A skipped ensure returns `SUCCESS` — the scan/count still runs **without**
+the index (COLLSCAN at event-series volume is the operator's accepted
+trade-off under `allowlist`/`never`) with a bounded **one-time** `WARNING`
+per `(db, collection, timeField)` triple via the `warnedScanIndexSkips`
+set. Ensures that do run are cached in a bounded set keyed
+`dataBaseName + "." + collectionName + "." + timeField`, capped by
+`INFRA_PLANE_SCAN_INDEX_CACHE_MAX_SIZE` (default `1024`, `-1` unlimited);
+**only successful `createIndex` calls are cached** — a failure returns
+`EXCEPTION` and is retried by the next request. Cache overflow stops
+recording new markers so the idempotent `createIndex` simply re-issues
+next call (bounded RAM, honest retry). `countByTimeRange` shares the same
+ensure, so a scan and a count on one triple cost a single create attempt.
+Racy first-accesses may issue a benign duplicate `createIndex` — the
+same-spec create is idempotent server-side.
 
 Documented limitations:
 
-- The cache is **unbounded and keyed by caller-controlled**
-  `(dataBaseName, collectionName, timeField)`: any READ-authorized caller
-  can mint arbitrary keys and trigger `createIndex` on arbitrary field
-  paths. Mongo caps ~64 indexes per collection, so index-count exhaustion
-  surfaces as `EXCEPTION` on every subsequent scan of that collection.
+- The ensured-index marker set is bounded by
+  `INFRA_PLANE_SCAN_INDEX_CACHE_MAX_SIZE`, but the **policy/fields inputs
+  are caller-influenceable only via env**, not per request — arbitrary
+  caller-minted `(db, collection, timeField)` keys can still fill the
+  marker set under `auto`/`allowlist` (overflow degrades to re-issuing the
+  idempotent create, never unbounded RAM). Mongo caps ~64 indexes per
+  collection, so index-count exhaustion surfaces as `EXCEPTION` on
+  subsequent scans of that collection — prefer `allowlist`/`never` on
+  shared namespaces.
 - The first hit per key pays a **synchronous** index build bounded by
   collection size — trivial on the empty series databases this feature
-  targets; on large pre-existing collections the first scan of a
+  targets; on large pre-existing collections the first allowed scan of a
   `(db, collection, timeField)` triple pays the build cost once.
 - `createIndex` is idempotent but a **dropped index is not re-created**
   while its key remains cached — clearing requires a process restart (or
-  the cache entry to be absent).
+  the bounded cache entry to be evicted/absent).
 
 ## Binary artifacts — GridFS
 
@@ -259,8 +279,8 @@ does not exist). Semantics verified against source:
 
 ## Security posture
 
-`Universal_Controller.java:23` carries the literal comment
-`// TEMPORALLY NO SECURE LAYERS`. In practice every operation still routes
+`Universal_Controller` once carried the literal comment
+`// TEMPORALLY NO SECURE LAYERS` (removed). Every operation routes
 through `SecurityController.hasPermittionForActionInCollection` with the
 **caller-supplied** `dataBaseName`/`collectionName`, so the caller's
 `Service_Model.dataBases` permission map must explicitly grant the matching
@@ -293,4 +313,4 @@ through Spring constructor injection into `Universal_Service`.
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-21
+**Last verified:** 2.0.0-beta-01 — 2026-12-22
