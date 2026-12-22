@@ -72,6 +72,7 @@ public class EndPointModule {
     public static final String UNIVERSAL_FETCH_MANY_BY_ID_END_POINT = "/fetch-many-by-id"; // new
     public static final String UNIVERSAL_FETCH_IDS_BY_TIME_RANGE_END_POINT = "/fetch-ids-by-time-range"; // new
     public static final String UNIVERSAL_FETCH_DOCS_BY_TIME_RANGE_END_POINT = "/fetch-docs-by-time-range"; // new
+    public static final String UNIVERSAL_COUNT_BY_TIME_RANGE_END_POINT = "/count-by-time-range"; // new — countDocuments over the same range filter as the time-range scans
     public static final String UNIVERSAL_FETCH_BINARY_END_POINT = "/fetch-binary"; // new — GridFS download, GET exception to the all-POST convention
     public static final String UNIVERSAL_FETCH_BINARY_METADATA_END_POINT = "/fetch-binary-metadata"; // new — GridFS file doc, no payload
     public static final String UNIVERSAL_EXIST_BINARY_BY_ID_END_POINT = "/exist-binary-by-id"; // new — GridFS existence probe

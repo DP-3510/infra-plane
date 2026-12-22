@@ -34,7 +34,7 @@ import io.github.dp3510.infra_plane.tools.AuthHashSupport;
 
 @RestController
 @RequestMapping(EndPointModule.ROOT_END_POINT + EndPointModule.UNIVERSAL_ROOT_ENDPOINT)
-public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
+public class Universal_Controller {
     // VARIABLES
     private final Universal_Service universalService;
 
@@ -128,6 +128,24 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
             return ProcessingResult.error(authHashResult.getLog());
 
         return universalService.fetchDocsByTimeRange(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, request);
+    }
+    // st-22 (A1): countDocuments over the same time-range filter — same
+    // READ gate as the scans, same TimeRangeScanRequest body; the count
+    // covers the whole [fromInclusive, toExclusive) window (limit/cursor
+    // do not apply)
+    @PostMapping(EndPointModule.UNIVERSAL_COUNT_BY_TIME_RANGE_END_POINT)
+    public ProcessingResult<Long> countByTimeRange(
+        @RequestHeader("Request-Maker-Id") String requestMakerId,
+        @RequestHeader("Auth-Clear-Key") String authClearKey,
+        @RequestParam("dataBaseName") String dataBaseName,
+        @RequestParam("collectionName") String collectionName,
+        @RequestBody TimeRangeScanRequest request
+    ) {
+        ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
+        if (!authHashResult.getSuccess())
+            return ProcessingResult.error(authHashResult.getLog());
+
+        return universalService.countByTimeRange(requestMakerId, authHashResult.getData(), dataBaseName, collectionName, request);
     }
 
     // WRITE
@@ -336,6 +354,21 @@ public class Universal_Controller { // TEMPORALLY NO SECURE LAYERS
         StreamingResponseBody body = outputStream -> {
             try (InputStream content = download.getContent()) {
                 content.transferTo(outputStream);
+            }
+            catch (IOException | RuntimeException e) {
+                // mid-stream failure honesty (GridFS C9/F6): a
+                // concurrent remove/overwrite can kill the GridFS chunk
+                // cursor AFTER the 200 headers are committed, so the
+                // truncated body cannot be recalled — the failure must
+                // be loud instead of silent. ProcessingResult.error
+                // with EXCEPTION IS the logging call in this codebase
+                // (the constructor emits the event through
+                // LogOutputModule); the exception is then rethrown so
+                // the container aborts the response instead of
+                // reporting a clean end-of-stream to the client
+                ProcessingResult.error(ProcessingResult.LogStatus.EXCEPTION,
+                    "Exception while streaming binary artifact [" + download.getArtifactId() + "] to the client.", e);
+                throw e;
             }
         };
 
