@@ -36,6 +36,13 @@ public class InfraPlanePerformanceModuleTest {
         assertEquals(10000, configurations.getSavedEntitiesMaxSize());
         assertEquals(1000, configurations.getUniversalBatchSize());
         assertEquals(536870912L, configurations.getBinaryMaxBytes());
+        assertEquals(300000L, configurations.getCollectionCacheTtlMs());
+        assertEquals(4096, configurations.getCollectionCacheMaxSize());
+        assertEquals(1000L, configurations.getSavedEntitiesSweepIntervalMs());
+        assertEquals(10000, configurations.getUniversalMaxIdsPerRequest());
+        assertEquals(1000, configurations.getUniversalMaxDocumentsPerRequest());
+        assertEquals(64, configurations.getCreateCollectionMaxIndexes());
+        assertEquals(1024, configurations.getScanIndexCacheMaxSize());
         assertFalse(configurations.getAreSet());
     }
 
@@ -134,6 +141,42 @@ public class InfraPlanePerformanceModuleTest {
 
         assertEquals(1000, configurations.getUniversalScanPageSize());
         assertFalse(configurations.getAreSet());
+    }
+
+    @Test
+    public void legacyFullConstructorFallsBackToAuditKnobDefaults() {
+        // the pre-st-07 six-arg ctor keeps compiling: the audit-hardening
+        // knobs take their built-in defaults while the explicit knobs are
+        // stored as given
+        InfraPlanePerformanceModule configurations =
+            new InfraPlanePerformanceModule(1L, 2, 3, 4, 4096L, null);
+
+        assertEquals(300000L, configurations.getCollectionCacheTtlMs());
+        assertEquals(4096, configurations.getCollectionCacheMaxSize());
+        assertEquals(1000L, configurations.getSavedEntitiesSweepIntervalMs());
+        assertEquals(10000, configurations.getUniversalMaxIdsPerRequest());
+        assertEquals(1000, configurations.getUniversalMaxDocumentsPerRequest());
+        assertEquals(64, configurations.getCreateCollectionMaxIndexes());
+        assertEquals(1024, configurations.getScanIndexCacheMaxSize());
+        assertTrue(configurations.getAreSet());
+    }
+
+    @Test
+    public void extendedFullConstructorStoresEveryAuditKnob() {
+        InfraPlanePerformanceModule configurations =
+            new InfraPlanePerformanceModule(
+                1L, 2, 3, 4, 4096L,
+                60000L, 128, 250L, 500, 50, 8, 256,
+                null);
+
+        assertEquals(60000L, configurations.getCollectionCacheTtlMs());
+        assertEquals(128, configurations.getCollectionCacheMaxSize());
+        assertEquals(250L, configurations.getSavedEntitiesSweepIntervalMs());
+        assertEquals(500, configurations.getUniversalMaxIdsPerRequest());
+        assertEquals(50, configurations.getUniversalMaxDocumentsPerRequest());
+        assertEquals(8, configurations.getCreateCollectionMaxIndexes());
+        assertEquals(256, configurations.getScanIndexCacheMaxSize());
+        assertTrue(configurations.getAreSet());
     }
 
     @Test

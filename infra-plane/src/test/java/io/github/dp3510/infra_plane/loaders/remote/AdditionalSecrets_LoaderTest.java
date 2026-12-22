@@ -11,8 +11,11 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.WebSocket;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -26,7 +29,9 @@ import io.github.dp3510.core.modules.VaultModule;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 // sdk
 // own
+import io.github.dp3510.infra_plane.modules.MongoDBConfig;
 import io.github.dp3510.infra_plane.modules.MongoDBModule;
+import io.github.dp3510.infra_plane.modules.MongoDBModuleState;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,6 +43,7 @@ import javax.net.ssl.SSLSession;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class AdditionalSecrets_LoaderTest {
@@ -59,7 +65,7 @@ public class AdditionalSecrets_LoaderTest {
 
     @Test
     public void loadingSkippedWhenVaultModuleIsNotRegistered() {
-        MongoDBModule.MONGO_DB_AUTH = Boolean.TRUE;
+        setMongoDbAuth(Boolean.TRUE);
 
         ProcessingResult<Boolean> result = new AdditionalSecrets_Loader().processing();
 
@@ -69,7 +75,7 @@ public class AdditionalSecrets_LoaderTest {
 
     @Test
     public void loadingSkippedWhenVaultIsDisabled() {
-        MongoDBModule.MONGO_DB_AUTH = Boolean.TRUE;
+        setMongoDbAuth(Boolean.TRUE);
         ModuleManager.addModule(VaultModule.class, new VaultModule());
 
         ProcessingResult<Boolean> result = new AdditionalSecrets_Loader().processing();
@@ -80,7 +86,7 @@ public class AdditionalSecrets_LoaderTest {
 
     @Test
     public void loadingSkippedWhenMongoAuthIsDisabled() {
-        MongoDBModule.MONGO_DB_AUTH = Boolean.FALSE;
+        setMongoDbAuth(Boolean.FALSE);
         ModuleManager.addModule(VaultModule.class, new VaultModule(true, "http", "localhost", 8200));
 
         ProcessingResult<Boolean> result = new AdditionalSecrets_Loader().processing();
@@ -91,7 +97,7 @@ public class AdditionalSecrets_LoaderTest {
 
     @Test
     public void failsWhenSecretCoordinatesAreMissing() {
-        MongoDBModule.MONGO_DB_AUTH = Boolean.TRUE;
+        setMongoDbAuth(Boolean.TRUE);
         ModuleManager.addModule(VaultModule.class, new VaultModule(true, "http", "localhost", 8200));
         ModuleManager.setCustomHttpClient(HttpClient.newHttpClient());
 
@@ -103,7 +109,7 @@ public class AdditionalSecrets_LoaderTest {
 
     @Test
     public void failsWhenNoPreferredHttpClientIsAvailable() {
-        MongoDBModule.MONGO_DB_AUTH = Boolean.TRUE;
+        setMongoDbAuth(Boolean.TRUE);
         ModuleManager.addModule(VaultModule.class, new VaultModule(true, "http", "localhost", 8200));
         putSecretCoordinates();
 
@@ -119,7 +125,7 @@ public class AdditionalSecrets_LoaderTest {
 
     @Test
     public void secretsAreLoadedThroughPreferredHttpClient() {
-        MongoDBModule.MONGO_DB_AUTH = Boolean.TRUE;
+        setMongoDbAuth(Boolean.TRUE);
         ModuleManager.addModule(VaultModule.class, new VaultModule(true, "http", "localhost", 8200));
         ModuleManager.setObjectMapper(new ObjectMapper());
         putSecretCoordinates();
@@ -149,8 +155,58 @@ public class AdditionalSecrets_LoaderTest {
     }
 
     @Test
+    public void mongoSecretArraysAreWipedAfterStoring() {
+        setMongoDbAuth(Boolean.TRUE);
+        ModuleManager.addModule(VaultModule.class, new VaultModule(true, "http", "localhost", 8200));
+        ModuleManager.setObjectMapper(new ObjectMapper());
+        putClientsModule();
+
+        LxSecretStoreInt realStore = ModuleManager.getSecretManager();
+        RecordingSecretStore recordingStore = new RecordingSecretStore(realStore);
+        ModuleManager.removeModule(LxSecretStoreInt.class);
+        ModuleManager.addModule(LxSecretStoreInt.class, recordingStore);
+
+        putSecretCoordinates();
+        ModuleManager.setCustomHttpClient(new StubHttpClient(200, vaultResponseBody()));
+        ModuleManager.setDefaultHttpClient(new StubHttpClient(500, "{}"));
+        ModuleManager.setTrustEveryOneHttpClient(new StubHttpClient(500, "{}"));
+
+        AdditionalSecrets_Loader loader = new AdditionalSecrets_Loader();
+        ProcessingResult<Boolean> result = loader.processing();
+
+        assertTrue(result.getSuccess());
+
+        // the three char[] intermediates handed to put() are caller-owned
+        // and must be fully wiped; put() stored defensive copies, so the
+        // recorded references being all-NUL proves only the intermediates
+        // were zeroed while the store kept the real secrets
+        assertEquals(3, recordingStore.getRecordedMongoSecrets().size());
+        for (char[] recorded : recordingStore.getRecordedMongoSecrets()) {
+            assertNotNull(recorded);
+            for (char c : recorded)
+                assertEquals('\0', c);
+        }
+
+        // the parsed Vault payload must also be dropped: it still
+        // references the immutable secret Strings
+        try {
+            java.lang.reflect.Field dataNodeField =
+                AdditionalSecrets_Loader.class.getDeclaredField("dataNode");
+            dataNodeField.setAccessible(true);
+            assertNull(dataNodeField.get(loader));
+        }
+        catch (Exception e) {
+            throw new AssertionError("Cannot inspect loader dataNode field.", e);
+        }
+
+        assertEquals("infra-plane-db", fetchSecret("MONGO_DB_AUTH_DATA_BASE"));
+        assertEquals("svc-user", fetchSecret("MONGO_DB_AUTH_USER"));
+        assertEquals("s3cret-pwd", fetchSecret("MONGO_DB_AUTH_PWD"));
+    }
+
+    @Test
     public void fallsBackToDefaultHttpClientWhenCustomIsAbsent() {
-        MongoDBModule.MONGO_DB_AUTH = Boolean.TRUE;
+        setMongoDbAuth(Boolean.TRUE);
         ModuleManager.addModule(VaultModule.class, new VaultModule(true, "http", "localhost", 8200));
         ModuleManager.setObjectMapper(new ObjectMapper());
         putSecretCoordinates();
@@ -210,17 +266,69 @@ public class AdditionalSecrets_LoaderTest {
         return value;
     }
 
+    // publishes a minimal state carrying only the mongoDbAuth flag the
+    // loader's guard reads
+    private static void setMongoDbAuth(
+        Boolean mongoDbAuth
+    ) {
+        MongoDBModule.publish(new MongoDBModuleState(
+            new MongoDBConfig(null, null, null, mongoDbAuth,
+                null, null, null, null, null),
+            false));
+    }
+
     private static void resetMongoDBModule() {
-        MongoDBModule.MONGO_DB_USE = null;
-        MongoDBModule.MONGO_DB_HOST = null;
-        MongoDBModule.MONGO_DB_PORT = null;
-        MongoDBModule.MONGO_DB_AUTH = null;
-        MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME = null;
-        MongoDBModule.SERVICES_COLLECTION_NAME = null;
-        MongoDBModule.CONFIGS_COLLECTION_NAME = null;
-        MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME = null;
-        MongoDBModule.TOKENS_COLLECTION_NAME = null;
-        MongoDBModule.WERE_LOADED = false;
+        MongoDBModule.publish(MongoDBModuleState.empty());
+    }
+
+    // LxSecretStoreInt decorator recording every char[] reference handed
+    // to put() for the MongoDB secret keys so tests can prove the loader
+    // wipes its caller-owned intermediates; every other call delegates
+    private static class RecordingSecretStore implements LxSecretStoreInt {
+
+        private final LxSecretStoreInt delegate;
+        private final List<char[]> recordedMongoSecrets = new ArrayList<>();
+
+        public RecordingSecretStore(
+            LxSecretStoreInt delegate
+        ) {
+            this.delegate = delegate;
+        }
+
+        public List<char[]> getRecordedMongoSecrets() {
+            return this.recordedMongoSecrets;
+        }
+
+        @Override
+        public ProcessingResult<Boolean> put(
+            String key,
+            char[] secret
+        ) {
+            if (key != null && key.startsWith("MONGO_DB_AUTH_"))
+                this.recordedMongoSecrets.add(secret);
+            return this.delegate.put(key, secret);
+        }
+
+        @Override
+        public boolean exist(String key) { return this.delegate.exist(key); }
+
+        @Override
+        public ProcessingResult<char[]> get(String key) { return this.delegate.get(key); }
+
+        @Override
+        public ProcessingResult<Boolean> remove(String key) { return this.delegate.remove(key); }
+
+        @Override
+        public Set<String> keySet() { return this.delegate.keySet(); }
+
+        @Override
+        public void clear() { this.delegate.clear(); }
+
+        @Override
+        public void use(String key, SecretAction action) { this.delegate.use(key, action); }
+
+        @Override
+        public void useAndClear(String key, SecretAction action) { this.delegate.useAndClear(key, action); }
     }
 
     // HttpClient stub returning a canned response without any network I/O,

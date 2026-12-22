@@ -1,5 +1,7 @@
 package io.github.dp3510.infra_plane.modules;
 // java
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -9,6 +11,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CopyOnWriteArrayList;
 // mvn
 import org.springframework.context.ConfigurableApplicationContext;
@@ -19,6 +22,7 @@ import io.github.dp3510.core.interfaces.environment.LxDataLoadControllerInt;
 import io.github.dp3510.core.interfaces.environment.LxEnvironmentInt;
 import io.github.dp3510.core.interfaces.environment.LxSecretStoreInt;
 import io.github.dp3510.core.loaders.DataLoadControllerModule;
+import io.github.dp3510.core.modules.NetworkModule;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
@@ -341,11 +345,89 @@ public class SpringRuntimeModuleTest {
             assertFalse(ModuleManager.getSecretManager().exist(SECRET_KEYS[i]), "Secret [" + SECRET_KEYS[i] + "] was not cleared.");
     }
 
+    // TRANSPORT TLS REPORT
+    // launch() reports the effective transport TLS state read from the
+    // core NetworkModule (the same flag SslSetterModule wires into the
+    // embedded Tomcat connector): WARNING when disabled, INFO when
+    // enabled, WARNING-unknown when the module is absent
+    @Test
+    public void launchInitialWarnsWhenTransportTlsIsDisabled() {
+        // the no-arg NetworkModule ctor carries SSL_ENABLED=false
+        assertTrue(ModuleManager.addModule(NetworkModule.class, new NetworkModule()));
+
+        String output = runWithCapturedOutput(new Runnable() {
+            @Override
+            public void run() {
+                ProcessingResult<Boolean> result = springRuntimeModule.launchInitial(new String[0]);
+                assertTrue(result.getSuccess());
+                assertTrue(springRuntimeModule.isRunning());
+            }
+        });
+
+        assertTrue(output.contains("Transport TLS is disabled"), "Expected a TLS-disabled warning, got: " + output);
+    }
+
+    @Test
+    public void launchInitialReportsTlsEnabledWithoutWarning() {
+        assertTrue(ModuleManager.addModule(NetworkModule.class, new NetworkModule(
+            8080,
+            true,
+            "ssl",
+            "TLSv1.3",
+            false,
+            "/ks.jks",
+            "JKS",
+            "/ts.jks",
+            "JKS",
+            "alias"
+        )));
+
+        String output = runWithCapturedOutput(new Runnable() {
+            @Override
+            public void run() {
+                ProcessingResult<Boolean> result = springRuntimeModule.launchInitial(new String[0]);
+                assertTrue(result.getSuccess());
+            }
+        });
+
+        assertTrue(output.contains("Transport TLS is enabled"), "Expected a TLS-enabled info line, got: " + output);
+        assertFalse(output.contains("Transport TLS is disabled"), "TLS-enabled launch must not warn, got: " + output);
+    }
+
+    @Test
+    public void launchInitialWarnsWhenNetworkModuleIsAbsent() {
+        // resetForTests does not seed a NetworkModule: the report must
+        // stay honest about the unknown state instead of guessing false
+        assertNull(ModuleManager.getNetworkModule());
+
+        String output = runWithCapturedOutput(new Runnable() {
+            @Override
+            public void run() {
+                ProcessingResult<Boolean> result = springRuntimeModule.launchInitial(new String[0]);
+                assertTrue(result.getSuccess());
+            }
+        });
+
+        assertTrue(output.contains("Transport TLS state cannot be determined"), "Expected an undetermined-TLS warning, got: " + output);
+    }
+
     // DEFAULT PROPERTIES
     @Test
     public void defaultPropertiesPinGracefulShutdown() {
         assertEquals("graceful", SpringBootApplicationRunner.DEFAULT_PROPERTIES.get("server.shutdown"));
         assertEquals("30s", SpringBootApplicationRunner.DEFAULT_PROPERTIES.get("spring.lifecycle.timeout-per-shutdown-phase"));
+    }
+
+    @Test
+    public void defaultPropertiesPinServerLimits() {
+        // property names verified against Boot 4.2.0 configuration metadata
+        // (spring-boot-tomcat / spring-boot-web-server
+        // META-INF/spring-configuration-metadata.json); DataSize values
+        // bind through relaxed binding as strings
+        Map<String, Object> props = SpringBootApplicationRunner.DEFAULT_PROPERTIES;
+        assertEquals(200, props.get("server.tomcat.threads.max"));
+        assertEquals("2MB", props.get("server.tomcat.max-swallow-size"));
+        assertEquals("8KB", props.get("server.max-http-request-header-size"));
     }
 
     // CONCURRENCY
@@ -627,6 +709,30 @@ public class SpringRuntimeModuleTest {
     }
 
     // TOOLS
+    private static String runWithCapturedOutput(
+        Runnable runnable
+    ) {
+        PrintStream realOut = System.out;
+        PrintStream realErr = System.err;
+        ByteArrayOutputStream outputCapture = new ByteArrayOutputStream();
+        PrintStream captureStream = new PrintStream(outputCapture);
+
+        try {
+            // WARNING routes to stdout while ERROR/EXCEPTION route to
+            // stderr; capturing both keeps the TLS report assertions
+            // independent of the status-to-stream routing
+            System.setOut(captureStream);
+            System.setErr(captureStream);
+            runnable.run();
+        }
+        finally {
+            System.setOut(realOut);
+            System.setErr(realErr);
+        }
+
+        return outputCapture.toString(StandardCharsets.UTF_8);
+    }
+
     private RecordingSecretStore installRecordingSecretStore() {
         RecordingSecretStore secretStore = new RecordingSecretStore(this.loadCalls);
         assertTrue(ModuleManager.replaceModule(LxSecretStoreInt.class, secretStore));

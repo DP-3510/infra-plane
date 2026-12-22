@@ -8,7 +8,9 @@ import io.github.dp3510.core.tools.EnvironmentModule;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 // sdk
 // own
+import io.github.dp3510.infra_plane.modules.MongoDBConfig;
 import io.github.dp3510.infra_plane.modules.MongoDBModule;
+import io.github.dp3510.infra_plane.modules.MongoDBModuleState;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,7 +39,7 @@ public class MongoDBModule_EnvLoaderTest {
                 .processing();
 
         assertFalse(result.getSuccess());
-        assertFalse(MongoDBModule.WERE_LOADED);
+        assertFalse(MongoDBModule.wereLoaded());
     }
 
     @Test
@@ -50,13 +52,18 @@ public class MongoDBModule_EnvLoaderTest {
                 .processing();
 
         assertFalse(result.getSuccess());
-        assertFalse(MongoDBModule.WERE_LOADED);
+        assertFalse(MongoDBModule.wereLoaded());
     }
 
     @Test
     public void mongoDbUseFalseSkipsDependentVariables() {
-        MongoDBModule.MONGO_DB_HOST = "stale-host";
-        MongoDBModule.MONGO_DB_PORT = 27017;
+        // a previously published state with dependent values must be
+        // replaced atomically — the disabled-load candidate carries
+        // MONGO_DB_USE=false and nulls everywhere else
+        MongoDBModule.publish(new MongoDBModuleState(
+            new MongoDBConfig(true, "stale-host", 27017, true,
+                "stale-db", "stale-services", "stale-configs",
+                "stale-reports", "stale-tokens"), true));
 
         Map<String, String> variables = new HashMap<>();
         variables.put("MONGO_DB_USE", "false");
@@ -66,16 +73,16 @@ public class MongoDBModule_EnvLoaderTest {
                 .processing();
 
         assertTrue(result.getSuccess());
-        assertEquals(Boolean.FALSE, MongoDBModule.MONGO_DB_USE);
-        assertNull(MongoDBModule.MONGO_DB_HOST);
-        assertNull(MongoDBModule.MONGO_DB_PORT);
-        assertNull(MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME);
-        assertNull(MongoDBModule.SERVICES_COLLECTION_NAME);
-        assertNull(MongoDBModule.CONFIGS_COLLECTION_NAME);
-        assertNull(MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME);
-        assertNull(MongoDBModule.TOKENS_COLLECTION_NAME);
-        assertNull(MongoDBModule.MONGO_DB_AUTH);
-        assertTrue(MongoDBModule.WERE_LOADED);
+        assertEquals(Boolean.FALSE, MongoDBModule.config().getMongoDbUse());
+        assertNull(MongoDBModule.config().getMongoDbHost());
+        assertNull(MongoDBModule.config().getMongoDbPort());
+        assertNull(MongoDBModule.config().getInfrastructureDataBaseName());
+        assertNull(MongoDBModule.config().getServicesCollectionName());
+        assertNull(MongoDBModule.config().getConfigsCollectionName());
+        assertNull(MongoDBModule.config().getServicesReportsCollectionName());
+        assertNull(MongoDBModule.config().getTokensCollectionName());
+        assertNull(MongoDBModule.config().getMongoDbAuth());
+        assertTrue(MongoDBModule.wereLoaded());
     }
 
     @Test
@@ -87,16 +94,16 @@ public class MongoDBModule_EnvLoaderTest {
                 .processing();
 
         assertTrue(result.getSuccess());
-        assertEquals(Boolean.TRUE, MongoDBModule.MONGO_DB_USE);
-        assertEquals("mongo-host", MongoDBModule.MONGO_DB_HOST);
-        assertEquals(27018, MongoDBModule.MONGO_DB_PORT);
-        assertEquals("infrastructure", MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME);
-        assertEquals("services", MongoDBModule.SERVICES_COLLECTION_NAME);
-        assertEquals("configs", MongoDBModule.CONFIGS_COLLECTION_NAME);
-        assertEquals("service-reports", MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME);
-        assertEquals("tokens", MongoDBModule.TOKENS_COLLECTION_NAME);
-        assertEquals(Boolean.TRUE, MongoDBModule.MONGO_DB_AUTH);
-        assertTrue(MongoDBModule.WERE_LOADED);
+        assertEquals(Boolean.TRUE, MongoDBModule.config().getMongoDbUse());
+        assertEquals("mongo-host", MongoDBModule.config().getMongoDbHost());
+        assertEquals(27018, MongoDBModule.config().getMongoDbPort());
+        assertEquals("infrastructure", MongoDBModule.config().getInfrastructureDataBaseName());
+        assertEquals("services", MongoDBModule.config().getServicesCollectionName());
+        assertEquals("configs", MongoDBModule.config().getConfigsCollectionName());
+        assertEquals("service-reports", MongoDBModule.config().getServicesReportsCollectionName());
+        assertEquals("tokens", MongoDBModule.config().getTokensCollectionName());
+        assertEquals(Boolean.TRUE, MongoDBModule.config().getMongoDbAuth());
+        assertTrue(MongoDBModule.wereLoaded());
     }
 
     @Test
@@ -109,7 +116,7 @@ public class MongoDBModule_EnvLoaderTest {
                 .processing();
 
         assertFalse(result.getSuccess());
-        assertFalse(MongoDBModule.WERE_LOADED);
+        assertFalse(MongoDBModule.wereLoaded());
     }
 
     @Test
@@ -122,7 +129,7 @@ public class MongoDBModule_EnvLoaderTest {
                 .processing();
 
         assertFalse(result.getSuccess());
-        assertFalse(MongoDBModule.WERE_LOADED);
+        assertFalse(MongoDBModule.wereLoaded());
     }
 
     @Test
@@ -135,7 +142,7 @@ public class MongoDBModule_EnvLoaderTest {
                 .processing();
 
         assertFalse(result.getSuccess());
-        assertFalse(MongoDBModule.WERE_LOADED);
+        assertFalse(MongoDBModule.wereLoaded());
     }
 
     private static Map<String, String> fullMongoDBVariables() {
@@ -153,15 +160,6 @@ public class MongoDBModule_EnvLoaderTest {
     }
 
     private static void resetMongoDBModule() {
-        MongoDBModule.MONGO_DB_USE = null;
-        MongoDBModule.MONGO_DB_HOST = null;
-        MongoDBModule.MONGO_DB_PORT = null;
-        MongoDBModule.MONGO_DB_AUTH = null;
-        MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME = null;
-        MongoDBModule.SERVICES_COLLECTION_NAME = null;
-        MongoDBModule.CONFIGS_COLLECTION_NAME = null;
-        MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME = null;
-        MongoDBModule.TOKENS_COLLECTION_NAME = null;
-        MongoDBModule.WERE_LOADED = false;
+        MongoDBModule.publish(MongoDBModuleState.empty());
     }
 }
