@@ -2,6 +2,7 @@ package io.github.dp3510.infra_plane.services;
 // java
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 // mvn
 import org.bson.Document;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 // core
 import io.github.dp3510.core.core.ModuleManager;
+import io.github.dp3510.core.tools.EnvironmentModule;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
@@ -58,6 +60,11 @@ public class UniversalServiceScanTest {
     public void setUp(
     ) {
         ModuleManager.resetForTests();
+        // st-16: the index-creation policy is read per call from
+        // ModuleManager.getEnvironment(); "auto" preserves the
+        // pre-st-16 behavior the index-ensure assertion below pins
+        ModuleManager.setEnvironment(EnvironmentModule.of(
+            Collections.singletonMap("INFRA_PLANE_SCAN_INDEX_POLICY", "auto")));
         this.factory = new RepositoryTestFakes.RecordingCollectionFactory();
         this.service = new Universal_Service(new Universal_RepositoryImpl(this.factory));
 

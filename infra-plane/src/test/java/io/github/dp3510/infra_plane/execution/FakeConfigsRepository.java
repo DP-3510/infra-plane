@@ -1,6 +1,8 @@
 package io.github.dp3510.infra_plane.execution;
 // java
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 // mvn
 // core
@@ -50,6 +52,29 @@ public class FakeConfigsRepository implements Configs_RepositoryInt {
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching config.", e);
+        }
+    }
+
+    @Override
+    public ProcessingResult<List<Config_Model>> fetchByIds(
+        List<String> ids
+    ) {
+        try {
+            List<Config_Model> found = new ArrayList<>();
+
+            if (ids != null) {
+                for (String id : ids) {
+                    Config_Model config = this.configs.get(id);
+
+                    if (config != null)
+                        found.add(config);
+                }
+            }
+
+            return ProcessingResult.success(LogStatus.INFO, "Configs fetched by ids.", found);
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching configs by ids.", e);
         }
     }
 

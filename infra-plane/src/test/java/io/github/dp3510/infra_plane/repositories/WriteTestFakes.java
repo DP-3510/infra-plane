@@ -5,22 +5,31 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 // mvn
+import com.mongodb.DuplicateKeyException;
 import com.mongodb.MongoClientSettings;
+import com.mongodb.ServerAddress;
+import com.mongodb.WriteConcernResult;
 import com.mongodb.client.FindIterable;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoCursor;
 import com.mongodb.client.model.FindOneAndUpdateOptions;
 import com.mongodb.client.model.ReplaceOptions;
 import com.mongodb.client.model.ReturnDocument;
+import com.mongodb.client.result.DeleteResult;
+import com.mongodb.client.result.UpdateResult;
 import org.bson.BsonDocument;
+import org.bson.BsonInt32;
+import org.bson.BsonString;
 import org.bson.BsonValue;
 import org.bson.Document;
-import org.bson.BsonString;
 import org.bson.conversions.Bson;
 // core
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
@@ -67,6 +76,19 @@ public final class WriteTestFakes {
 
         private final Map<String, Document> documents = new ConcurrentHashMap<>();
         private final List<RecordedWriteCall> calls = new CopyOnWriteArrayList<>();
+        // st-14 ordering-test seams: scriptedFailures maps a write method
+        // name ("insertOne"/"replaceOne"/"deleteOne"/"deleteMany"/
+        // "findOneAndUpdate") to a RuntimeException thrown ONCE on the
+        // next call of that name — after the call is recorded, before the
+        // write is applied — so tests can simulate a Mongo failure
+        // mid-operation; writeHook is invoked with the method name at the
+        // same point so a test can observe cache state exactly when the
+        // write executes (evict-before-write ordering proof). The seam is
+        // intentionally generic: findOneAndUpdate is gated too because the
+        // universal repositories share this fake — hooks filter by method
+        // name and a null hook/empty failure map makes gateWrite a no-op
+        private final Map<String, RuntimeException> scriptedFailures = new ConcurrentHashMap<>();
+        private volatile Consumer<String> writeHook;
 
         @SuppressWarnings("unchecked")
         private MongoCollection<Document> collectionProxy(
@@ -83,29 +105,42 @@ public final class WriteTestFakes {
 
                         if ("findOneAndUpdate".equals(name)) {
                             recordCall(name, args);
+                            thisState().gateWrite(name);
                             return applyFindOneAndUpdate(args);
                         }
 
                         if ("replaceOne".equals(name)) {
                             recordCall(name, args);
-                            applyReplaceOne(args);
-                            return null;
+                            thisState().gateWrite(name);
+                            return applyReplaceOne(args);
                         }
 
                         if ("insertOne".equals(name)) {
                             recordCall(name, args);
+                            thisState().gateWrite(name);
                             if (args != null && args.length > 0 && args[0] instanceof Document) {
                                 Document document = (Document) args[0];
                                 String id = document.getString("_id");
-                                if (id != null) thisState().documents.put(id, new Document(document));
+                                if (id != null) {
+                                    // the unique _id index is the real
+                                    // guard: a second insert of the same
+                                    // id fails with a duplicate-key error
+                                    // exactly like the server, so the
+                                    // entity repositories' WARNING
+                                    // mapping can be tested honestly
+                                    if (thisState().documents.containsKey(id))
+                                        throw duplicateKeyException(id);
+
+                                    thisState().documents.put(id, new Document(document));
+                                }
                             }
                             return null;
                         }
 
                         if ("deleteOne".equals(name) || "deleteMany".equals(name)) {
                             recordCall(name, args);
-                            applyDelete(name, args);
-                            return null;
+                            thisState().gateWrite(name);
+                            return applyDelete(name, args);
                         }
 
                         if ("find".equals(name)) {
@@ -180,8 +215,11 @@ public final class WriteTestFakes {
         // replaceOne semantics: existing -> whole-document replace;
         // absent + upsert -> insert the replacement; absent without
         // upsert -> no-op (the replacement _id must equal the filter id,
-        // which the repository already guarantees)
-        private void applyReplaceOne(
+        // which the repository already guarantees). Returns the honest
+        // acknowledged UpdateResult — matchedCount is 1 only when a
+        // document actually matched the filter, so repositories can
+        // detect the 0-match race instead of reporting false success
+        private UpdateResult applyReplaceOne(
             Object[] args
         ) {
             String id = filterId(args != null && args.length > 0 ? args[0] : null);
@@ -190,58 +228,102 @@ public final class WriteTestFakes {
                 : new Document();
             boolean upsert = replaceOptionsUpsert(args != null && args.length > 2 ? args[2] : null);
 
+            final boolean[] existedHolder = new boolean[1];
+            final boolean[] upsertedHolder = new boolean[1];
+            final Document[] beforeHolder = new Document[1];
+
             this.documents.compute(id, (key, existing) -> {
-                if (existing != null || upsert)
+                if (existing != null) {
+                    existedHolder[0] = true;
+                    beforeHolder[0] = new Document(existing);
                     return replacement;
+                }
+
+                if (upsert) {
+                    upsertedHolder[0] = true;
+                    return replacement;
+                }
+
                 return existing;
             });
+
+            long matched = existedHolder[0] ? 1 : 0;
+            long modified = existedHolder[0] && !beforeHolder[0].equals(replacement) ? 1 : 0;
+            BsonValue upsertedId = upsertedHolder[0] && id != null ? new BsonString(id) : null;
+
+            return UpdateResult.acknowledged(matched, modified, upsertedId);
         }
 
-        private void applyDelete(
+        // deleteOne/deleteMany return the honest acknowledged
+        // DeleteResult — deletedCount reflects the documents actually
+        // removed, so repositories can detect the 0-match race instead
+        // of reporting false success
+        private DeleteResult applyDelete(
             String name,
             Object[] args
         ) {
             if (args == null || args.length == 0 || !(args[0] instanceof Bson))
-                return;
+                return DeleteResult.acknowledged(0);
 
             if ("deleteOne".equals(name)) {
                 String id = filterId(args[0]);
-                if (id != null) this.documents.remove(id);
-                return;
+                long deleted = id != null && this.documents.remove(id) != null ? 1 : 0;
+                return DeleteResult.acknowledged(deleted);
             }
 
             // deleteMany: only the in("_id", ids) shape the repository
             // issues is decoded; anything else is a no-op on the fake
             BsonDocument filterDocument = toBsonDocument((Bson) args[0]);
-            if (filterDocument == null) return;
+            if (filterDocument == null) return DeleteResult.acknowledged(0);
 
             BsonValue inClause = filterDocument.get("_id");
-            if (inClause == null || !inClause.isDocument()) return;
+            if (inClause == null || !inClause.isDocument()) return DeleteResult.acknowledged(0);
 
             BsonDocument inDocument = inClause.asDocument();
             BsonValue values = inDocument.get("$in");
-            if (values == null || !values.isArray()) return;
+            if (values == null || !values.isArray()) return DeleteResult.acknowledged(0);
 
+            long deleted = 0;
             for (BsonValue value : values.asArray().getValues()) {
-                if (value.isString()) this.documents.remove(value.asString().getValue());
+                if (value.isString() && this.documents.remove(value.asString().getValue()) != null)
+                    deleted++;
             }
+
+            return DeleteResult.acknowledged(deleted);
         }
 
-        // find() yields the documents matching an eq("_id", id) filter —
-        // or every document when the filter carries no _id clause — so
-        // tests can verify stored state through repository.fetchById too
+        // scripts the driver error insertOne throws when the unique _id
+        // index rejects a second document — same exception type the real
+        // driver raises for E11000
+        private static DuplicateKeyException duplicateKeyException(
+            String id
+        ) {
+            BsonDocument response = new BsonDocument()
+                .append("errmsg", new BsonString("E11000 duplicate key error collection: fake." + id))
+                .append("code", new BsonInt32(11000))
+                .append("codeName", new BsonString("DuplicateKey"));
+
+            return new DuplicateKeyException(response,
+                new ServerAddress("localhost", 27017),
+                WriteConcernResult.acknowledged(1, false, null));
+        }
+
+        // find() yields the documents matching an eq("_id", id) or an
+        // in("_id", ids) filter (st-15a fetchByIds) — or every document
+        // when the filter carries no _id clause — so tests can verify
+        // stored state through repository.fetchById/fetchByIds too
         @SuppressWarnings("unchecked")
         private FindIterable<Document> proxyFindIterable(
             Object[] args
         ) {
-            final String idFilter = args != null && args.length > 0 && args[0] instanceof Bson
-                ? filterId(args[0])
+            final Set<String> idFilter = args != null && args.length > 0 && args[0] instanceof Bson
+                ? filterIds((Bson) args[0])
                 : null;
             final boolean hasIdFilter = args != null && args.length > 0 && args[0] instanceof Bson;
 
             List<Document> snapshot = new ArrayList<>();
             for (Document document : this.documents.values()) {
-                if (!hasIdFilter || (idFilter != null && idFilter.equals(document.getString("_id"))))
+                if (!hasIdFilter || (idFilter != null && idFilter.contains(document.getString("_id"))))
                     snapshot.add(document);
             }
 
@@ -357,6 +439,39 @@ public final class WriteTestFakes {
             return idValue.toString();
         }
 
+        // find-path counterpart of filterId: extracts the matched _id
+        // set from an eq("_id", id) or in("_id", [...]) filter Bson;
+        // returns null when the filter is absent or carries no
+        // top-level _id clause (find then yields every document)
+        private Set<String> filterIds(
+            Bson filter
+        ) {
+            BsonDocument filterDocument = toBsonDocument(filter);
+            if (filterDocument == null) return null;
+
+            BsonValue idValue = filterDocument.get("_id");
+            if (idValue == null) return null;
+
+            // eq("_id", id) -> singleton set
+            if (idValue instanceof BsonString)
+                return Set.of(((BsonString) idValue).getValue());
+
+            // in("_id", ids) -> {"_id": {"$in": [...]}}
+            if (idValue.isDocument()) {
+                BsonValue inClause = idValue.asDocument().get("$in");
+                if (inClause != null && inClause.isArray()) {
+                    Set<String> ids = new HashSet<>();
+                    for (BsonValue value : inClause.asArray().getValues()) {
+                        if (value.isString())
+                            ids.add(value.asString().getValue());
+                    }
+                    return ids;
+                }
+            }
+
+            return null;
+        }
+
         // decodes the update Bson into a {"$inc": {<field>: <Number>}}
         // map; unsupported operators are ignored (the repository only
         // ever issues $inc)
@@ -442,6 +557,23 @@ public final class WriteTestFakes {
             }
         }
 
+        // write-path gate shared by every mutating collection call:
+        // consumes a scripted one-shot failure first (the write never
+        // reaches the store), then fires the observation hook so tests
+        // can assert pre-write state — e.g. that the Saved* cache was
+        // already evicted when the Mongo op executes
+        private void gateWrite(
+            String name
+        ) {
+            RuntimeException failure = this.scriptedFailures.remove(name);
+            if (failure != null)
+                throw failure;
+
+            Consumer<String> hook = this.writeHook;
+            if (hook != null)
+                hook.accept(name);
+        }
+
         private void recordCall(
             String name,
             Object[] args
@@ -471,6 +603,28 @@ public final class WriteTestFakes {
             String method
         ) {
             return this.calls.stream().filter(call -> call.getMethod().equals(method)).count();
+        }
+
+        // scripts a RuntimeException thrown once on the next call of
+        // methodName — pass null to disarm; the call is still recorded
+        // so tests can assert the write was attempted
+        public void failNextWrite(
+            String methodName,
+            RuntimeException failure
+        ) {
+            if (failure == null)
+                this.scriptedFailures.remove(methodName);
+            else
+                this.scriptedFailures.put(methodName, failure);
+        }
+
+        // installs (or clears with null) a Consumer<String> invoked with
+        // the write method name at the moment the write would execute —
+        // after any scripted failure, before the store is touched
+        public void setWriteHook(
+            Consumer<String> hook
+        ) {
+            this.writeHook = hook;
         }
     }
 

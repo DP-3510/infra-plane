@@ -88,7 +88,12 @@ public class SavedEntitiesCacheStressTest {
         LogOutputModule.getInstance().setSink(JcstressQuietSink.INSTANCE);
         ModuleManager.addModule(
             InfraPlanePerformanceModule.class,
-            new InfraPlanePerformanceModule(IDLE_TTL_MS, MAX_SIZE, 1000));
+            // sweep interval 0 = sweep on every access (st-06 test seam):
+            // the arbiter grades SAVED_ENTITIES_MAX_SIZE at quiescence,
+            // which requires the bound to be enforced on every mutating
+            // op rather than amortized over an interval
+            new InfraPlanePerformanceModule(IDLE_TTL_MS, MAX_SIZE, 1000, 1000, 536870912L,
+                300000L, 4096, 0L, 10000, 1000, 64, 1024, null));
     }
 
     @Actor

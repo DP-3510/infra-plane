@@ -15,6 +15,7 @@ import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
 import io.github.dp3510.infra_plane.models.config.Config_Model;
 import io.github.dp3510.infra_plane.modules.MongoDBModule;
+import io.github.dp3510.infra_plane.modules.MongoDBModuleState;
 import io.github.dp3510.infra_plane.repositories.implementations.Configs_RepositoryImpl;
 import io.github.dp3510.infra_plane.repositories.implementations.ServiceReports_RepositoryImpl;
 import io.github.dp3510.infra_plane.repositories.implementations.Services_RepositoryImpl;
@@ -29,14 +30,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.MongoStaticsSnapshot;
-import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.captureMongoDBStatics;
-import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.restoreMongoDBStatics;
+import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.captureMongoDBModuleState;
+import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.restoreMongoDBModuleState;
 
 // covers the lazy per-call collection resolution of the four saved
 // entity repositories (feat: repos-lazy-collections): every public op
-// resolves FACTORY.getCollection(MongoDBModule.*) per call, so (a) a
-// missing MongoDBModule statics pair or a null/unavailable client
+// resolves FACTORY.getCollection(MongoDBModule.config()) per call, so
+// (a) a missing MongoDBModule config pair or a null/unavailable client
 // yields an honest ProcessingResult error instead of the old
 // constructor-time NPE, (b) the resolved (dataBase, collection) names
 // are re-read on EVERY call — the headline self-heal property — and
@@ -47,71 +47,71 @@ public class LazyCollectionResolutionTest {
 
     private static final String DATA_BASE = "infra-db";
 
-    private MongoStaticsSnapshot mongoStatics;
+    private MongoDBModuleState mongoState;
 
     // SETUP & TEARDOWN
     @BeforeEach
     public void setUp(
     ) {
         ModuleManager.resetForTests();
-        this.mongoStatics = captureMongoDBStatics();
-        clearMongoStatics();
+        this.mongoState = captureMongoDBModuleState();
+        clearMongoState();
         clearAllSavedStores();
     }
 
     @AfterEach
     public void tearDown(
     ) {
-        restoreMongoDBStatics(this.mongoStatics);
+        restoreMongoDBModuleState(this.mongoState);
         ModuleManager.resetForTests();
         clearAllSavedStores();
     }
 
-    // TESTS — statics not loaded: error result, never an exception,
+    // TESTS — config not loaded: error result, never an exception,
     // and the factory is never consulted
     @Test
-    public void configsRepositoryReturnsErrorWhenMongoStaticsNotLoaded(
+    public void configsRepositoryReturnsErrorWhenMongoConfigNotLoaded(
     ) {
         RepositoryTestFakes.RecordingCollectionFactory factory = new RepositoryTestFakes.RecordingCollectionFactory();
         Configs_RepositoryImpl repository = new Configs_RepositoryImpl(factory);
 
-        assertRepositoryRejectsUnloadedStatics(repository.checkExistanceById("config-1"));
-        assertRepositoryRejectsUnloadedStatics(repository.fetchById("config-1"));
-        assertRepositoryRejectsUnloadedStatics(repository.place(validConfig()));
-        assertRepositoryRejectsUnloadedStatics(repository.removeById("config-1"));
-        assertTrue(factory.getCalls().isEmpty(), "The factory must not be consulted while the statics are null.");
+        assertRepositoryRejectsUnloadedConfig(repository.checkExistanceById("config-1"));
+        assertRepositoryRejectsUnloadedConfig(repository.fetchById("config-1"));
+        assertRepositoryRejectsUnloadedConfig(repository.place(validConfig()));
+        assertRepositoryRejectsUnloadedConfig(repository.removeById("config-1"));
+        assertTrue(factory.getCalls().isEmpty(), "The factory must not be consulted while the config names are null.");
     }
 
     @Test
-    public void servicesRepositoryReturnsErrorWhenMongoStaticsNotLoaded(
+    public void servicesRepositoryReturnsErrorWhenMongoConfigNotLoaded(
     ) {
         RepositoryTestFakes.RecordingCollectionFactory factory = new RepositoryTestFakes.RecordingCollectionFactory();
         Services_RepositoryImpl repository = new Services_RepositoryImpl(factory);
 
-        assertRepositoryRejectsUnloadedStatics(repository.checkExistanceById("service-1"));
-        assertRepositoryRejectsUnloadedStatics(repository.fetchById("service-1"));
+        assertRepositoryRejectsUnloadedConfig(repository.checkExistanceById("service-1"));
+        assertRepositoryRejectsUnloadedConfig(repository.fetchById("service-1"));
         assertTrue(factory.getCalls().isEmpty());
     }
 
     @Test
-    public void serviceReportsRepositoryReturnsErrorWhenMongoStaticsNotLoaded(
+    public void serviceReportsRepositoryReturnsErrorWhenMongoConfigNotLoaded(
     ) {
         RepositoryTestFakes.RecordingCollectionFactory factory = new RepositoryTestFakes.RecordingCollectionFactory();
         ServiceReports_RepositoryImpl repository = new ServiceReports_RepositoryImpl(factory);
 
-        assertRepositoryRejectsUnloadedStatics(repository.checkExistanceById("report-1"));
-        assertRepositoryRejectsUnloadedStatics(repository.fetchById("report-1"));
+        assertRepositoryRejectsUnloadedConfig(repository.checkExistanceById("report-1"));
+        assertRepositoryRejectsUnloadedConfig(repository.fetchById("report-1"));
         assertTrue(factory.getCalls().isEmpty());
     }
 
     @Test
-    public void tokensRepositoryReturnsErrorWhenMongoStaticsNotLoaded(
+    public void tokensRepositoryReturnsErrorWhenMongoConfigNotLoaded(
     ) {
         RepositoryTestFakes.RecordingCollectionFactory factory = new RepositoryTestFakes.RecordingCollectionFactory();
         Tokens_RepositoryImpl repository = new Tokens_RepositoryImpl(factory);
 
-        assertRepositoryRejectsUnloadedStatics(repository.checkExistanceById("token-1"));
-        assertRepositoryRejectsUnloadedStatics(repository.fetchById("token-1"));
+        assertRepositoryRejectsUnloadedConfig(repository.checkExistanceById("token-1"));
+        assertRepositoryRejectsUnloadedConfig(repository.fetchById("token-1"));
         assertTrue(factory.getCalls().isEmpty());
     }
 
@@ -120,7 +120,7 @@ public class LazyCollectionResolutionTest {
     @Test
     public void repositoriesPropagateTheNullClientFactoryError(
     ) {
-        setMongoStatics();
+        setMongoConfig();
         MongoDBSetter.MongoCollectionFactory nullClientFactory = new MongoDBSetter.MongoCollectionFactory(null);
 
         assertNullClientRejection(new Configs_RepositoryImpl(nullClientFactory).checkExistanceById("config-1"));
@@ -134,7 +134,7 @@ public class LazyCollectionResolutionTest {
     @Test
     public void repositoryWithNullFactoryReturnsErrorNotException(
     ) {
-        setMongoStatics();
+        setMongoConfig();
 
         ProcessingResult<Boolean> result = new Configs_RepositoryImpl(null).checkExistanceById("config-1");
 
@@ -143,16 +143,17 @@ public class LazyCollectionResolutionTest {
     }
 
     // TESTS — self-heal (headline property): the (dataBase, collection)
-    // pair is re-read from MongoDBModule statics on EVERY call, so a
-    // statics mutation between calls is picked up without restart; for
+    // pair is re-read from the published MongoDBModule config on EVERY
+    // call, so a state republish between calls is picked up without
+    // restart; for
     // Tokens this also proves the dropped static COLLECTION field —
     // the old code would have kept resolving the construction-time
     // collection forever
     @Test
     public void configsRepositoryResolvesTheCollectionNamePerCall(
     ) {
-        setMongoStatics();
-        MongoDBModule.CONFIGS_COLLECTION_NAME = "configs-a";
+        setMongoConfig();
+        setMongoConfig(DATA_BASE, "services-live", "configs-a", "reports-live", "tokens-live");
 
         RepositoryTestFakes.RecordingCollectionFactory factory = new RepositoryTestFakes.RecordingCollectionFactory();
         Configs_RepositoryImpl repository = new Configs_RepositoryImpl(factory);
@@ -161,8 +162,7 @@ public class LazyCollectionResolutionTest {
         assertTrue(firstResult.getSuccess());
         assertEquals(Boolean.FALSE, firstResult.getData());
 
-        MongoDBModule.CONFIGS_COLLECTION_NAME = "configs-b";
-        MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME = "renamed-db";
+        setMongoConfig("renamed-db", "services-live", "configs-b", "reports-live", "tokens-live");
 
         ProcessingResult<Boolean> secondResult = repository.checkExistanceById("config-1");
         assertTrue(secondResult.getSuccess());
@@ -173,15 +173,15 @@ public class LazyCollectionResolutionTest {
     @Test
     public void servicesRepositoryResolvesTheCollectionNamePerCall(
     ) {
-        setMongoStatics();
-        MongoDBModule.SERVICES_COLLECTION_NAME = "services-a";
+        setMongoConfig();
+        setMongoConfig(DATA_BASE, "services-a", "configs-live", "reports-live", "tokens-live");
 
         RepositoryTestFakes.RecordingCollectionFactory factory = new RepositoryTestFakes.RecordingCollectionFactory();
         Services_RepositoryImpl repository = new Services_RepositoryImpl(factory);
 
         assertTrue(repository.checkExistanceById("service-1").getSuccess());
 
-        MongoDBModule.SERVICES_COLLECTION_NAME = "services-b";
+        setMongoConfig(DATA_BASE, "services-b", "configs-live", "reports-live", "tokens-live");
 
         assertTrue(repository.checkExistanceById("service-1").getSuccess());
         assertEquals(Arrays.asList("infra-db.services-a", "infra-db.services-b"), factory.getCalls());
@@ -190,8 +190,8 @@ public class LazyCollectionResolutionTest {
     @Test
     public void serviceReportsRepositoryResolvesTheCollectionNamePerCall(
     ) {
-        setMongoStatics();
-        MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME = "reports-a";
+        setMongoConfig();
+        setMongoConfig(DATA_BASE, "services-live", "configs-live", "reports-a", "tokens-live");
 
         RepositoryTestFakes.RecordingCollectionFactory factory = new RepositoryTestFakes.RecordingCollectionFactory();
         // ServiceReports_RepositoryImpl.checkExistanceById reports a
@@ -202,7 +202,7 @@ public class LazyCollectionResolutionTest {
 
         assertTrue(repository.checkExistanceById("report-1").getSuccess());
 
-        MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME = "reports-b";
+        setMongoConfig(DATA_BASE, "services-live", "configs-live", "reports-b", "tokens-live");
 
         assertTrue(repository.checkExistanceById("report-1").getSuccess());
         assertEquals(Arrays.asList("infra-db.reports-a", "infra-db.reports-b"), factory.getCalls());
@@ -211,15 +211,15 @@ public class LazyCollectionResolutionTest {
     @Test
     public void tokensRepositoryResolvesTheCollectionNamePerCall(
     ) {
-        setMongoStatics();
-        MongoDBModule.TOKENS_COLLECTION_NAME = "tokens-a";
+        setMongoConfig();
+        setMongoConfig(DATA_BASE, "services-live", "configs-live", "reports-live", "tokens-a");
 
         RepositoryTestFakes.RecordingCollectionFactory factory = new RepositoryTestFakes.RecordingCollectionFactory();
         Tokens_RepositoryImpl repository = new Tokens_RepositoryImpl(factory);
 
         assertTrue(repository.checkExistanceById("token-1").getSuccess());
 
-        MongoDBModule.TOKENS_COLLECTION_NAME = "tokens-b";
+        setMongoConfig(DATA_BASE, "services-live", "configs-live", "reports-live", "tokens-b");
 
         assertTrue(repository.checkExistanceById("token-1").getSuccess());
         assertEquals(Arrays.asList("infra-db.tokens-a", "infra-db.tokens-b"), factory.getCalls());
@@ -232,7 +232,7 @@ public class LazyCollectionResolutionTest {
     @Test
     public void repositoryPropagatesAFailedFactoryResult(
     ) {
-        setMongoStatics();
+        setMongoConfig();
 
         RepositoryTestFakes.RecordingCollectionFactory factory = new RepositoryTestFakes.RecordingCollectionFactory();
         factory.setScriptedResult(ProcessingResult.error(
@@ -250,7 +250,7 @@ public class LazyCollectionResolutionTest {
     @Test
     public void configsFetchByIdMapsTheResolvedDocument(
     ) {
-        setMongoStatics();
+        setMongoConfig();
 
         Document stored = new Document();
         stored.append("_id", "config-9");
@@ -272,7 +272,7 @@ public class LazyCollectionResolutionTest {
     @Test
     public void configsPlaceWritesThroughTheResolvedCollectionAndUpdatesTheCache(
     ) {
-        setMongoStatics();
+        setMongoConfig();
 
         RepositoryTestFakes.RecordingCollectionFactory factory = new RepositoryTestFakes.RecordingCollectionFactory();
         Configs_RepositoryImpl repository = new Configs_RepositoryImpl(factory);
@@ -292,27 +292,36 @@ public class LazyCollectionResolutionTest {
     }
 
     // TOOLS
-    private static void setMongoStatics(
+    // publishes the "loaded collections" state the repository
+    // collection() resolvers read; wereLoaded=true mirrors a completed
+    // env load (the resolvers only inspect the names, but the flag
+    // keeps the published snapshot honest)
+    private static void setMongoConfig(
     ) {
-        MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME = DATA_BASE;
-        MongoDBModule.SERVICES_COLLECTION_NAME = "services-live";
-        MongoDBModule.CONFIGS_COLLECTION_NAME = "configs-live";
-        MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME = "reports-live";
-        MongoDBModule.TOKENS_COLLECTION_NAME = "tokens-live";
+        setMongoConfig(DATA_BASE, "services-live", "configs-live", "reports-live", "tokens-live");
     }
 
-    private static void clearMongoStatics(
+    private static void setMongoConfig(
+        String dataBaseName,
+        String servicesCollectionName,
+        String configsCollectionName,
+        String servicesReportsCollectionName,
+        String tokensCollectionName
     ) {
-        MongoDBModule.MONGO_DB_USE = null;
-        MongoDBModule.MONGO_DB_HOST = null;
-        MongoDBModule.MONGO_DB_PORT = null;
-        MongoDBModule.MONGO_DB_AUTH = null;
-        MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME = null;
-        MongoDBModule.SERVICES_COLLECTION_NAME = null;
-        MongoDBModule.CONFIGS_COLLECTION_NAME = null;
-        MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME = null;
-        MongoDBModule.TOKENS_COLLECTION_NAME = null;
-        MongoDBModule.WERE_LOADED = false;
+        RepositoryTestFakes.publishMongoDBModuleState(
+            null, null, null, null,
+            dataBaseName,
+            servicesCollectionName,
+            configsCollectionName,
+            servicesReportsCollectionName,
+            tokensCollectionName,
+            true
+        );
+    }
+
+    private static void clearMongoState(
+    ) {
+        MongoDBModule.publish(MongoDBModuleState.empty());
     }
 
     private static Config_Model validConfig(
@@ -325,13 +334,13 @@ public class LazyCollectionResolutionTest {
         );
     }
 
-    private static void assertRepositoryRejectsUnloadedStatics(
+    private static void assertRepositoryRejectsUnloadedConfig(
         ProcessingResult<?> result
     ) {
         assertNotNull(result);
         assertFalse(result.getSuccess());
         assertTrue(result.getMessage().contains("MongoDB configurations are not loaded."),
-            "Expected the unloaded-statics error, got: " + result.getMessage());
+            "Expected the unloaded-config error, got: " + result.getMessage());
     }
 
     private static void assertNullClientRejection(

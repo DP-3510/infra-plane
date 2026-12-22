@@ -1,6 +1,8 @@
 package io.github.dp3510.infra_plane.execution;
 // java
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 // mvn
 // core
@@ -50,6 +52,29 @@ public class FakeServiceReportsRepository implements ServiceReports_RepositoryIn
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching service report.", e);
+        }
+    }
+
+    @Override
+    public ProcessingResult<List<ServiceReport_Model>> fetchByIds(
+        List<String> ids
+    ) {
+        try {
+            List<ServiceReport_Model> found = new ArrayList<>();
+
+            if (ids != null) {
+                for (String id : ids) {
+                    ServiceReport_Model serviceReport = this.serviceReports.get(id);
+
+                    if (serviceReport != null)
+                        found.add(serviceReport);
+                }
+            }
+
+            return ProcessingResult.success(LogStatus.INFO, "Service reports fetched by ids.", found);
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching service reports by ids.", e);
         }
     }
 

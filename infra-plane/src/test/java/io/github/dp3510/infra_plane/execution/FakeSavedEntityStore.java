@@ -10,10 +10,11 @@ import java.util.Map;
 
 // in-memory SavedEntityStoreInt for execution tests — snapshotIds
 // returns a detached copy of the cached ids, refetchItem re-marks the
-// id as refreshed (or fails for failingIds), wipe clears the cache and
-// purge performs the count-then-wipe sequence; cachedValues lets tests
-// prove a reload actually re-fetched (values change from "stale" to
-// "refetched")
+// id as refreshed (or fails for failingIds), refetchItems counts batch
+// calls and their sizes so tests can prove the chunked reload issues
+// ceil(N/batch) fetches, wipe clears the cache and purge performs the
+// count-then-wipe sequence; cachedValues lets tests prove a reload
+// actually re-fetched (values change from "stale" to "refetched")
 public class FakeSavedEntityStore implements SavedEntityStoreInt {
 
     // VARIABLES
@@ -21,6 +22,8 @@ public class FakeSavedEntityStore implements SavedEntityStoreInt {
     private final String storeName;
     private final Map<String, String> cache = new LinkedHashMap<>();
     private final Map<String, Boolean> failingIds = new LinkedHashMap<>();
+    private int batchFetchCalls;
+    private final List<Integer> batchFetchSizes = new ArrayList<>();
 
     // CONSTRUCTORS
     public FakeSavedEntityStore(
@@ -64,6 +67,29 @@ public class FakeSavedEntityStore implements SavedEntityStoreInt {
     }
 
     @Override
+    public int refetchItems(
+        List<String> ids
+    ) {
+        // batch path mirror — every call is counted with its size so
+        // tests can assert ceil(N/batch) fetches; per-id resolution
+        // delegates to refetchItem so failingIds keep working inside
+        // a batch exactly like they did in the per-item loop
+        if (ids == null || ids.isEmpty())
+            return 0;
+
+        this.batchFetchCalls++;
+        this.batchFetchSizes.add(ids.size());
+
+        int resolved = 0;
+        for (int i = 0; i < ids.size(); i++) {
+            if (refetchItem(ids.get(i)))
+                resolved++;
+        }
+
+        return resolved;
+    }
+
+    @Override
     public int purge() {
         int purgedCount = this.cache.size();
         this.cache.clear();
@@ -97,5 +123,13 @@ public class FakeSavedEntityStore implements SavedEntityStoreInt {
         String id
     ) {
         return this.cache.get(id);
+    }
+
+    public int batchFetchCalls() {
+        return this.batchFetchCalls;
+    }
+
+    public List<Integer> batchFetchSizes() {
+        return new ArrayList<>(this.batchFetchSizes);
     }
 }

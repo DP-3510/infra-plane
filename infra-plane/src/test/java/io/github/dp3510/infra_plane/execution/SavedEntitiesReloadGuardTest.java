@@ -14,11 +14,12 @@ import io.github.dp3510.core.interfaces.execution.LxWorkloadInt;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
+import io.github.dp3510.infra_plane.modules.MongoDBConfig;
 import io.github.dp3510.infra_plane.modules.MongoDBModule;
+import io.github.dp3510.infra_plane.modules.MongoDBModuleState;
 import io.github.dp3510.infra_plane.modules.SpringRuntimeModule;
-import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.MongoStaticsSnapshot;
-import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.captureMongoDBStatics;
-import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.restoreMongoDBStatics;
+import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.captureMongoDBModuleState;
+import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.restoreMongoDBModuleState;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -30,9 +31,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 // any workload when (a) no SpringRuntimeModule is registered, (b) the
 // registered module's context is not running (never launched or
 // stopped), or (c) mongo is effectively unavailable —
-// MONGO_DB_USE=false even though WERE_LOADED=true (the
+// MONGO_DB_USE=false even though wereLoaded=true (the
 // MongoDBModule_EnvLoader early-true validate() case) or
-// WERE_LOADED=false. purge() is deliberately NOT guarded: it is a
+// wereLoaded=false. purge() is deliberately NOT guarded: it is a
 // RAM-only operation and must keep working while spring is stopped —
 // proven here by a purge that reaches workload registration with every
 // guard condition violated. A recording fake execution manager
@@ -40,7 +41,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 // asserted by counters, not inferred
 public class SavedEntitiesReloadGuardTest {
 
-    private MongoStaticsSnapshot mongoStatics;
+    private MongoDBModuleState mongoState;
     private RecordingExecutionManager executionManager;
     private SpringRuntimeModule springRuntimeModule;
     private ExecutionTestFakes.FakeSpringApplicationRunner springRunner;
@@ -50,8 +51,8 @@ public class SavedEntitiesReloadGuardTest {
     public void setUp(
     ) {
         ModuleManager.resetForTests();
-        this.mongoStatics = captureMongoDBStatics();
-        clearMongoStatics();
+        this.mongoState = captureMongoDBModuleState();
+        clearMongoState();
 
         this.executionManager = new RecordingExecutionManager();
         ModuleManager.addModule(LxExecutionManagerInt.class, this.executionManager);
@@ -64,7 +65,7 @@ public class SavedEntitiesReloadGuardTest {
             this.springRuntimeModule.stop();
 
         ModuleManager.removeAdditionalModule(SpringRuntimeModule.ADDITIONAL_MODULE_KEY);
-        restoreMongoDBStatics(this.mongoStatics);
+        restoreMongoDBModuleState(this.mongoState);
         ModuleManager.resetForTests();
 
         this.springRuntimeModule = null;
@@ -115,11 +116,10 @@ public class SavedEntitiesReloadGuardTest {
     @Test
     public void reloadRejectsWhenMongoDbUseIsDisabledEvenThoughConfigurationsLoaded(
     ) {
-        // WERE_LOADED=true with MONGO_DB_USE=false is exactly what
+        // wereLoaded=true with MONGO_DB_USE=false is exactly what
         // MongoDBModule_EnvLoader.validate() produces — the guard must
-        // check the EFFECTIVE availability, not WERE_LOADED alone
-        MongoDBModule.WERE_LOADED = true;
-        MongoDBModule.MONGO_DB_USE = false;
+        // check the EFFECTIVE availability, not wereLoaded alone
+        setMongoModuleState(false, true);
         registerSpringRuntime(true);
 
         ProcessingResult<String> result = SavedEntitiesExecutor.reload(new FakeSavedEntityStore("kind", "Saved kind"));
@@ -131,8 +131,7 @@ public class SavedEntitiesReloadGuardTest {
     @Test
     public void reloadRejectsWhenMongoConfigurationsWereNotLoaded(
     ) {
-        MongoDBModule.WERE_LOADED = false;
-        MongoDBModule.MONGO_DB_USE = true;
+        setMongoModuleState(true, false);
         registerSpringRuntime(true);
 
         ProcessingResult<String> result = SavedEntitiesExecutor.reload(new FakeSavedEntityStore("kind", "Saved kind"));
@@ -160,8 +159,7 @@ public class SavedEntitiesReloadGuardTest {
     public void purgeBypassesEveryReloadGuardAndReachesTheEngine(
     ) {
         // mongo fully unavailable + no spring module registered
-        MongoDBModule.WERE_LOADED = false;
-        MongoDBModule.MONGO_DB_USE = false;
+        setMongoModuleState(false, false);
         this.executionManager.failRunWorkloadSync = true;
 
         ProcessingResult<SavedEntitiesPurgeResult> result = SavedEntitiesExecutor.purge(new FakeSavedEntityStore("kind", "Saved kind"));
@@ -176,8 +174,19 @@ public class SavedEntitiesReloadGuardTest {
     // TOOLS
     private void setMongoAvailable(
     ) {
-        MongoDBModule.MONGO_DB_USE = true;
-        MongoDBModule.WERE_LOADED = true;
+        setMongoModuleState(true, true);
+    }
+
+    // publishes a minimal state carrying only the two fields the
+    // executor's guard reads — mongoDbUse and wereLoaded
+    private static void setMongoModuleState(
+        Boolean mongoDbUse,
+        boolean wereLoaded
+    ) {
+        MongoDBModule.publish(new MongoDBModuleState(
+            new MongoDBConfig(mongoDbUse, null, null, null,
+                null, null, null, null, null),
+            wereLoaded));
     }
 
     private void registerSpringRuntime(
@@ -217,18 +226,9 @@ public class SavedEntitiesReloadGuardTest {
         assertEquals(0, this.executionManager.runWorkloadSyncCalls);
     }
 
-    private static void clearMongoStatics(
+    private static void clearMongoState(
     ) {
-        MongoDBModule.MONGO_DB_USE = null;
-        MongoDBModule.MONGO_DB_HOST = null;
-        MongoDBModule.MONGO_DB_PORT = null;
-        MongoDBModule.MONGO_DB_AUTH = null;
-        MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME = null;
-        MongoDBModule.SERVICES_COLLECTION_NAME = null;
-        MongoDBModule.CONFIGS_COLLECTION_NAME = null;
-        MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME = null;
-        MongoDBModule.TOKENS_COLLECTION_NAME = null;
-        MongoDBModule.WERE_LOADED = false;
+        MongoDBModule.publish(MongoDBModuleState.empty());
     }
 
     // nested recording manager — every engine entry point is counted;

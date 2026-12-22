@@ -17,7 +17,9 @@ import io.github.dp3510.infra_plane.models.service.Collection_Model;
 import io.github.dp3510.infra_plane.models.service.DataBase_Model;
 import io.github.dp3510.infra_plane.models.service.Permissions_Model;
 import io.github.dp3510.infra_plane.models.service.Service_Model;
+import io.github.dp3510.infra_plane.modules.MongoDBConfig;
 import io.github.dp3510.infra_plane.modules.MongoDBModule;
+import io.github.dp3510.infra_plane.modules.MongoDBModuleState;
 import io.github.dp3510.infra_plane.repositories.implementations.Configs_RepositoryImpl;
 import io.github.dp3510.infra_plane.repositories.implementations.ServiceReports_RepositoryImpl;
 import io.github.dp3510.infra_plane.repositories.implementations.Services_RepositoryImpl;
@@ -31,9 +33,8 @@ import io.github.dp3510.infra_plane.tools.saved_entities.SavedConfigs;
 import io.github.dp3510.infra_plane.tools.saved_entities.SavedServiceReports;
 import io.github.dp3510.infra_plane.tools.saved_entities.SavedServices;
 import io.github.dp3510.infra_plane.tools.saved_entities.SavedTokens;
-import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.MongoStaticsSnapshot;
-import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.captureMongoDBStatics;
-import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.restoreMongoDBStatics;
+import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.captureMongoDBModuleState;
+import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.restoreMongoDBModuleState;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -42,11 +43,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 // covers the services half of the lazy-resolution change: the four
 // saved-entity services no longer bake dataBaseName/collectionName
 // into public final fields at construction — every permission check
-// reads the MongoDBModule statics inline, so (a) a service authorized
-// for collection [coll-x] is allowed only while the statics still
-// name [coll-x] (renaming the static between calls flips the same
-// call from delegated success to SECURITY denial — the per-call
-// resolution proof), and (b) null statics fail closed through
+// reads the published MongoDBModule config snapshot per call, so (a)
+// a service authorized
+// for collection [coll-x] is allowed only while the published config
+// still names [coll-x] (republishing the state between calls flips
+// the same call from delegated success to SECURITY denial — the
+// per-call resolution proof), and (b) null config names fail closed
+// through
 // ValidateAction's null guards. The authorized Service_Model lives in
 // the SavedServices RAM cache so QuickEntitiesAccess resolves it
 // without any repository; the repository beans are real impls over a
@@ -60,15 +63,15 @@ public class ServicePermissionResolutionTest {
     private static final String GRANTED_COLLECTION = "coll-x";
     private static final String OTHER_COLLECTION = "coll-y";
 
-    private MongoStaticsSnapshot mongoStatics;
+    private MongoDBModuleState mongoState;
 
     // SETUP & TEARDOWN
     @BeforeEach
     public void setUp(
     ) {
         ModuleManager.resetForTests();
-        this.mongoStatics = captureMongoDBStatics();
-        clearMongoStatics();
+        this.mongoState = captureMongoDBModuleState();
+        clearMongoState();
         clearAllSavedStores();
 
         SavedServices.add(SERVICE_ID, authorizedService());
@@ -77,12 +80,12 @@ public class ServicePermissionResolutionTest {
     @AfterEach
     public void tearDown(
     ) {
-        restoreMongoDBStatics(this.mongoStatics);
+        restoreMongoDBModuleState(this.mongoState);
         ModuleManager.resetForTests();
         clearAllSavedStores();
     }
 
-    // TESTS — per-call statics resolution on every service
+    // TESTS — per-call config resolution on every service
     @Test
     public void tokensServiceReadsTheCollectionNamePerCall(
     ) {
@@ -139,7 +142,7 @@ public class ServicePermissionResolutionTest {
         assertSecurityDenial(denied);
     }
 
-    // TESTS — null statics fail closed on every service (the old
+    // TESTS — null config names fail closed on every service (the old
     // baked-in fields would have carried a stale non-null value)
     @Test
     public void servicesDenyWhenTheMongoStaticsAreNotLoaded(
@@ -176,25 +179,16 @@ public class ServicePermissionResolutionTest {
     private static void setCollectionStatics(
         String collectionName
     ) {
-        MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME = DATA_BASE;
-        MongoDBModule.SERVICES_COLLECTION_NAME = collectionName;
-        MongoDBModule.CONFIGS_COLLECTION_NAME = collectionName;
-        MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME = collectionName;
-        MongoDBModule.TOKENS_COLLECTION_NAME = collectionName;
+        MongoDBModule.publish(new MongoDBModuleState(
+            new MongoDBConfig(null, null, null, null,
+                DATA_BASE, collectionName, collectionName,
+                collectionName, collectionName),
+            true));
     }
 
-    private static void clearMongoStatics(
+    private static void clearMongoState(
     ) {
-        MongoDBModule.MONGO_DB_USE = null;
-        MongoDBModule.MONGO_DB_HOST = null;
-        MongoDBModule.MONGO_DB_PORT = null;
-        MongoDBModule.MONGO_DB_AUTH = null;
-        MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME = null;
-        MongoDBModule.SERVICES_COLLECTION_NAME = null;
-        MongoDBModule.CONFIGS_COLLECTION_NAME = null;
-        MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME = null;
-        MongoDBModule.TOKENS_COLLECTION_NAME = null;
-        MongoDBModule.WERE_LOADED = false;
+        MongoDBModule.publish(MongoDBModuleState.empty());
     }
 
     // ServiceReports_RepositoryImpl.checkExistanceById reports a

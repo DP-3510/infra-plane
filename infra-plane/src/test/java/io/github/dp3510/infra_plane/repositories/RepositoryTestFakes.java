@@ -23,7 +23,9 @@ import org.bson.conversions.Bson;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
+import io.github.dp3510.infra_plane.modules.MongoDBConfig;
 import io.github.dp3510.infra_plane.modules.MongoDBModule;
+import io.github.dp3510.infra_plane.modules.MongoDBModuleState;
 import io.github.dp3510.infra_plane.setters.MongoDBSetter;
 
 // shared fakes for the lazy-collection-resolution tests: a
@@ -38,10 +40,10 @@ import io.github.dp3510.infra_plane.setters.MongoDBSetter;
 // createIndex/createIndexes spec (keys + options, per collection),
 // script a createIndex failure, and capture every find()/fluent
 // (filter/sort/limit/projection/...)/terminal call so repository tests
-// can assert the exact query shape. Also the MongoDBModule statics
-// snapshot/restore pair — the statics are plain public fields outside
-// the ModuleManager registry, so every test class touching them must
-// restore them itself
+// can assert the exact query shape. Also the MongoDBModule state
+// snapshot/publish helpers — the published MongoDBModuleState is
+// process-global and lives outside the ModuleManager registry, so
+// every test class touching it must restore the captured state itself
 public final class RepositoryTestFakes {
 
     // CONSTRUCTORS
@@ -99,6 +101,19 @@ public final class RepositoryTestFakes {
                             names.add(state.createdIndexName);
 
                         return names;
+                    }
+
+                    // countDocuments is recorded and answered from the
+                    // scripted count; absent a script it reports the
+                    // scripted document page size so a count over a
+                    // fixture matches the scan cardinality (st-22)
+                    if ("countDocuments".equals(name)) {
+                        recordCall(state, name, args);
+
+                        if (state.countDocumentsResult != null)
+                            return state.countDocumentsResult;
+
+                        return Long.valueOf(state.documentsSnapshot().size());
                     }
 
                     // write ops whose results the repositories ignore
@@ -363,12 +378,13 @@ public final class RepositoryTestFakes {
         private final String collectionName;
         private final String createdIndexName;
         private final RuntimeException indexCreationFailure;
+        private final Long countDocumentsResult;
 
         private FakeCollectionState(
             Document findResult
         ) {
             this(findResult, new ArrayList<>(), new ArrayList<>(), new ArrayList<>(),
-                null, null, "fake-created-index", null);
+                null, null, "fake-created-index", null, null);
         }
 
         private FakeCollectionState(
@@ -379,7 +395,8 @@ public final class RepositoryTestFakes {
             String dataBaseName,
             String collectionName,
             String createdIndexName,
-            RuntimeException indexCreationFailure
+            RuntimeException indexCreationFailure,
+            Long countDocumentsResult
         ) {
             this.findResult = findResult;
             this.findResults = findResults;
@@ -389,6 +406,7 @@ public final class RepositoryTestFakes {
             this.collectionName = collectionName;
             this.createdIndexName = createdIndexName;
             this.indexCreationFailure = indexCreationFailure;
+            this.countDocumentsResult = countDocumentsResult;
         }
 
         private Document firstDocument(
@@ -523,6 +541,7 @@ public final class RepositoryTestFakes {
         private List<Document> findResults = new ArrayList<>();
         private RuntimeException indexCreationFailure;
         private String createdIndexName = "fake-created-index";
+        private Long countDocumentsResult;
 
         public RecordingCollectionFactory(
 
@@ -548,7 +567,8 @@ public final class RepositoryTestFakes {
                 dataBaseName,
                 collectionName,
                 this.createdIndexName,
-                this.indexCreationFailure);
+                this.indexCreationFailure,
+                this.countDocumentsResult);
 
             return ProcessingResult.successWithoutOutput(LogStatus.INFO,
                 "Fake collection [" + collectionName + "] was retrieved.",
@@ -604,6 +624,15 @@ public final class RepositoryTestFakes {
             String createdIndexName
         ) {
             this.createdIndexName = createdIndexName;
+        }
+
+        // scripts the long returned by every countDocuments call on the
+        // resolved collection proxies; null (the default) makes the fake
+        // report the scripted document-page size instead
+        public void setCountDocumentsResult(
+            Long countDocumentsResult
+        ) {
+            this.countDocumentsResult = countDocumentsResult;
         }
 
         // binary (GridFS) resolution override: scripts the bucket a
@@ -685,50 +714,46 @@ public final class RepositoryTestFakes {
         }
     }
 
-    // OTHER — MongoDBModule statics snapshot/restore
-    public static MongoStaticsSnapshot captureMongoDBStatics(
+    // OTHER — MongoDBModule state snapshot/publish helpers
+    // the published state IS the snapshot: MongoDBModuleState is
+    // immutable, so capturing state() and publishing it back restores
+    // the exact pre-test configuration atomically
+    public static MongoDBModuleState captureMongoDBModuleState(
     ) {
-        MongoStaticsSnapshot snapshot = new MongoStaticsSnapshot();
-        snapshot.mongoDbUse = MongoDBModule.MONGO_DB_USE;
-        snapshot.mongoDbHost = MongoDBModule.MONGO_DB_HOST;
-        snapshot.mongoDbPort = MongoDBModule.MONGO_DB_PORT;
-        snapshot.mongoDbAuth = MongoDBModule.MONGO_DB_AUTH;
-        snapshot.infrastructureDataBaseName = MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME;
-        snapshot.servicesCollectionName = MongoDBModule.SERVICES_COLLECTION_NAME;
-        snapshot.configsCollectionName = MongoDBModule.CONFIGS_COLLECTION_NAME;
-        snapshot.servicesReportsCollectionName = MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME;
-        snapshot.tokensCollectionName = MongoDBModule.TOKENS_COLLECTION_NAME;
-        snapshot.wereLoaded = MongoDBModule.WERE_LOADED;
-        return snapshot;
+        return MongoDBModule.state();
     }
 
-    public static void restoreMongoDBStatics(
-        MongoStaticsSnapshot snapshot
+    public static void restoreMongoDBModuleState(
+        MongoDBModuleState state
     ) {
-        MongoDBModule.MONGO_DB_USE = snapshot.mongoDbUse;
-        MongoDBModule.MONGO_DB_HOST = snapshot.mongoDbHost;
-        MongoDBModule.MONGO_DB_PORT = snapshot.mongoDbPort;
-        MongoDBModule.MONGO_DB_AUTH = snapshot.mongoDbAuth;
-        MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME = snapshot.infrastructureDataBaseName;
-        MongoDBModule.SERVICES_COLLECTION_NAME = snapshot.servicesCollectionName;
-        MongoDBModule.CONFIGS_COLLECTION_NAME = snapshot.configsCollectionName;
-        MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME = snapshot.servicesReportsCollectionName;
-        MongoDBModule.TOKENS_COLLECTION_NAME = snapshot.tokensCollectionName;
-        MongoDBModule.WERE_LOADED = snapshot.wereLoaded;
+        MongoDBModule.publish(state);
     }
 
-    // nested snapshot record — plain fields, no lombok/records per style
-    public static final class MongoStaticsSnapshot {
-
-        private Boolean mongoDbUse;
-        private String mongoDbHost;
-        private Integer mongoDbPort;
-        private Boolean mongoDbAuth;
-        private String infrastructureDataBaseName;
-        private String servicesCollectionName;
-        private String configsCollectionName;
-        private String servicesReportsCollectionName;
-        private String tokensCollectionName;
-        private boolean wereLoaded;
+    // publishes a fully-specified module state in one call — the test
+    // equivalent of MongoDBModule_EnvLoader's assemble-then-publish:
+    // every field explicit, no partial writes
+    public static void publishMongoDBModuleState(
+        Boolean mongoDbUse,
+        String mongoDbHost,
+        Integer mongoDbPort,
+        Boolean mongoDbAuth,
+        String infrastructureDataBaseName,
+        String servicesCollectionName,
+        String configsCollectionName,
+        String servicesReportsCollectionName,
+        String tokensCollectionName,
+        boolean wereLoaded
+    ) {
+        MongoDBModule.publish(new MongoDBModuleState(new MongoDBConfig(
+            mongoDbUse,
+            mongoDbHost,
+            mongoDbPort,
+            mongoDbAuth,
+            infrastructureDataBaseName,
+            servicesCollectionName,
+            configsCollectionName,
+            servicesReportsCollectionName,
+            tokensCollectionName
+        ), wereLoaded));
     }
 }

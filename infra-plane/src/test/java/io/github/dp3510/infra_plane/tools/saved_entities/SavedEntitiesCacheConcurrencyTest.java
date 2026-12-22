@@ -101,7 +101,11 @@ public class SavedEntitiesCacheConcurrencyTest {
         ModuleManager.removeModule(InfraPlanePerformanceModule.class);
         ModuleManager.addModule(
             InfraPlanePerformanceModule.class,
-            new InfraPlanePerformanceModule(savedEntitiesIdleTtlMs, savedEntitiesMaxSize, 1000));
+            // sweep interval 0 = sweep on every access (st-06 test seam):
+            // the quiescence size-bound assertion needs the bound enforced
+            // on every mutating op, not amortized over an interval
+            new InfraPlanePerformanceModule(savedEntitiesIdleTtlMs, savedEntitiesMaxSize, 1000, 1000, 536870912L,
+                300000L, 4096, 0L, 10000, 1000, 64, 1024, null));
     }
 
     private static void resetAllSavedEntities(

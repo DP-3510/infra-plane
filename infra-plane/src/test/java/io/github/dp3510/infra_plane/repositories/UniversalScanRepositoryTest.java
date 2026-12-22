@@ -2,7 +2,9 @@ package io.github.dp3510.infra_plane.repositories;
 // java
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReferenceArray;
@@ -16,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 // core
 import io.github.dp3510.core.core.ModuleManager;
+import io.github.dp3510.core.tools.EnvironmentModule;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
@@ -61,6 +64,11 @@ public class UniversalScanRepositoryTest {
         ModuleManager.resetForTests();
         this.factory = new RepositoryTestFakes.RecordingCollectionFactory();
         this.repository = new Universal_RepositoryImpl(this.factory);
+        // st-16: the index-creation policy is read per call from
+        // ModuleManager.getEnvironment(); "auto" preserves the
+        // pre-st-16 behavior every index-ensure test below pins, and
+        // each policy test overrides the env for its own scenario
+        setScanIndexEnv("auto", null);
     }
 
     @AfterEach
@@ -583,6 +591,133 @@ public class UniversalScanRepositoryTest {
             "Expected 1.." + SCAN_THREADS + " createIndex attempts, got " + ensureAttempts);
     }
 
+    // TESTS — st-16 scan-index creation policy (P4/D6): per-call env
+    // read, auto/allowlist/never modes, fail-closed unknown values and
+    // the bounded ensuredScanIndexes map
+    @Test
+    public void neverPolicySkipsIndexCreationAndTheScanStillExecutes(
+    ) {
+        setScanIndexEnv("never", null);
+        this.factory.setFindResults(documents(document("id-a", 100L)));
+
+        ProcessingResult<TimeRangeIdsPage> result = repository.fetchIdsByTimeRange(
+            DATA_BASE, COLLECTION, request(TIME_FIELD, 0L, 9000L, null, null));
+
+        assertTrue(result.getSuccess(),
+            "A policy-skipped ensure must not fail the scan: " + result.getMessage());
+        assertEquals(Arrays.asList("id-a"), result.getData().getIds());
+        assertTrue(this.factory.getIndexSpecs().isEmpty(),
+            "Policy [never] must never call createIndex.");
+        assertFalse(this.factory.getFindCalls().isEmpty(),
+            "The scan query must still run unindexed.");
+
+        // a repeated scan stays skipped — still no createIndex
+        assertTrue(repository.fetchIdsByTimeRange(DATA_BASE, COLLECTION,
+            request(TIME_FIELD, 0L, 9000L, null, null)).getSuccess());
+        assertTrue(this.factory.getIndexSpecs().isEmpty());
+    }
+
+    @Test
+    public void unsetPolicyDefaultsToAllowlistAndEmptyFieldsSkipsCreation(
+    ) {
+        // D6: POLICY unset resolves to "allowlist"; FIELDS unset means
+        // an empty allowlist — nothing is auto-created by default
+        setScanIndexEnv(null, null);
+        this.factory.setFindResults(new ArrayList<Document>());
+
+        ProcessingResult<TimeRangeIdsPage> result = repository.fetchIdsByTimeRange(
+            DATA_BASE, COLLECTION, request(TIME_FIELD, 0L, 100L, null, null));
+
+        assertTrue(result.getSuccess());
+        assertTrue(this.factory.getIndexSpecs().isEmpty(),
+            "The D6 allowlist default with no FIELDS must not create an index.");
+    }
+
+    @Test
+    public void allowlistPolicyCreatesOnlyForListedTimeFields(
+    ) {
+        setScanIndexEnv("allowlist", "timestampUs, meta.ts");
+        this.factory.setFindResults(new ArrayList<Document>());
+
+        // listed field -> index ensured exactly once
+        assertTrue(repository.fetchIdsByTimeRange(DATA_BASE, COLLECTION,
+            request(TIME_FIELD, 0L, 100L, null, null)).getSuccess());
+        assertEquals(1, this.factory.getIndexSpecs().size());
+
+        // unlisted field -> skipped, scan still succeeds
+        assertTrue(repository.fetchIdsByTimeRange(DATA_BASE, COLLECTION,
+            request("otherTs", 0L, 100L, null, null)).getSuccess());
+        assertEquals(1, this.factory.getIndexSpecs().size(),
+            "A non-allowlisted timeField must not create an index.");
+
+        // dotted allowlist entry matches verbatim
+        assertTrue(repository.fetchDocsByTimeRange(DATA_BASE, COLLECTION,
+            request("meta.ts", 0L, 100L, null, null)).getSuccess());
+        assertEquals(2, this.factory.getIndexSpecs().size());
+    }
+
+    @Test
+    public void unrecognizedPolicyFailsClosedWithoutCreatingAnIndex(
+    ) {
+        setScanIndexEnv("sometimes", null);
+        this.factory.setFindResults(new ArrayList<Document>());
+
+        ProcessingResult<TimeRangeIdsPage> result = repository.fetchIdsByTimeRange(
+            DATA_BASE, COLLECTION, request(TIME_FIELD, 0L, 100L, null, null));
+
+        assertTrue(result.getSuccess(),
+            "An unrecognized policy must fail closed (no index) but not fail the scan.");
+        assertTrue(this.factory.getIndexSpecs().isEmpty());
+    }
+
+    @Test
+    public void policyIsReadPerCallSoAnEnvChangeTakesEffectImmediately(
+    ) {
+        setScanIndexEnv("never", null);
+        this.factory.setFindResults(new ArrayList<Document>());
+
+        assertTrue(repository.fetchIdsByTimeRange(DATA_BASE, COLLECTION,
+            request(TIME_FIELD, 0L, 100L, null, null)).getSuccess());
+        assertTrue(this.factory.getIndexSpecs().isEmpty());
+
+        // the same repository instance picks up the new policy on the
+        // very next call — no restart, no cached decision
+        setScanIndexEnv("auto", null);
+        assertTrue(repository.fetchIdsByTimeRange(DATA_BASE, "otherCollection",
+            request(TIME_FIELD, 0L, 100L, null, null)).getSuccess());
+        assertEquals(1, this.factory.getIndexSpecs().size(),
+            "Switching POLICY to [auto] must create the index on the next scan.");
+    }
+
+    @Test
+    public void ensuredIndexCacheStopsCachingAtTheConfiguredBound(
+    ) {
+        // SCAN_INDEX_CACHE_MAX_SIZE = 1: the second distinct key is
+        // created but NOT cached, so its next scan re-issues the
+        // idempotent createIndex — bounded RAM, honest retry
+        ModuleManager.removeModule(InfraPlanePerformanceModule.class);
+        ModuleManager.addModule(InfraPlanePerformanceModule.class,
+            new InfraPlanePerformanceModule(
+                1000L, 64, 500, 1000, 536870912L, 300000L, 4096, 1000L,
+                10000, 1000, 64, 1, null));
+        this.factory.setFindResults(new ArrayList<Document>());
+
+        assertTrue(repository.fetchIdsByTimeRange(DATA_BASE, COLLECTION,
+            request("fieldA", 0L, 100L, null, null)).getSuccess());
+        assertTrue(repository.fetchIdsByTimeRange(DATA_BASE, COLLECTION,
+            request("fieldB", 0L, 100L, null, null)).getSuccess());
+        // fieldB was not cached (bound reached) -> createIndex again
+        assertTrue(repository.fetchIdsByTimeRange(DATA_BASE, COLLECTION,
+            request("fieldB", 100L, 200L, null, null)).getSuccess());
+        // fieldA IS still cached -> no third createIndex for it
+        assertTrue(repository.fetchIdsByTimeRange(DATA_BASE, COLLECTION,
+            request("fieldA", 100L, 200L, null, null)).getSuccess());
+
+        // fieldA x1 + fieldB x2 = 3 createIndex attempts
+        assertEquals(3, this.factory.getIndexSpecs().size(),
+            "The uncached overflow key must re-ensure while the cached key must not.");
+    }
+
     // TESTS — failure propagation and exception discipline
     @Test
     public void factoryErrorResultPropagatesThroughTheScan(
@@ -650,6 +785,16 @@ public class UniversalScanRepositoryTest {
         long timeUs
     ) {
         return new Document("_id", id).append(TIME_FIELD, timeUs);
+    }
+
+    private static void setScanIndexEnv(
+        String policy,
+        String fields
+    ) {
+        Map<String, String> variables = new HashMap<>();
+        if (policy != null) variables.put("INFRA_PLANE_SCAN_INDEX_POLICY", policy);
+        if (fields != null) variables.put("INFRA_PLANE_SCAN_INDEX_FIELDS", fields);
+        ModuleManager.setEnvironment(EnvironmentModule.of(variables));
     }
 
     private static void registerPerformanceModule(
