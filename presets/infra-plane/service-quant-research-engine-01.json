@@ -184,6 +184,11 @@
           "READ",
           "WRITE",
           "DELETE"
+        ],
+        "checklist_simulations_configs": [
+          "READ",
+          "WRITE",
+          "DELETE"
         ]
       }
     },
