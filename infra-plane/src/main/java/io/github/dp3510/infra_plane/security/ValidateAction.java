@@ -47,17 +47,26 @@ public class ValidateAction {
         }
         
         for (int i = 0; i < dataBases.size(); i++) {
-            if (dataBases.get(i).getDataBaseName().equals(requiredDataBase)) {
-                
-                List<Collection_Model> collections = dataBases.get(i).getCollections();
+            // malformed cached models deny cleanly — null list elements
+            // or null names must never NPE into an EXCEPTION path;
+            // requiredDataBase/requiredCollection are non-null here so
+            // the flipped equals() is safe
+            DataBase_Model dataBase = dataBases.get(i);
+            String dataBaseName = dataBase == null ? null : dataBase.getDataBaseName();
+            if (requiredDataBase.equals(dataBaseName)) {
+
+                List<Collection_Model> collections = dataBase.getCollections();
                 if (collections == null) {
                     ProcessingResult.error(LogStatus.ERROR, "Variable [collections] is null.");
                     return false;
                 }
 
                 for (int j = 0; j < collections.size(); j++) {
-                    if (collections.get(j).getCollectionName().equals(requiredCollection)) {
-                        if (collections.get(j).getPermissions().contains(requiredPermission)) {
+                    Collection_Model collection = collections.get(j);
+                    String collectionName = collection == null ? null : collection.getCollectionName();
+                    if (requiredCollection.equals(collectionName)) {
+                        List<Permissions_Model> permissions = collection.getPermissions();
+                        if (permissions != null && permissions.contains(requiredPermission)) {
                             return true;
                         }
                     }
@@ -93,13 +102,35 @@ public class ValidateAction {
         }
 
         List<Report_Model> serviceReports = service.getOwnedServiceReports();
-        
+        if (serviceReports == null) {
+            ProcessingResult.error(LogStatus.ERROR, "Variable [ownedServiceReports] is null.");
+            return false;
+        }
+
         for (int i = 0; i < serviceReports.size(); i++) {
-            if (serviceReports.get(i).getId().equals(serviceReportId)) {
-                return serviceReports.get(i).getPermissions().contains(requiredPermission);
+            Report_Model serviceReport = serviceReports.get(i);
+            if (serviceReport != null && serviceReportId.equals(serviceReport.getId())) {
+                List<Permissions_Model> permissions = serviceReport.getPermissions();
+                boolean permitted = permissions != null && permissions.contains(requiredPermission);
+                if (!permitted) {
+                    logServiceReportDenial(service, serviceReportId, requiredPermission);
+                }
+                return permitted;
             }
         }
+        logServiceReportDenial(service, serviceReportId, requiredPermission);
         return false;
+    }
+
+    private static void logServiceReportDenial(
+        Service_Model service,
+        String serviceReportId,
+        Permissions_Model requiredPermission
+    ) {
+        ProcessingResult.error(LogStatus.SECURITY,  "Failed validate permission,\n" +
+        "\t\t\t\t\t\t\tservice             [" + service.getId() + "], \n" +
+        "\t\t\t\t\t\t\trequired report     [" + serviceReportId + "],\n" +
+        "\t\t\t\t\t\t\trequired permission [" + requiredPermission + "] \n");
     }
 
 }

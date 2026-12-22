@@ -12,8 +12,11 @@ import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 
 public class Token_Model {
     // VARIABLES
+    // RAW _id (st-19 / decision D5): the token id is stored and looked
+    // up un-hashed — the SDK transmits it in clear, so it is an
+    // identifier, not a credential; @Sensitive is kept for log scrubbing
     @Sensitive
-    private String id; // HASH
+    private String id;
     private boolean isActive;
 
     private List<String> owners;

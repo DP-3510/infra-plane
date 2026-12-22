@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 // core
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
+import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
 import io.github.dp3510.infra_plane.modules.EndPointModule;
 import io.github.dp3510.infra_plane.models.token.Token_Model;
@@ -34,7 +35,7 @@ public class Tokens_Controller {
     public ProcessingResult<Boolean> checkExistanceById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
-        @RequestHeader("id") String id
+        @RequestParam("id") String id
     ) {
         ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
         if (!authHashResult.getSuccess())
@@ -47,7 +48,7 @@ public class Tokens_Controller {
     public ProcessingResult<Token_Model> fetchById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
-        @RequestHeader("id") String id
+        @RequestParam("id") String id
     ) {
         ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
         if (!authHashResult.getSuccess())
@@ -87,7 +88,7 @@ public class Tokens_Controller {
     public ProcessingResult<String> removeById(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
         @RequestHeader("Auth-Clear-Key") String authClearKey,
-        @RequestHeader("id") String id
+        @RequestParam("id") String id
     ) {
         ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
         if (!authHashResult.getSuccess())
@@ -109,10 +110,14 @@ public class Tokens_Controller {
         if (!authHashResult.getSuccess())
             return ProcessingResult.error(authHashResult.getLog());
 
-        ProcessingResult<String> idHashResult = AuthHashSupport.hashHeaderValue(id, "id");
-        if (!idHashResult.getSuccess())
-            return ProcessingResult.error(idHashResult.getLog());
+        // st-19 / decision D5: the SDK sends the CLEAR token id in the
+        // Id header and token documents are stored under the raw _id —
+        // the server must NOT hash it before lookup (the previous
+        // SHA-256 of the header was the token id asymmetry bug). Only
+        // presence is validated here; the service guards again.
+        if (id == null || id.isEmpty())
+            return ProcessingResult.error(LogStatus.ERROR, "Variable [id] is null or empty.");
 
-        return tokensService.approveAccessToEndPoint(requestMakerId, authHashResult.getData(), endPoint, tokenOwner, idHashResult.getData());
+        return tokensService.approveAccessToEndPoint(requestMakerId, authHashResult.getData(), endPoint, tokenOwner, id);
     }
 }

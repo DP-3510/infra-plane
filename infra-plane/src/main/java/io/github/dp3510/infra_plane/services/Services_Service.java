@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
+import io.github.dp3510.infra_plane.modules.MongoDBConfig;
 import io.github.dp3510.infra_plane.modules.MongoDBModule;
 import io.github.dp3510.infra_plane.repositories.implementations.Services_RepositoryImpl;
 import io.github.dp3510.infra_plane.models.service.Permissions_Model;
@@ -31,7 +32,8 @@ public class Services_Service {
         String id
     ) {
         try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.SERVICES_COLLECTION_NAME, Permissions_Model.READ))
+            MongoDBConfig mongoConfig = MongoDBModule.config();
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, mongoConfig.getInfrastructureDataBaseName(), mongoConfig.getServicesCollectionName(), Permissions_Model.READ))
                 return servicesRepository.checkExistanceById(id);
             
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
@@ -47,9 +49,21 @@ public class Services_Service {
         String id
     ) {
         try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.SERVICES_COLLECTION_NAME, Permissions_Model.READ))
-                return servicesRepository.fetchById(id);
-            
+            MongoDBConfig mongoConfig = MongoDBModule.config();
+            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, mongoConfig.getInfrastructureDataBaseName(), mongoConfig.getServicesCollectionName(), Permissions_Model.READ)) {
+                ProcessingResult<Service_Model> fetchResult = servicesRepository.fetchById(id);
+
+                // st-18 (S1-safe / D12): fetch-by-id is the only REST
+                // surface returning the full model — strip authHashKey on
+                // a COPY so the repository-built and SavedServices-cached
+                // models keep the credential hash for internal security
+                // checks; the cached model is never mutated (concurrency)
+                if (fetchResult.getSuccess() && fetchResult.getData() != null)
+                    return ProcessingResult.successWithoutOutput(fetchResult.getLogStatus(), fetchResult.getMessage(), fetchResult.getData().sanitizedCopy());
+
+                return fetchResult;
+            }
+
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
         }
         catch (Exception e) {
@@ -64,7 +78,8 @@ public class Services_Service {
         Service_Model serviceToPlace
     ) {
         try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.SERVICES_COLLECTION_NAME, Permissions_Model.WRITE))
+            MongoDBConfig mongoConfig = MongoDBModule.config();
+            if (SecurityController.hasPermittionForManagementWrite(requestMakerId, authHashKey, mongoConfig.getInfrastructureDataBaseName(), mongoConfig.getServicesCollectionName(), Permissions_Model.WRITE))
                 return servicesRepository.place(serviceToPlace);
             
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
@@ -80,7 +95,9 @@ public class Services_Service {
         Service_Model serviceToReplace
     ) {
         try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.SERVICES_COLLECTION_NAME, Permissions_Model.WRITE))
+            MongoDBConfig mongoConfig = MongoDBModule.config();
+            if (SecurityController.hasPermittionForManagementWrite(requestMakerId, authHashKey, mongoConfig.getInfrastructureDataBaseName(), mongoConfig.getServicesCollectionName(), Permissions_Model.WRITE)
+                && SecurityController.hasPermittionForServiceSelfModify(requestMakerId, serviceToReplace == null ? null : serviceToReplace.getId()))
                 return servicesRepository.replaceById(serviceToReplace);
             
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
@@ -97,7 +114,9 @@ public class Services_Service {
         String id
     ) {
         try {
-            if (SecurityController.hasPermittionForActionInCollection(requestMakerId, authHashKey, MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, MongoDBModule.SERVICES_COLLECTION_NAME, Permissions_Model.DELETE))
+            MongoDBConfig mongoConfig = MongoDBModule.config();
+            if (SecurityController.hasPermittionForManagementWrite(requestMakerId, authHashKey, mongoConfig.getInfrastructureDataBaseName(), mongoConfig.getServicesCollectionName(), Permissions_Model.DELETE)
+                && SecurityController.hasPermittionForServiceSelfModify(requestMakerId, id))
                 return servicesRepository.removeById(id);
             
             return ProcessingResult.error(LogStatus.SECURITY, "Access denied.");
