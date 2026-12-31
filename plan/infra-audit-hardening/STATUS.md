@@ -7,7 +7,7 @@
 - Stage: Stage 3 — step execution machine, Group A wave
 - Work type: `impr` (audit-driven improvements; API additions possible — each new API kind must carry security coverage or gain the needed security tooling)
 - Purpose branch: `main-dev` (local commits only — NO push/PR without explicit user request)
-- Last updated: 2026-12-22 (st-27 config-consistency audit landed; step table finalized; st-28 publication PENDING user gate)
+- Last updated: 2026-12-22 (ALL STEPS COMPLETE — st-28 published 8 split commits on main-dev, no push)
 
 ## Confirmed decisions (from user intake)
 
@@ -155,7 +155,7 @@ Both r2 verdicts (`reviews/r2-sizing-contracts-critic.md`,
 | st-25 | impl | DONE/APPROVED | impl | reviews/st-25-review.md | 3 jcstress scenarios |
 | st-26 | docs | DONE/APPROVED | impl | reviews/st-26-review.md | docs sync; check-docs green |
 | st-27 | docs | DONE/APPROVED | impl | reviews/st-27-review.md | config-consistency audit artifact + this table |
-| st-28 | publication | PENDING (gated) | — | — | local split commits; executes only on explicit user request |
+| st-28 | publication | DONE | 2026-12-22 | user request "publish on main-dev" | 8 split commits 5c022e6..6987182 on main-dev; no push |
 | st-29 | impl | DONE/APPROVED | impl | reviews/st-29-review.md | GridFS concurrency hardening (C9/F6) |
 | st-30 | impl | DONE/APPROVED | impl | reviews/st-30-review.md | TLS boot warning + stats row |
 | st-31 | impl | DONE/APPROVED | impl | reviews/st-31-review.md | DEFAULT_PROPERTIES server pins |
@@ -342,3 +342,4 @@ Both r2 verdicts (`reviews/r2-sizing-contracts-critic.md`,
 - st-27 G1 fix — docker/java-21/infra-plane-env template gap closed: appended the missing 10 INFRA_PLANE_* vars to BOTH infra-plane.env.example and infra-plane.filled.env.example as commented `# VAR=...` entries mirroring the canonical docker/env-presets/*/infra-plane.env wording (st-07/st-17/st-18 block): 7 builder knobs (COLLECTION_CACHE_TTL_MS=300000, COLLECTION_CACHE_MAX_SIZE=4096, SAVED_ENTITIES_SWEEP_INTERVAL_MS=1000, UNIVERSAL_MAX_IDS_PER_REQUEST=10000, UNIVERSAL_MAX_DOCUMENTS_PER_REQUEST=1000, CREATE_COLLECTION_MAX_INDEXES=64, SCAN_INDEX_CACHE_MAX_SIZE=1024 — all defaults verified against InfraPlanePerformanceModuleBuilder.java:53-65) + 3 per-call security keys (MANAGEMENT_WRITERS exact-match no-wildcard fail-closed, SCAN_INDEX_POLICY auto|allowlist|never default allowlist, SCAN_INDEX_FIELDS timeField whitelist). Header "The four variables" corrected to "The builder knobs" in both files (group is now 12 knobs). Both templates now carry all 16 INFRA_PLANE_* vars; G1 resolved. check-docs.sh GREEN (markdownlint 415 files/0 issues, links/mermaid/freshness OK). No commit (publication gated to st-28).
 - st-27 review: APPROVED — reviews/st-27-review.md (reviewer independently re-derived the census: 30 env vars = 26 parse + 4 per-call reads, zero missed; 5 vars verified end-to-end parse→stats→docs→expl→presets; G1 java-21 template gap confirmed real — only 6/16 INFRA_PLANE vars present; conditional secret presets verified 6/9 and 2/9 by uncommented-assignment count; STATUS table complete st-01..36 + amendments with verdict paths, st-20 DECLINED, st-28 PENDING; reviewer ran check-docs.sh GREEN 415 files/0 issues)
 - FINAL GATE (orchestrator, 2026-12-22): `mvn clean verify` BUILD SUCCESS; `check-docs.sh` OK (415 files); `git diff --check` clean (1 trailing-whitespace fix in ServiceReports_Service.java:156); `docker compose config --quiet` OK; jcstress per-class evidence 488/488 ×3 scenarios, 0 interesting. ALL steps DONE/APPROVED except st-20 DECLINED (D4/D8 deferred) and st-28 PENDING (publication gated on explicit user request).
+- st-28 DONE — publication executed on explicit user request ("go on publish on main-dev"). 10 commits on main-dev (8 initiative + 2 pre-existing unpushed): 5c022e6 foundation/config, da28fd4 security, 44afcae concurrency/write-honesty, d495112 API additions, 4064f90/4598bf9/b061717/7c9a666 tests by area, f8788f3 docs/config, 6987182 plan tree. Working tree clean, nothing pushed. Branch is 10 ahead of origin/main-dev.
