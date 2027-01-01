@@ -11,10 +11,9 @@ collections (`SERVICES_COLLECTION_NAME`, `CONFIGS_COLLECTION_NAME`,
 `INFRASTRUCTURE_DATA_BASE_NAME`) are the security/registry store that
 gates every downstream app. The remote-configuration and
 service-report documents that apps fetch through it are seeded by each
-app's own `presets/infra-plane/` directory (see
-[market-data-collector](../../market-data-collector/presets/README.md),
-[feature-engine](../../feature-engine/presets/README.md),
-[quant-research-engine](../../quant-research-engine/presets/README.md)) —
+app's own `presets/infra-plane/` directory (see the `presets/README.md`
+of `market-data-collector`, `feature-engine`, and
+`quant-research-engine` in the DP-3510 org) —
 this directory holds only infra-plane-owned documents.
 
 ## Adjust first
