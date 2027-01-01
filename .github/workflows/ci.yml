@@ -60,7 +60,10 @@ jobs:
         with:
           repository: DP-3510/core
           path: core-repo
-          ref: main-dev
+          # Pinned to the last commit that still publishes
+          # io.github.dp-3510:core:2.0.0-beta-01-SNAPSHOT — main-dev is
+          # now 2.1.0-SNAPSHOT which this repo's pom does not declare.
+          ref: 9c8c936cd2a7a43751b0142bcab04081fdd8a7cd
           # Full history: core's japicmp-baseline exec goal needs
           # HEAD~1 or the newest v* tag to resolve the API baseline.
           fetch-depth: 0
@@ -171,7 +174,10 @@ jobs:
         with:
           repository: DP-3510/core
           path: core-repo
-          ref: main-dev
+          # Pinned to the last commit that still publishes
+          # io.github.dp-3510:core:2.0.0-beta-01-SNAPSHOT — main-dev is
+          # now 2.1.0-SNAPSHOT which this repo's pom does not declare.
+          ref: 9c8c936cd2a7a43751b0142bcab04081fdd8a7cd
           # Full history: core's japicmp-baseline exec goal needs
           # HEAD~1 or the newest v* tag to resolve the API baseline.
           fetch-depth: 0
