@@ -1,21 +1,21 @@
-# Java 21 Docker template expectations for infra-plane
+# Java 27 Docker template expectations for infra-plane
 
 Unlike core (a library JAR), infra-plane **is** the deployable application: the
 Maven build produces an executable Spring Boot fat JAR
 (`infra-plane/target/infra-plane-<version>.jar` via the Spring Boot repackage
-goal). The `docker/java-21/` template — delivered by the companion docker step
+goal). The `docker/java-27/` template — delivered by the companion docker step
 — is therefore a real application container template, not a consumer-library
 scaffold.
 
 This file records the expectations the template must satisfy. It is written
 generically so it stays valid regardless of the exact file layout landed under
-`docker/java-21/`; verify the actual compose file and env groups against this
+`docker/java-27/`; verify the actual compose file and env groups against this
 list before deploying.
 
 ## Template shape expectations
 
-1. Base image `eclipse-temurin:21-jdk` (or a JRE variant) matching the
-   project's Java 21 / Spring Boot 4.x toolchain.
+1. Base image `eclipse-temurin:27-jdk` (or a JRE variant) matching the
+   project's Java 27 / Spring Boot 4.x toolchain.
 2. The container runs the infra-plane fat JAR, e.g.
    `java ${JAVA_OPTS} -jar ${APP_DATA_PATH}/${JAR_NAME}` — there is no separate
    core bootstrap step; `io.github.dp3510.infra_plane.Main` performs core

@@ -1,11 +1,11 @@
 # docker-compose.yml — infra-plane container
 
-Adapted from `docker/java-21/docker-compose.yml` (the repo template) and the
+Adapted from `docker/java-27/docker-compose.yml` (the repo template) and the
 quant-research-engine `production-balanced` preset layout.
 
 | Element | Choice | Why |
 |---|---|---|
-| `image` | `eclipse-temurin:21-jre` | Matches the repo template (`docker/java-21`); Java 21 is the project baseline. JRE (not JDK) is sufficient — the service only runs the jar. |
+| `image` | `eclipse-temurin:27-jre` | Matches the repo template (`docker/java-27`); Java 27 is the project baseline. JRE (not JDK) is sufficient — the service only runs the jar. |
 | `tty` / `stdin_open` | `true` | infra-plane keeps an interactive terminal (`$` commands, progress bars); without a TTY the command loop cannot work. |
 | `env_file` | all 11 `core-env/*.env` then all 4 `app-env/*.env` | Complete env surface in dependency order: core modules first (main → debugging → network → clients → vault → secrets → execution → performance → progress → root-protection → security), then the infra-plane-owned files (mongodb → collections → secrets → infra-plane). Later files may reference earlier context but env vars are flat — order is for readability. |
 | `volumes` | `${APP_ROOT_PATH}/data` → `/app/data` rw, `${APP_ROOT_PATH}/tls` → `/app/tls` **ro**, `${APP_ROOT_PATH}/logs` → `/app/logs` rw | The jar lives in the data mount; `/app/logs` must match `FILE_LOGGING_BASE_DIRECTORY` in `core-env/debugging.env`; `/app/tls` matches the store paths in `core-env/network.env` and is mounted read-only so TLS material can never be written from inside the container. |

@@ -78,7 +78,7 @@ Do not invent artifacts for those categories when using these examples.
 expl/
 ├── README.md
 ├── docker/
-│   └── java-21-template-expectations.md
+│   └── java-27-template-expectations.md
 ├── downstream/
 │   ├── integration-expectations.md
 │   └── rest-api.example.http
@@ -113,7 +113,7 @@ Replace `<deployment-dir>` with the operator's private deployment directory,
 edit only the copy, and then supply those variables through the selected
 runtime mechanism (process environment, container env file, or deployment
 template). When Docker Compose is used, prefer the copy workflow documented in
-[docker/java-21-template-expectations.md](docker/java-21-template-expectations.md)
+[docker/java-27-template-expectations.md](docker/java-27-template-expectations.md)
 and the [Docker guide](../docs/guides/integration/docker.md).
 
 ### `environment/minimal-mongo.env.example`
@@ -236,17 +236,17 @@ need to be copied into a deployment.
 
 ## Docker artifact
 
-### `docker/java-21-template-expectations.md`
+### `docker/java-27-template-expectations.md`
 
-[This file](docker/java-21-template-expectations.md) records the expectations
-for the `docker/java-21/` template: infra-plane is the deployable app (fat JAR
+[This file](docker/java-27-template-expectations.md) records the expectations
+for the `docker/java-27/` template: infra-plane is the deployable app (fat JAR
 via Spring Boot repackage), the compose template must preserve TTY for the
 interactive terminal, env files mirror the variable families above, each
 `infra-plane-env/*.env.example` template has a `*.filled.env.example` sibling
 with concrete custom values for reference, and real
 images live in the separate `docker-images` repository.
 
-Use it together with the real template under `docker/java-21/` (delivered by
+Use it together with the real template under `docker/java-27/` (delivered by
 the docker step) and the [Docker guide](../docs/guides/integration/docker.md).
 
 ## Downstream integration artifacts
@@ -284,7 +284,7 @@ universal-namespace probe. Replace `{{baseUrl}}`, `{{requestMakerId}}`, and
    [vault-expectations.md](vault/vault-expectations.md) and the KV-v2 shape in
    [network-secret.example.json](vault/network-secret.example.json).
 5. If Docker is used, adapt the template according to
-   [java-21-template-expectations.md](docker/java-21-template-expectations.md)
+   [java-27-template-expectations.md](docker/java-27-template-expectations.md)
    and the [Docker guide](../docs/guides/integration/docker.md).
 6. Smoke-test the running service with `GET /infra-plane/status` and the
    request examples in [downstream/](downstream/).

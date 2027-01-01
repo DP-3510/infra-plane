@@ -7,7 +7,7 @@ with a verified smoke test. It covers the **current development line**
 
 ## What you need
 
-- **Java 21** — the service compiles for Java 21 and the build uses the Spring
+- **Java 27** — the service compiles for Java 27 and the build uses the Spring
   Boot `4.2.0` parent (`infra-plane/pom.xml`).
 - **Maven 3.8+** — to build the snapshot.
 - **MongoDB** — a reachable instance (local or remote). Every stored entity is

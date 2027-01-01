@@ -1,7 +1,7 @@
 # Platform support
 
 What is verified, what is merely possible, and what is not claimed for the
-current `2.0.0-beta-01` development line. infra-plane is a Java 21 Spring
+current `2.0.0-beta-01` development line. infra-plane is a Java 27 Spring
 Boot service backed by MongoDB; core's own platform constraints (interactive
 terminal raw mode, file-logging filenames, Docker TTY expectations) apply
 unchanged and are documented in the core repository at
@@ -13,7 +13,7 @@ is [../2.0.0/platform-support.md](../2.0.0/platform-support.md).
 
 | Platform | Current status | Notes |
 | --- | --- | --- |
-| Linux, `ubuntu-latest`, Temurin Java 21 | Verified in repository CI | `.github/workflows/ci.yml` `verify` job compiles and tests the service on Ubuntu with Java 21 (`mvn -B -ntp -f ./infra-plane/pom.xml clean verify`); a `docs` job runs the documentation gate on the same runner. |
+| Linux, `ubuntu-latest`, Temurin Java 27 | Verified in repository CI | `.github/workflows/ci.yml` `verify` job compiles and tests the service on Ubuntu with Java 27 (`mvn -B -ntp -f ./infra-plane/pom.xml clean verify`); a `docs` job runs the documentation gate on the same runner. |
 | macOS and other Unix-like systems | Unverified; not claimed as supported | The enhanced terminal depends on `sh`/`stty`/`/dev/tty`; these systems may work but are not CI-verified. |
 | Windows | Not claimed for platform-sensitive features | Basic REST service use may work when the interactive terminal is not started; Windows is not CI-verified and enhanced terminal raw mode is not supported by core. |
 | Linux container | Same constraints as the host/runtime environment | Docker does not remove TTY, shell, filename, or filesystem requirements; provide a MongoDB endpoint reachable from the container (see [../guides/integration/docker.md](../guides/integration/docker.md)). |
@@ -24,7 +24,7 @@ shell, filesystem, container runtime, or security policy was tested.
 
 ## Java and dependency platform
 
-- Service classes are compiled for Java 21; the build uses the Spring Boot
+- Service classes are compiled for Java 27; the build uses the Spring Boot
   `4.2.0` parent BOM (`infra-plane/pom.xml`) and `mongodb-driver-sync`.
 - The service requires a reachable MongoDB instance for the MongoDB-backed
   surface; there is no embedded database. `MONGO_DB_USE=false` still boots the

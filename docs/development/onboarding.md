@@ -6,7 +6,7 @@ command below is verified against this repository — the same commands CI runs
 in [.github/workflows/ci.yml](../../.github/workflows/ci.yml) and
 [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
-infra-plane is a **deployable Java 21 Spring Boot service** backed by MongoDB —
+infra-plane is a **deployable Java 27 Spring Boot service** backed by MongoDB —
 it has a `main` method and serves HTTP; it is not a library to embed. The Maven
 project lives in the `infra-plane/` child directory of the clone root; there is
 no aggregator POM, so all commands run from the clone root with `-f
@@ -16,7 +16,7 @@ infra-plane/pom.xml`.
 
 | Requirement | Version | Enforced by |
 |-------------|---------|-------------|
-| JDK | Java 21 (`[21,22)` per the Maven enforcer) | `infra-plane/pom.xml` `enforce-build-requirements` |
+| JDK | Java 27 (`[27,)` per the Maven enforcer) | `infra-plane/pom.xml` `enforce-build-requirements` |
 | Maven | 3.8 or newer | `infra-plane/pom.xml` `enforce-build-requirements` |
 | MongoDB | reachable instance | runtime requirement — repositories resolve collections per call (lazy probe); an unreachable MongoDB boots degraded, not refused |
 | Node.js | 22 | only needed for the documentation checks below |

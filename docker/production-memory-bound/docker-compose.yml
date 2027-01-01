@@ -1,11 +1,11 @@
-# infra-plane container — adapted from docker/java-21/docker-compose.yml.
+# infra-plane container — adapted from docker/java-27/docker-compose.yml.
 # Every env_file below ships filled values for this preset; edit them in
 # place (never commit real secrets). See each file's sibling .md for why
 # each value was chosen.
 name: infra-plane
 services:
   infra-plane:
-    image: eclipse-temurin:21-jre
+    image: eclipse-temurin:27-jre
     container_name: ${CONTAINER_NAME}
 #    restart: unless-stopped
     user: "${UID}:${GID}"

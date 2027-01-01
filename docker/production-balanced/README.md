@@ -39,7 +39,7 @@ docker compose up -d
 - **MongoDB**: an external `mongod` reachable from the container
   (`MONGO_DB_HOST`/`PORT`), with authentication enabled and a user created
   for the `infra_plane_db` database — see `app-env/mongodb.md`.
-- **Java 21**: provided by the `eclipse-temurin:21-jre` image.
+- **Java 27**: provided by the `eclipse-temurin:27-jre` image.
 
 ## Verify
 

@@ -10,7 +10,7 @@
 name: infra-plane
 services:
   infra-plane:
-    image: eclipse-temurin:21-jre
+    image: eclipse-temurin:27-jre
     container_name: ${CONTAINER_NAME:-infra-plane}
 #    restart: unless-stopped
     user: "${UID:-1000}:${GID:-1000}"

@@ -1,9 +1,9 @@
 # infra-plane docker env presets
 
-Ready-to-use `.env` presets for the `docker/java-21/` compose template. Each
+Ready-to-use `.env` presets for the `docker/java-27/` compose template. Each
 preset directory contains the eleven `env_file` entries the compose file
 references, already filled with concrete values for one deployment scenario —
-copy the directory over `docker/java-21/infra-plane-env/` and `docker compose
+copy the directory over `docker/java-27/infra-plane-env/` and `docker compose
 up`. The scenario-level `expl/environment/*.env.example` files remain the
 documented references; these presets are their docker-deployable equivalents.
 
@@ -15,7 +15,7 @@ mirrored inside `vault.env` (historical location) — `clients.env` is applied
 after `vault.env` by compose, so the shared variables intentionally carry
 identical values; keep the two files in sync when editing either one.
 
-Every preset is based on the reviewed `docker/java-21/infra-plane-env/*.filled.env.example`
+Every preset is based on the reviewed `docker/java-27/infra-plane-env/*.filled.env.example`
 files. Per-variable documentation lives in `docs/2.0.0/arguments/` (infra-plane-owned
 families) and the core `docs/2.0.0/arguments/` tree (core-owned families).
 
@@ -42,7 +42,7 @@ duplicate those files.
 ## Quick deploy
 
 ```bash
-cd docker/java-21
+cd docker/java-27
 cp .env.example .env                                   # optional: compose-level vars
 cp ../env-presets/<preset>/*.env infra-plane-env/      # overwrites the *.env copies
 docker compose up
@@ -52,7 +52,7 @@ The copy overwrites only the `*.env` files inside `infra-plane-env/`; the
 `*.env.example` templates and `*.filled.env.example` references are untouched.
 Compose-level variables (`APP_ROOT_PATH`, `APP_NET_PORT`, `UID`/`GID`, `JAR_NAME`,
 …) keep their defaults from `docker-compose.yml` unless you provide a local
-`.env` — see `docker/java-21/.env.example`.
+`.env` — see `docker/java-27/.env.example`.
 
 ## What to edit per preset
 
@@ -96,7 +96,7 @@ are held as `char[]` and wiped after startup; they must never appear in logs.
 - Per-variable reference: `docs/2.0.0/arguments/` (infra-plane) and core's
   `docs/2.0.0/arguments/` (core-owned families).
 - Compose template expectations: `docker/README.md`,
-  `expl/docker/java-21-template-expectations.md`,
+  `expl/docker/java-27-template-expectations.md`,
   `docs/guides/integration/docker.md`.
 - Vault contract: `expl/vault/vault-expectations.md`,
   `expl/vault/network-secret.example.json`.

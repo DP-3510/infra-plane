@@ -7,17 +7,17 @@ repository-local docker assets only: deployable-app compose templates and
 environment examples that mirror the code, plus notes. Do not commit built
 images, secrets, or environment files with real values.
 
-## `java-21/` — service deployment template
+## `java-27/` — service deployment template
 
-`docker/java-21/` is a `docker compose` template for running the infra-plane
+`docker/java-27/` is a `docker compose` template for running the infra-plane
 fat jar (`infra-plane-2.0.0-beta-01-SNAPSHOT.jar`, produced by
 `mvn -f infra-plane/pom.xml clean verify` → spring-boot repackage) on
-`eclipse-temurin:21-jre`.
+`eclipse-temurin:27-jre`.
 
 Usage:
 
 ```bash
-cd docker/java-21
+cd docker/java-27
 cp .env.example .env                      # fill in host paths/ports/uid/gid
 for f in infra-plane-env/*.env.example; do
   cp "$f" "${f%.example}"
@@ -27,7 +27,7 @@ docker compose -f docker-compose.yml up -d
 
 Layout:
 
-- `docker-compose.yml` — single `infra-plane` service: `eclipse-temurin:21-jre`,
+- `docker-compose.yml` — single `infra-plane` service: `eclipse-temurin:27-jre`,
   `user: "${UID}:${GID}"`, `tty`/`stdin_open` (the terminal module is
   interactive), `env_file` list, `app` + `logs` volume mounts, optional port
   mapping and external-network static IPv4, entrypoint
@@ -89,15 +89,15 @@ operator-facing usage of the same variables.
 each subdirectory (`minimal`, `mongo-auth`, `vault`, `full`, `secured`,
 `debugging`, `performance`, `execution`, `dev-trust-all`) contains the
 eleven `.env` files the compose `env_file` list references — the full
-`java-21` `infra-plane-env/` naming layout including `network.env` and
+`java-27` `infra-plane-env/` naming layout including `network.env` and
 `clients.env` (the Phase-2 core module knobs) — pre-filled for that need.
 Presets that need the client policy mirror it inside `vault.env` as well;
 keep the two files in sync when editing either one (compose applies
 `clients.env` after `vault.env`). Deploy by copying the files over
-`java-21/infra-plane-env/`:
+`java-27/infra-plane-env/`:
 
 ```bash
-cd docker/java-21
+cd docker/java-27
 cp ../env-presets/<preset>/*.env infra-plane-env/
 docker compose up -d
 ```
@@ -132,5 +132,5 @@ docker compose up -d
 
 These presets assume `MAIN_MODULE_CORE_AUTO_START=true` (full bootstrap:
 network module binds `MAIN_MODULE_APP_PORT`, Phase-2 modules available). For
-the embedded-Tomcat fallback (`server.port`) use the `java-21/` template
+the embedded-Tomcat fallback (`server.port`) use the `java-27/` template
 instead.
