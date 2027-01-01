@@ -1,7 +1,9 @@
 package io.github.dp3510.infra_plane.execution;
 // java
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
@@ -81,6 +83,51 @@ public class FakeTokensRepository implements Tokens_RepositoryInt {
         }
         catch (Exception e) {
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching token.", e);
+        }
+    }
+
+    @Override
+    public ProcessingResult<List<Token_Model>> fetchByIds(
+        List<String> ids
+    ) {
+        try {
+            // one batch call parks once on the fetch block — the latch
+            // contract counts calls, not ids
+            awaitFetchBlock();
+
+            List<Token_Model> found = new ArrayList<>();
+
+            if (ids != null) {
+                for (String id : ids) {
+                    if (this.throwingIds.contains(id))
+                        throw new RuntimeException("Token [" + id + "] fetch threw on purpose.");
+
+                    // failingIds stay unresolved — the batch seam has no
+                    // per-id error channel, so a scripted failure is
+                    // simply absent from the result like a missing id
+                    if (this.failingIds.contains(id))
+                        continue;
+
+                    Token_Model token = this.tokens.get(id);
+
+                    if (token != null)
+                        found.add(token);
+                }
+            }
+
+            return ProcessingResult.success(LogStatus.INFO, "Tokens fetched by ids.", found);
+        }
+        catch (RuntimeException e) {
+            // same escape contract as fetchById — a throwing id must
+            // reach the caller as an exception, not a result
+            throw e;
+        }
+        catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return ProcessingResult.error(LogStatus.WARNING, "Tokens fetch by ids was interrupted.");
+        }
+        catch (Exception e) {
+            return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while fetching tokens by ids.", e);
         }
     }
 

@@ -11,7 +11,9 @@ import io.github.dp3510.core.tools.EnvironmentModule;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 // sdk
 // own
+import io.github.dp3510.infra_plane.modules.MongoDBConfig;
 import io.github.dp3510.infra_plane.modules.MongoDBModule;
+import io.github.dp3510.infra_plane.modules.MongoDBModuleState;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,8 +41,7 @@ public class MongoDBSecrets_EnvLoaderTest {
 
     @Test
     public void secretsLoadingFailsWhenConfigurationsWereNotLoaded() {
-        MongoDBModule.WERE_LOADED = false;
-        MongoDBModule.MONGO_DB_AUTH = Boolean.TRUE;
+        setMongoModuleState(Boolean.TRUE, false);
 
         ProcessingResult<Boolean> result =
             new MongoDBSecrets_EnvLoader(EnvironmentModule.of(fullSecretsVariables()))
@@ -51,8 +52,7 @@ public class MongoDBSecrets_EnvLoaderTest {
 
     @Test
     public void secretsLoadingSkippedWhenMongoAuthIsDisabled() {
-        MongoDBModule.WERE_LOADED = true;
-        MongoDBModule.MONGO_DB_AUTH = Boolean.FALSE;
+        setMongoModuleState(Boolean.FALSE, true);
 
         ProcessingResult<Boolean> result =
             new MongoDBSecrets_EnvLoader(EnvironmentModule.of(new HashMap<>()))
@@ -64,8 +64,7 @@ public class MongoDBSecrets_EnvLoaderTest {
 
     @Test
     public void secretsLoadingSkippedWhenVaultIsEnabled() {
-        MongoDBModule.WERE_LOADED = true;
-        MongoDBModule.MONGO_DB_AUTH = Boolean.TRUE;
+        setMongoModuleState(Boolean.TRUE, true);
         ModuleManager.addModule(VaultModule.class, new VaultModule(true, "http", "localhost", 8200));
 
         ProcessingResult<Boolean> result =
@@ -78,8 +77,7 @@ public class MongoDBSecrets_EnvLoaderTest {
 
     @Test
     public void secretsAreLoadedFromEnvironment() {
-        MongoDBModule.WERE_LOADED = true;
-        MongoDBModule.MONGO_DB_AUTH = Boolean.TRUE;
+        setMongoModuleState(Boolean.TRUE, true);
 
         ProcessingResult<Boolean> result =
             new MongoDBSecrets_EnvLoader(EnvironmentModule.of(fullSecretsVariables()))
@@ -96,8 +94,7 @@ public class MongoDBSecrets_EnvLoaderTest {
 
     @Test
     public void missingSecretVariableFails() {
-        MongoDBModule.WERE_LOADED = true;
-        MongoDBModule.MONGO_DB_AUTH = Boolean.TRUE;
+        setMongoModuleState(Boolean.TRUE, true);
 
         Map<String, String> variables = fullSecretsVariables();
         variables.remove("MONGO_DB_AUTH_PWD");
@@ -111,8 +108,7 @@ public class MongoDBSecrets_EnvLoaderTest {
 
     @Test
     public void existingSecretsAreNotOverwrittenByEnvironment() {
-        MongoDBModule.WERE_LOADED = true;
-        MongoDBModule.MONGO_DB_AUTH = Boolean.TRUE;
+        setMongoModuleState(Boolean.TRUE, true);
 
         LxSecretStoreInt secretManager = ModuleManager.getSecretManager();
         secretManager.put("MONGO_DB_AUTH_DATA_BASE", "stored-db".toCharArray());
@@ -146,16 +142,19 @@ public class MongoDBSecrets_EnvLoaderTest {
         return new String(result.getData());
     }
 
+    // publishes a minimal state carrying only the two fields the
+    // loader's guard reads — wereLoaded and mongoDbAuth
+    private static void setMongoModuleState(
+        Boolean mongoDbAuth,
+        boolean wereLoaded
+    ) {
+        MongoDBModule.publish(new MongoDBModuleState(
+            new MongoDBConfig(null, null, null, mongoDbAuth,
+                null, null, null, null, null),
+            wereLoaded));
+    }
+
     private static void resetMongoDBModule() {
-        MongoDBModule.MONGO_DB_USE = null;
-        MongoDBModule.MONGO_DB_HOST = null;
-        MongoDBModule.MONGO_DB_PORT = null;
-        MongoDBModule.MONGO_DB_AUTH = null;
-        MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME = null;
-        MongoDBModule.SERVICES_COLLECTION_NAME = null;
-        MongoDBModule.CONFIGS_COLLECTION_NAME = null;
-        MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME = null;
-        MongoDBModule.TOKENS_COLLECTION_NAME = null;
-        MongoDBModule.WERE_LOADED = false;
+        MongoDBModule.publish(MongoDBModuleState.empty());
     }
 }

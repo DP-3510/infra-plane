@@ -1,6 +1,6 @@
 # DP-3510 infra-plane
 
-`io.github.dp-3510:infra-plane` is the DP-3510 infrastructure plane service: a Java 21
+`io.github.dp-3510:infra-plane` is the DP-3510 infrastructure plane service: a Java 27
 Spring Boot application backed by MongoDB that exposes a REST API and an interactive
 terminal for stored services, configurations, tokens, universal entities, and service
 reports. It is a deployable service, not a library JAR.
@@ -53,7 +53,7 @@ no backward compatibility with the `1.5.x` line. See the
 
 ## Requirements
 
-- Java 21
+- Java 27
 - Maven 3.8 or newer for building from source
 - A running MongoDB instance reachable through `MONGO_DB_*` configuration
 - Spring Boot `4.2.0` is provided by the service itself; consumers do not need to align
@@ -86,7 +86,7 @@ is the `MONGO_DB_*` family; additional configuration families are documented in
   and the core migration guide for renamed variables).
 
 Environment templates and runnable examples live under `expl/`; deployment templates
-live under `docker/java-21/`.
+live under `docker/java-27/`.
 
 ## Operating the service
 
@@ -126,7 +126,7 @@ The service is built to stay diagnosable and recoverable at runtime:
 
 The REST surface is unchanged for `1.5.x`-era clients except for the removed
 `fetch-all` endpoints. The canonical per-endpoint reference — method, path,
-headers, body, response payload, and required permission for all 37 endpoints —
+headers, body, response payload, and required permission for all 47 endpoints —
 is the evergreen
 [`docs/api/interfaces/endpoints.md`](docs/api/interfaces/endpoints.md); the
 release-line contract summary for `2.0.0-beta-01-SNAPSHOT` (base path, port

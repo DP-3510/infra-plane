@@ -28,8 +28,10 @@ import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
 import io.github.dp3510.infra_plane.modules.MongoDBModule;
+import io.github.dp3510.infra_plane.modules.MongoDBModuleState;
 import io.github.dp3510.infra_plane.modules.SpringApplicationRunnerInt;
 import io.github.dp3510.infra_plane.modules.SpringRuntimeModule;
+import io.github.dp3510.infra_plane.repositories.RepositoryTestFakes;
 import io.github.dp3510.infra_plane.setters.MongoDBSetter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,16 +52,7 @@ public class MongoStatusCommandTest {
     private static final String TEST_DATA_BASE = "infra_db";
 
     // VARIABLES
-    private Object savedMongoDbUse;
-    private boolean savedWereLoaded;
-    private Object savedMongoDbHost;
-    private Object savedMongoDbPort;
-    private Object savedMongoDbAuth;
-    private Object savedDataBaseName;
-    private Object savedServicesCollection;
-    private Object savedConfigsCollection;
-    private Object savedServiceReportsCollection;
-    private Object savedTokensCollection;
+    private MongoDBModuleState savedMongoState;
 
     private BeanRegisteringRunner runner;
     private SpringRuntimeModule springRuntimeModule;
@@ -75,19 +68,11 @@ public class MongoStatusCommandTest {
     public void setUp() {
         ModuleManager.resetForTests();
 
-        // MongoDBModule statics are process-global; snapshot and restore
-        // them so the command tests cannot leak state into each other or
-        // into the parallel test classes
-        this.savedMongoDbUse = MongoDBModule.MONGO_DB_USE;
-        this.savedWereLoaded = MongoDBModule.WERE_LOADED;
-        this.savedMongoDbHost = MongoDBModule.MONGO_DB_HOST;
-        this.savedMongoDbPort = MongoDBModule.MONGO_DB_PORT;
-        this.savedMongoDbAuth = MongoDBModule.MONGO_DB_AUTH;
-        this.savedDataBaseName = MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME;
-        this.savedServicesCollection = MongoDBModule.SERVICES_COLLECTION_NAME;
-        this.savedConfigsCollection = MongoDBModule.CONFIGS_COLLECTION_NAME;
-        this.savedServiceReportsCollection = MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME;
-        this.savedTokensCollection = MongoDBModule.TOKENS_COLLECTION_NAME;
+        // the published MongoDBModule state is process-global;
+        // snapshot and restore the immutable state object so the
+        // command tests cannot leak state into each other or into the
+        // parallel test classes
+        this.savedMongoState = MongoDBModule.state();
 
         // see SpringRestartCommandTest: the seeded system environment
         // would make the holder's env-identity refresh replace the
@@ -110,16 +95,7 @@ public class MongoStatusCommandTest {
         for (int i = 0; i < contexts.size(); i++)
             contexts.get(i).close();
 
-        MongoDBModule.MONGO_DB_USE = (Boolean) this.savedMongoDbUse;
-        MongoDBModule.WERE_LOADED = this.savedWereLoaded;
-        MongoDBModule.MONGO_DB_HOST = (String) this.savedMongoDbHost;
-        MongoDBModule.MONGO_DB_PORT = (Integer) this.savedMongoDbPort;
-        MongoDBModule.MONGO_DB_AUTH = (Boolean) this.savedMongoDbAuth;
-        MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME = (String) this.savedDataBaseName;
-        MongoDBModule.SERVICES_COLLECTION_NAME = (String) this.savedServicesCollection;
-        MongoDBModule.CONFIGS_COLLECTION_NAME = (String) this.savedConfigsCollection;
-        MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME = (String) this.savedServiceReportsCollection;
-        MongoDBModule.TOKENS_COLLECTION_NAME = (String) this.savedTokensCollection;
+        MongoDBModule.publish(this.savedMongoState);
 
         ModuleManager.resetForTests();
     }
@@ -128,7 +104,9 @@ public class MongoStatusCommandTest {
     @Test
     public void mongoStatusCommandWithDisabledMongoPrintsSkippedRows() {
         enableMongoStatics();
-        MongoDBModule.MONGO_DB_USE = Boolean.FALSE;
+        RepositoryTestFakes.publishMongoDBModuleState(
+            false, "localhost", 27017, false, TEST_DATA_BASE,
+            "services", "configs", "reports", "tokens", true);
 
         String output = runWithCapturedOutput(new Runnable() {
             @Override
@@ -151,19 +129,11 @@ public class MongoStatusCommandTest {
 
     @Test
     public void mongoStatusCommandWithNullStaticsDoesNotThrow() {
-        // fresh module state: every static is null/false, mongoEnabled
-        // evaluates to false and the whole probe section degrades to
-        // SKIPPED without a NullPointerException
-        MongoDBModule.MONGO_DB_USE = null;
-        MongoDBModule.WERE_LOADED = false;
-        MongoDBModule.MONGO_DB_HOST = null;
-        MongoDBModule.MONGO_DB_PORT = null;
-        MongoDBModule.MONGO_DB_AUTH = null;
-        MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME = null;
-        MongoDBModule.SERVICES_COLLECTION_NAME = null;
-        MongoDBModule.CONFIGS_COLLECTION_NAME = null;
-        MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME = null;
-        MongoDBModule.TOKENS_COLLECTION_NAME = null;
+        // fresh module state: the empty published config has every
+        // field null and wereLoaded=false, mongoEnabled evaluates to
+        // false and the whole probe section degrades to SKIPPED
+        // without a NullPointerException
+        MongoDBModule.publish(MongoDBModuleState.empty());
 
         String output = runWithCapturedOutput(new Runnable() {
             @Override
@@ -333,7 +303,9 @@ public class MongoStatusCommandTest {
     @Test
     public void mongoStatusCommandNeverPrintsSecretMaterial() {
         enableMongoStatics();
-        MongoDBModule.MONGO_DB_AUTH = Boolean.TRUE;
+        RepositoryTestFakes.publishMongoDBModuleState(
+            true, "localhost", 27017, true, TEST_DATA_BASE,
+            "services", "configs", "reports", "tokens", true);
 
         Map<String, List<String>> collectionsByDataBase = new HashMap<>();
         collectionsByDataBase.put(TEST_DATA_BASE, Arrays.asList("services", "configs", "reports", "tokens"));
@@ -372,16 +344,9 @@ public class MongoStatusCommandTest {
 
     // TOOLS
     private static void enableMongoStatics() {
-        MongoDBModule.MONGO_DB_USE = Boolean.TRUE;
-        MongoDBModule.WERE_LOADED = true;
-        MongoDBModule.MONGO_DB_HOST = "localhost";
-        MongoDBModule.MONGO_DB_PORT = Integer.valueOf(27017);
-        MongoDBModule.MONGO_DB_AUTH = Boolean.FALSE;
-        MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME = TEST_DATA_BASE;
-        MongoDBModule.SERVICES_COLLECTION_NAME = "services";
-        MongoDBModule.CONFIGS_COLLECTION_NAME = "configs";
-        MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME = "reports";
-        MongoDBModule.TOKENS_COLLECTION_NAME = "tokens";
+        RepositoryTestFakes.publishMongoDBModuleState(
+            true, "localhost", 27017, false, TEST_DATA_BASE,
+            "services", "configs", "reports", "tokens", true);
     }
 
     // extracts the rendered value of one "=== Mongo status ===" row;

@@ -1,8 +1,10 @@
 package io.github.dp3510.infra_plane.commands.modules;
 // java
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
 // mvn
+import org.springframework.context.ConfigurableApplicationContext;
 // core
 import io.github.dp3510.core.core.ModuleManager;
 import io.github.dp3510.core.interfaces.environment.LxDataLoadControllerInt;
@@ -13,6 +15,9 @@ import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 import io.github.dp3510.infra_plane.models.config.Config_Model;
 import io.github.dp3510.infra_plane.modules.InfraPlanePerformanceModule;
 import io.github.dp3510.infra_plane.modules.SpringRuntimeModule;
+import io.github.dp3510.infra_plane.repositories.implementations.Universal_RepositoryImpl;
+import io.github.dp3510.infra_plane.services.Universal_Service;
+import io.github.dp3510.infra_plane.setters.MongoDBSetter.MongoCollectionFactory;
 import io.github.dp3510.infra_plane.tools.saved_entities.SavedConfigs;
 import io.github.dp3510.infra_plane.tools.saved_entities.SavedServiceReports;
 import io.github.dp3510.infra_plane.tools.saved_entities.SavedServices;
@@ -95,16 +100,19 @@ public class InfraPlaneBuildModulesCommandTest {
 
         // prime the SavedConfigs performance-config cache under a
         // maxSize=1 module, then swap in a maxSize=10 module: only a
-        // real cache invalidation lets the new instance take effect
+        // real cache invalidation lets the new instance take effect.
+        // sweepIntervalMs=0 selects the sweep-every-access seam so the
+        // amortized-sweep st-06 semantics cannot skip the bound between
+        // the two rapid adds
         ModuleManager.addModule(InfraPlanePerformanceModule.class,
-            new InfraPlanePerformanceModule(600000L, 1, 1000));
+            performanceModule(1));
 
         SavedConfigs.add("cfg-a", new Config_Model());
         SavedConfigs.add("cfg-b", new Config_Model());
         assertEquals(1, SavedConfigs.keySet().size());
 
         ModuleManager.replaceModule(InfraPlanePerformanceModule.class,
-            new InfraPlanePerformanceModule(600000L, 10, 1000));
+            performanceModule(10));
 
         new InfraPlaneBuildModulesCommand().processing();
 
@@ -129,16 +137,18 @@ public class InfraPlaneBuildModulesCommandTest {
 
         this.l2DataLoadController.setFailEnvData(true);
 
-        // same cache-invalidation probe as the happy path
+        // same cache-invalidation probe as the happy path; sweep
+        // interval 0 keeps the size bound deterministic under the
+        // amortized sweep
         ModuleManager.addModule(InfraPlanePerformanceModule.class,
-            new InfraPlanePerformanceModule(600000L, 1, 1000));
+            performanceModule(1));
 
         SavedConfigs.add("cfg-a", new Config_Model());
         SavedConfigs.add("cfg-b", new Config_Model());
         assertEquals(1, SavedConfigs.keySet().size());
 
         ModuleManager.replaceModule(InfraPlanePerformanceModule.class,
-            new InfraPlanePerformanceModule(600000L, 10, 1000));
+            performanceModule(10));
 
         new InfraPlaneBuildModulesCommand().processing();
 
@@ -148,6 +158,75 @@ public class InfraPlaneBuildModulesCommandTest {
 
         SavedConfigs.add("cfg-c", new Config_Model());
         assertEquals(2, SavedConfigs.keySet().size());
+    }
+
+    // RUNNING CONTEXT — the MongoCollectionFactory namespace cache is
+    // per-bean like the repository cache: a running holder whose
+    // getBean serves a reset-tracking factory must see
+    // resetPerformanceConfig() invoked on every rebuild attempt. The
+    // absent Universal_RepositoryImpl bean exercises the WARNING path
+    // and must NOT skip the factory reset
+    @Test
+    public void buildModulesCommandResetsTheMongoCollectionFactoryNamespaceCache() {
+        final boolean[] factoryReset = { false };
+        MongoCollectionFactory factory = new MongoCollectionFactory(null) {
+            @Override
+            public void resetPerformanceConfig() {
+                factoryReset[0] = true;
+                super.resetPerformanceConfig();
+            }
+        };
+
+        ConfigurableApplicationContext context = fakeContext(factory, null);
+        SpringRuntimeModule runningHolder = new SpringRuntimeModule(
+            this.coreDataLoadController,
+            this.l2DataLoadController,
+            args -> context
+        );
+
+        assertTrue(ModuleManager.addAdditionalModule(
+            SpringRuntimeModule.ADDITIONAL_MODULE_KEY, runningHolder));
+        assertTrue(runningHolder.start().getSuccess());
+
+        new InfraPlaneBuildModulesCommand().processing();
+
+        assertTrue(factoryReset[0],
+            "[$ rb-modules] must reset the MongoCollectionFactory namespace cache through getBean");
+    }
+
+    // RUNNING CONTEXT — the Universal_Service bean caches the resolved
+    // InfraPlanePerformanceModule for the st-12 request-size caps the
+    // same way the repository does: a running holder whose getBean
+    // serves a reset-tracking service must see resetPerformanceConfig()
+    // invoked on every rebuild attempt. The absent
+    // Universal_RepositoryImpl bean exercises the WARNING path and must
+    // NOT skip the service reset
+    @Test
+    public void buildModulesCommandResetsTheUniversalServicePerformanceConfig() {
+        final boolean[] serviceReset = { false };
+        Universal_Service service = new Universal_Service(new Universal_RepositoryImpl(null)) {
+            @Override
+            public void resetPerformanceConfig() {
+                serviceReset[0] = true;
+                super.resetPerformanceConfig();
+            }
+        };
+
+        ConfigurableApplicationContext context = fakeContext(null, service);
+        SpringRuntimeModule runningHolder = new SpringRuntimeModule(
+            this.coreDataLoadController,
+            this.l2DataLoadController,
+            args -> context
+        );
+
+        assertTrue(ModuleManager.addAdditionalModule(
+            SpringRuntimeModule.ADDITIONAL_MODULE_KEY, runningHolder));
+        assertTrue(runningHolder.start().getSuccess());
+
+        new InfraPlaneBuildModulesCommand().processing();
+
+        assertTrue(serviceReset[0],
+            "[$ rb-modules] must reset the Universal_Service performance config cache through getBean");
     }
 
     // TOOLS
@@ -164,6 +243,57 @@ public class InfraPlaneBuildModulesCommandTest {
         SavedServiceReports.resetPerformanceConfig();
         SavedTokens.deleteAll();
         SavedTokens.resetPerformanceConfig();
+    }
+
+    // builds an InfraPlanePerformanceModule with the given
+    // SAVED_ENTITIES_MAX_SIZE and sweepIntervalMs=0 — the documented
+    // test seam that restores sweep-every-access so the size bound is
+    // enforced on each add regardless of the amortized-sweep interval
+    private static InfraPlanePerformanceModule performanceModule(
+        int savedEntitiesMaxSize
+    ) {
+        return new InfraPlanePerformanceModule(600000L, savedEntitiesMaxSize, 1000,
+            1000, 536870912L, 300000L, 4096, 0L, 10000, 1000, 64, 1024, null);
+    }
+
+    // minimal running-context fake: isActive() reports true so
+    // isRunning()/getBean() proceed, getBean(Class) serves only the
+    // supplied MongoCollectionFactory/Universal_Service beans (every
+    // other type resolves to null, exercising the WARNING paths),
+    // everything else degrades to a typed default
+    private static ConfigurableApplicationContext fakeContext(
+        MongoCollectionFactory factory,
+        Universal_Service service
+    ) {
+        return (ConfigurableApplicationContext) Proxy.newProxyInstance(
+            InfraPlaneBuildModulesCommandTest.class.getClassLoader(),
+            new Class<?>[] { ConfigurableApplicationContext.class },
+            (proxy, method, args) -> {
+                if ("isActive".equals(method.getName()))
+                    return true;
+                if ("getBean".equals(method.getName()) && args != null &&
+                    args.length == 1 && args[0] instanceof Class) {
+                    if (((Class<?>) args[0]) == MongoCollectionFactory.class)
+                        return factory;
+                    if (((Class<?>) args[0]) == Universal_Service.class)
+                        return service;
+                    return null;
+                }
+                if ("close".equals(method.getName()))
+                    return null;
+                return defaultValue(method.getReturnType());
+            });
+    }
+
+    private static Object defaultValue(
+        Class<?> returnType
+    ) {
+        if (returnType == boolean.class) return false;
+        if (returnType == int.class) return 0;
+        if (returnType == long.class) return 0L;
+        if (List.class.isAssignableFrom(returnType) || java.util.Collection.class.isAssignableFrom(returnType))
+            return new ArrayList<>();
+        return null;
     }
 
     private static class RecordingDataLoadController implements LxDataLoadControllerInt {

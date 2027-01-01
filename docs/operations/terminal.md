@@ -81,15 +81,15 @@ in-memory caches — no engine involvement.
 with an `ERROR` result — before any workload is registered — unless the
 spring application context is running (`SpringRuntimeModule.isRunning()`)
 **and** MongoDB is effectively available
-(`Boolean.TRUE.equals(MongoDBModule.MONGO_DB_USE) && MongoDBModule.WERE_LOADED`).
-The second check is deliberately stronger than `WERE_LOADED` alone: the env
-loader reports `WERE_LOADED=true` even on `MONGO_DB_USE=false` (the group is
-skipped with null statics). Without this guard a reload while Spring is
+the `MongoDBModule.state()` snapshot's `mongoDbUse`/`wereLoaded` flags).
+The second check is deliberately stronger than `wereLoaded` alone: the env
+loader reports `wereLoaded=true` even on `MONGO_DB_USE=false` (the group is
+skipped with unset config fields). Without this guard a reload while Spring is
 stopped would wipe each RAM cache and then fail every per-item refetch —
 leaving the caches silently empty. `$ pg-*` commands are unaffected
 (purge is RAM-only). Declared residual: with `MONGO_DB_USE=true` but the
 `MongoClient` build failed (e.g. `MONGO_DB_AUTH=true` with missing secrets),
-the statics check still passes and the reload degrades to per-item failures.
+the snapshot check still passes and the reload degrades to per-item failures.
 
 ### Purge commands — execution-engine workloads
 
@@ -215,9 +215,9 @@ Both are `LxNonInteractiveCommandInt` thin adapters registered in the
 `setStatusCommands` group of `L1CommandSetter` and listed under the
 `Status` group of `$ help`.
 
-- **`$ mongo-status`** always prints the `MongoDBModule` statics
-  (`MONGO_DB_USE`, `WERE_LOADED`, host, port, `MONGO_DB_AUTH` flag — never
-  secret values — and `INFRASTRUCTURE_DATA_BASE_NAME`), then
+- **`$ mongo-status`** always prints the `MongoDBModule` configuration
+  snapshot (`MONGO_DB_USE`, `WERE_LOADED`, host, port, `MONGO_DB_AUTH` flag —
+  never secret values — and `INFRASTRUCTURE_DATA_BASE_NAME`), then
   `CLIENT_AVAILABLE`/`CONNECTION` rows and one row per collection
   (`SERVICES COLLECTION`, `CONFIGS COLLECTION`, `SERVICES REPORTS
   COLLECTION`, `TOKENS COLLECTION`). The collection factory bean is
@@ -229,8 +229,9 @@ Both are `LxNonInteractiveCommandInt` thin adapters registered in the
   client-down state never reads as "collections absent".
 - **`$ iperf-stats`** prints `REGISTRATION` (`REGISTERED`/`NOT_REGISTERED`)
   for the `InfraPlanePerformanceModule` typed module plus `ARE_SET` and
-  the three knobs (`SAVED_ENTITIES_IDLE_TTL_MS`,
-  `SAVED_ENTITIES_MAX_SIZE`, `UNIVERSAL_BATCH_SIZE`).
+  the four knobs (`SAVED_ENTITIES_IDLE_TTL_MS`,
+  `SAVED_ENTITIES_MAX_SIZE`, `UNIVERSAL_BATCH_SIZE`,
+  `UNIVERSAL_SCAN_PAGE_SIZE`).
 
 ## Core built-in commands (28)
 
@@ -306,9 +307,12 @@ does four things, in order:
 2. **App env-data rebuild** — `SpringRuntimeModule.rebuildConfigurationModules()`
    first refreshes the data-load controllers if the registered environment
    instance changed (an `$ env-edit` since boot is picked up), then runs
-   `L2DataLoadController.loadEnvData()`: `MongoDBModule` statics are fully
-   overwritten from the current environment and `InfraPlanePerformanceModule`
-   is rebuilt and upserted under its `infra-plane-performance` builder key.
+   `L2DataLoadController.loadEnvData()`: the `MongoDBModule` configuration is
+   fully republished as one atomic `MongoDBModuleState` snapshot from the
+   current environment (assemble → validate → single volatile publish; a
+   failed load publishes the empty snapshot — fail closed) and
+   `InfraPlanePerformanceModule` is rebuilt and upserted under its
+   `infra-plane-performance` builder key.
    A failed env-data load aborts **before** any secret is cleared.
 3. **Secrets clear → reseed → clear** — the five spring secrets
    (`MONGO_DB_AUTH_*`, `KEY_STORE_PWD`, `TRUST_STORE_PWD`) are cleared, both
@@ -328,8 +332,9 @@ does four things, in order:
    picks up changed mongo-db coordinates — the `MongoClient` bean is bound
    at context creation and is not rebuilt by `$ rb-modules`.
 
-Net effect: `INFRA_PLANE_*` values and `MONGO_DB_*`/collection-name statics
-are now runtime-rebuildable via `$ rb-modules` (previously bootstrap-only);
+Net effect: `INFRA_PLANE_*` values and `MONGO_DB_*`/collection-name
+configuration are now runtime-rebuildable via `$ rb-modules` (previously
+bootstrap-only);
 env-sourced secret edits take effect on the next rebuild/restart while
 Vault-fetched values are re-fetched on every reseed.
 
@@ -352,4 +357,4 @@ core layer        : $ clear $ gc $ start $ stop $ interrupt $ terminate
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-20
+**Last verified:** 2.0.0-beta-01 — 2026-12-22

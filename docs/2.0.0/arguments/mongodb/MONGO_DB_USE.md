@@ -51,11 +51,11 @@ export MONGO_DB_USE=true
 |-------|--------|
 | `MongoDBModule_EnvLoader` | `tryToLoad()` — via `LxEnvironmentInt.parseBoolean()` |
 | `MongoDBModule_EnvLoader` | `validate()` — null check after load |
-| `MongoDBSetter` | gated indirectly through `MongoDBModule.WERE_LOADED` |
+| `MongoDBSetter` | gated indirectly through `MongoDBModule.wereLoaded()` |
 
 ## Stored in
 
-`MongoDBModule.MONGO_DB_USE`
+`MongoDBModule.config().getMongoDbUse()`
 
 ## Related variables
 

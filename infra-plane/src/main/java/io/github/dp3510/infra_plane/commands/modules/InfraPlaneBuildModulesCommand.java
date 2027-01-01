@@ -11,6 +11,8 @@ import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
 import io.github.dp3510.infra_plane.modules.SpringRuntimeModule;
 import io.github.dp3510.infra_plane.repositories.implementations.Universal_RepositoryImpl;
+import io.github.dp3510.infra_plane.services.Universal_Service;
+import io.github.dp3510.infra_plane.setters.MongoDBSetter.MongoCollectionFactory;
 import io.github.dp3510.infra_plane.tools.saved_entities.SavedConfigs;
 import io.github.dp3510.infra_plane.tools.saved_entities.SavedServiceReports;
 import io.github.dp3510.infra_plane.tools.saved_entities.SavedServices;
@@ -78,9 +80,10 @@ public class InfraPlaneBuildModulesCommand implements LxNonInteractiveCommandInt
     // the four Saved* caches are process-static and survive
     // [$ spring-stop]/[$ spring-start], so they are reset on every
     // rebuild; each resolves InfraPlanePerformanceModule lazily on the
-    // next access. The Universal_RepositoryImpl bean caches the resolved
-    // module per instance and only exists while the context runs — it
-    // dies with the context, so its reset is best-effort
+    // next access. The Universal_RepositoryImpl and Universal_Service
+    // beans cache the resolved module per instance and only exist while
+    // the context runs — they die with the context, so their resets are
+    // best-effort
     private void invalidatePerformanceCaches(
         SpringRuntimeModule springRuntime
     ) {
@@ -93,15 +96,45 @@ public class InfraPlaneBuildModulesCommand implements LxNonInteractiveCommandInt
             if (!springRuntime.isRunning())
                 return;
 
+            // each bean reset is independently best-effort: a missing
+            // bean must not skip the other cache invalidations
             ProcessingResult<Universal_RepositoryImpl> repositoryResult =
                 springRuntime.getBean(Universal_RepositoryImpl.class);
 
             if (repositoryResult == null || !repositoryResult.getSuccess() || repositoryResult.getData() == null) {
                 ProcessingResult.error(LogStatus.WARNING, "Universal repository bean is not available, its performance config cache was not reset.");
+            }
+            else {
+                repositoryResult.getData().resetPerformanceConfig();
+            }
+
+            // the Universal_Service bean caches the resolved module for
+            // the st-12 request-size caps the same way — same best-effort
+            // reset; placed before the factory block because that block
+            // early-returns on a missing bean
+            ProcessingResult<Universal_Service> serviceResult =
+                springRuntime.getBean(Universal_Service.class);
+
+            if (serviceResult == null || !serviceResult.getSuccess() || serviceResult.getData() == null) {
+                ProcessingResult.error(LogStatus.WARNING, "Universal service bean is not available, its performance config cache was not reset.");
+            }
+            else {
+                serviceResult.getData().resetPerformanceConfig();
+            }
+
+            // the MongoCollectionFactory namespace cache is per-bean too:
+            // reset drops both the resolved performance module and every
+            // positive-existence entry so the rebuilt knobs apply and no
+            // stale catalog hit survives the rebuild
+            ProcessingResult<MongoCollectionFactory> factoryResult =
+                springRuntime.getBean(MongoCollectionFactory.class);
+
+            if (factoryResult == null || !factoryResult.getSuccess() || factoryResult.getData() == null) {
+                ProcessingResult.error(LogStatus.WARNING, "Mongo collection factory bean is not available, its namespace cache was not reset.");
                 return;
             }
 
-            repositoryResult.getData().resetPerformanceConfig();
+            factoryResult.getData().resetPerformanceConfig();
         }
         catch (Exception e) {
             ProcessingResult.error(LogStatus.EXCEPTION, "Exception while invalidating the performance config caches.", e);

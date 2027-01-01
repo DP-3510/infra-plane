@@ -80,7 +80,7 @@ The two layers answer different questions for different principals:
 | Principal | calling service (`requestMakerId` + `authHashKey`) | composition-root credential (`authorization` object evaluated by `LxSecurityPolicyInt`) |
 | Grant store | MongoDB `Service_Model.dataBaseList` / ownership lists / `Token_Model.allowedServices` | core token infrastructure (`LxTokenManagerInt`) behind the policy SPI |
 | Enforcement point | every `@Service` method before repository access | the module's own transition methods |
-| Scope | all 37 REST endpoints | `InfraPlanePerformanceModule` state transitions only |
+| Scope | all 47 REST endpoints | `InfraPlanePerformanceModule` state transitions only |
 
 Routing HTTP calls through `LxModuleSecInt` would be wrong on both axes:
 the module contract gates *object-internal* transitions, not request
@@ -138,8 +138,9 @@ deliberately **not** taken:
    `Tokens_Service` (MongoDB-backed token entities) is unaffected.
 
 Also evaluated and rejected at module granularity: `MongoDBModule` and
-`EndPointModule` — both are static holders/constant classes (env fields +
-`WERE_LOADED` flag; compile-time endpoint path constants) with no instances,
+`EndPointModule` — both are static holders/constant classes (an immutable
+`MongoDBModuleState` snapshot published by one volatile write +
+compile-time endpoint path constants) with no instances,
 no `ModuleManager` registration, and no operations to gate;
 `LxModuleSecInt` is a per-object instance contract that does not fit them.
 
@@ -151,7 +152,7 @@ no `ModuleManager` registration, and no operations to gate;
   discipline adjacent to the token-credential machinery.
 - [../api/components/performance-module.md](../api/components/performance-module.md)
   — the module's env-tunable knobs (`INFRA_PLANE_SAVED_ENTITIES_*`,
-  `INFRA_PLANE_UNIVERSAL_BATCH_SIZE`).
+  `INFRA_PLANE_UNIVERSAL_BATCH_SIZE`, `INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE`).
 - [../architecture/module-orientation.md](../architecture/module-orientation.md)
   — package map and module registration.
 - Core reference (read-only upstream): `core/docs/core/module-security.md`
@@ -160,4 +161,4 @@ no `ModuleManager` registration, and no operations to gate;
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-19
+**Last verified:** 2.0.0-beta-01 — 2026-12-22

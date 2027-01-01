@@ -6,7 +6,7 @@ command below is verified against this repository — the same commands CI runs
 in [.github/workflows/ci.yml](../../.github/workflows/ci.yml) and
 [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
-infra-plane is a **deployable Java 21 Spring Boot service** backed by MongoDB —
+infra-plane is a **deployable Java 27 Spring Boot service** backed by MongoDB —
 it has a `main` method and serves HTTP; it is not a library to embed. The Maven
 project lives in the `infra-plane/` child directory of the clone root; there is
 no aggregator POM, so all commands run from the clone root with `-f
@@ -16,7 +16,7 @@ infra-plane/pom.xml`.
 
 | Requirement | Version | Enforced by |
 |-------------|---------|-------------|
-| JDK | Java 21 (`[21,22)` per the Maven enforcer) | `infra-plane/pom.xml` `enforce-build-requirements` |
+| JDK | Java 27 (`[27,)` per the Maven enforcer) | `infra-plane/pom.xml` `enforce-build-requirements` |
 | Maven | 3.8 or newer | `infra-plane/pom.xml` `enforce-build-requirements` |
 | MongoDB | reachable instance | runtime requirement — repositories resolve collections per call (lazy probe); an unreachable MongoDB boots degraded, not refused |
 | Node.js | 22 | only needed for the documentation checks below |
@@ -106,7 +106,7 @@ with the caveat that `/status` answers HTTP 500 under the default
 Runtime configuration is environment-variable driven; there are no
 `application.properties` files for service settings. The complete knob list
 with real defaults is the [configuration reference](../reference/configuration/README.md)
-(17 infra-plane-owned variables) plus the per-variable boot contracts under
+(28 infra-plane-owned variables) plus the per-variable boot contracts under
 [../2.0.0/arguments/](../2.0.0/arguments/); core-owned families are documented in
 the core `docs/2.0.0/arguments/` tree.
 
@@ -159,10 +159,10 @@ the `Last verified` footer.
 - [versioning.md](versioning.md) — how this documentation tree is versioned
 - [maintenance.md](maintenance.md) — docs freshness process and audit cadence
 - [README.md](../README.md) — documentation index and reading order
-- [reference/configuration/README.md](../reference/configuration/README.md) — all 17 infra-plane-owned env knobs with real defaults
+- [reference/configuration/README.md](../reference/configuration/README.md) — all 28 infra-plane-owned env knobs with real defaults
 - [guides/getting-started.md](../guides/getting-started.md) — operator quickstart
 - [RELEASING.md](../../RELEASING.md) — maintainer-only release process (not part of contributing)
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-19
+**Last verified:** 2.0.0-beta-01 — 2026-12-22

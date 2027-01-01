@@ -15,6 +15,7 @@ import io.github.dp3510.core.interfaces.progress.LxProgressSessionInt;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 import io.github.dp3510.core.tools.debugging.ProcessingResult.LogStatus;
 // own
+import io.github.dp3510.infra_plane.modules.InfraPlanePerformanceModule;
 
 // single-task body of a saved-entity reload workload — mirrors the
 // previous Saved*.reloadAll() loop semantics for any SavedEntityStoreInt:
@@ -32,14 +33,27 @@ public class SavedEntitiesReloadTask implements LxTaskInt, LxTaskProcessorInt {
     // VARIABLES
     private final SavedEntityStoreInt store;
     private final List<String> entityIds;
+    // explicit chunk size override for tests; <= 0 resolves
+    // INFRA_PLANE_UNIVERSAL_BATCH_SIZE lazily at run time so a module
+    // registered after construction is still honored
+    private final int batchSize;
 
     // CONSTRUCTORS
     public SavedEntitiesReloadTask(
         SavedEntityStoreInt store,
         List<String> entityIds
     ) {
+        this(store, entityIds, 0);
+    }
+
+    public SavedEntitiesReloadTask(
+        SavedEntityStoreInt store,
+        List<String> entityIds,
+        int batchSize
+    ) {
         this.store = store;
         this.entityIds = entityIds == null ? null : new ArrayList<>(entityIds);
+        this.batchSize = batchSize;
     }
 
     // GETTERS & SETTERS
@@ -118,41 +132,64 @@ public class SavedEntitiesReloadTask implements LxTaskInt, LxTaskProcessorInt {
             long lastProgressUpdateNanos = System.nanoTime();
 
             // data reload — same order as the previous reloadAll loop:
-            // wipe first, then re-add every id that still resolves
+            // wipe first, then re-add every id that still resolves; ids
+            // are refetched in chunks so the store seam issues
+            // ceil(N/batch) repository round-trips instead of N
+            // sequential find().first() calls (st-15b, P5/F5), with a
+            // cancellation checkpoint and a throttled progress update
+            // per chunk
             this.store.wipe();
 
-            for (int i = 0; i < this.entityIds.size(); i++) {
-                String entityId = this.entityIds.get(i);
+            int batchSize = resolveBatchSize();
+            int totalIds = this.entityIds.size();
 
-                if (cancellationToken != null && !cancellationToken.checkpoint("saved-" + this.store.getEntityKey() + "-reload-item")) {
+            for (int chunkStart = 0; chunkStart < totalIds; chunkStart += batchSize) {
+                int chunkEnd = Math.min(chunkStart + batchSize, totalIds);
+                List<String> chunkIds = this.entityIds.subList(chunkStart, chunkEnd);
+
+                if (cancellationToken != null && !cancellationToken.checkpoint("saved-" + this.store.getEntityKey() + "-reload-chunk")) {
                     completeItemProgress(itemProgress, true);
-                    return ProcessingResult.error(LogStatus.WARNING, entityLabel + " reload cancelled at item [" + i + " of " + this.entityIds.size() + "].");
+                    return ProcessingResult.error(LogStatus.WARNING, entityLabel + " reload cancelled at chunk [" + chunkStart + " of " + totalIds + "].");
                 }
 
                 long fetchStartedAtNanos = System.nanoTime();
-                boolean resolved = this.store.refetchItem(entityId);
+                int resolvedInChunk = this.store.refetchItems(chunkIds);
                 recordFetchDuration(context, System.nanoTime() - fetchStartedAtNanos);
 
-                if (!resolved) {
-                    // per-item failure = log + continue: the repository
-                    // layer already logged the concrete reason when it
-                    // had one; the unresolved counter keeps it visible
-                    itemsUnresolved++;
-                }
-                else {
-                    itemsProcessed++;
-                }
+                // defensive clamp — a store must never report more
+                // resolved ids than it was given; a negative count is
+                // equally impossible and would corrupt the counters
+                if (resolvedInChunk < 0)
+                    resolvedInChunk = 0;
+                if (resolvedInChunk > chunkIds.size())
+                    resolvedInChunk = chunkIds.size();
+
+                // per-chunk failure = unresolved ids counted + loop
+                // continues: the store seam already logged the concrete
+                // reason when it had one (repository layer logs, failed
+                // batch results surface as 0 resolved)
+                itemsProcessed += resolvedInChunk;
+                itemsUnresolved += chunkIds.size() - resolvedInChunk;
 
                 if (context.getMetrics() != null)
-                    context.getMetrics().incrementCounter(metricsName("items"), 1L);
+                    context.getMetrics().incrementCounter(metricsName("items"), (long) chunkIds.size());
 
                 // throttled bar update — every session call emits a log
-                // line, so per-item advanceStep would flood the console
+                // line, so per-chunk advanceStep would flood the console
                 long nowNanos = System.nanoTime();
                 if (itemProgress != null && nowNanos - lastProgressUpdateNanos >= ITEM_PROGRESS_UPDATE_INTERVAL_NANOS) {
-                    itemProgress.updateSteps(i + 1L);
+                    itemProgress.updateSteps(chunkEnd);
                     lastProgressUpdateNanos = nowNanos;
                 }
+            }
+
+            // checkpoint after the LAST chunk too — a cancellation that
+            // arrived during the final batch fetch must still be honored
+            // before the run reports success; the per-chunk checkpoints
+            // above only cover fetches that have a successor chunk
+            if (cancellationToken != null && !cancellationToken.checkpoint("saved-" + this.store.getEntityKey() + "-reload-finish")) {
+                completeItemProgress(itemProgress, true);
+                return ProcessingResult.error(LogStatus.WARNING, entityLabel + " reload cancelled after the last chunk.");
             }
 
             if (itemProgress != null)
@@ -175,6 +212,23 @@ public class SavedEntitiesReloadTask implements LxTaskInt, LxTaskProcessorInt {
             failItemProgress(itemProgress);
             return ProcessingResult.error(LogStatus.EXCEPTION, "Exception while processing task [" + getTaskId() + "].", e);
         }
+    }
+
+    // effective chunk size: the explicit constructor override wins;
+    // otherwise INFRA_PLANE_UNIVERSAL_BATCH_SIZE resolved lazily (the
+    // same knob the repository fetchByIds impls chunk by, so task
+    // chunks and repository chunks stay aligned); a non-positive
+    // resolved value degrades to single-id chunks rather than risking
+    // an infinite loop — the repository seam rejects a non-positive
+    // batch size on its own, so every id would surface unresolved
+    // either way, but the task still terminates honestly
+    private int resolveBatchSize(
+    ) {
+        if (this.batchSize > 0)
+            return this.batchSize;
+
+        int resolved = InfraPlanePerformanceModule.resolve().getUniversalBatchSize();
+        return resolved > 0 ? resolved : 1;
     }
 
     // TOOLS

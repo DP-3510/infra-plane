@@ -41,7 +41,7 @@ Core's `$ rb-modules` iterates only its own fixed module-key lists, so the
 `L1CommandSetter` replaces `$ rb-modules` with
 `InfraPlaneBuildModulesCommand` (`commands/modules/`): the core rebuild runs
 first, then `SpringRuntimeModule.rebuildConfigurationModules()` reloads the
-L2 env data (MongoDBModule statics + `InfraPlanePerformanceModule`), runs
+L2 env data (MongoDBModule state snapshot + `InfraPlanePerformanceModule`), runs
 the secrets clear → reseed → clear cycle, and invalidates every cached
 `InfraPlanePerformanceModule` consumer (`Saved*` static caches + the live
 `Universal_RepositoryImpl` bean). A running context gets a
@@ -63,11 +63,11 @@ the core `docs/2.0.0/known-issues.md` for the same constraint.
 
 ## Universal controller security posture
 
-`Universal_Controller` carries a stale `// TEMPORALLY NO SECURE LAYERS` marker, but the
-service layer does enforce token permissions (`SecurityController.hasPermittionForActionInCollection`
-etc.) on universal operations. Treat the comment as historical; the authoritative endpoint
-and auth contract is documented under [usage/](usage/README.md) in this tree and in the
-evergreen [security model](../service/security-model.md).
+The stale `// TEMPORALLY NO SECURE LAYERS` marker once carried by
+`Universal_Controller` has been removed; the service layer enforces token permissions
+(`SecurityController.hasPermittionForActionInCollection` etc.) on universal operations. The
+authoritative endpoint and auth contract is documented under [usage/](usage/README.md) in this
+tree and in the evergreen [security model](../service/security-model.md).
 
 ## `/infra-plane/status` needs the core network module
 

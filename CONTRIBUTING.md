@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for contributing to infra-plane. This repository is a Java 21 Spring Boot
+Thank you for contributing to infra-plane. This repository is a Java 27 Spring Boot
 service with a nested Maven project in `infra-plane/`.
 
 The authoritative repository-local coding rules are in [STYLE_GUIDE.md](STYLE_GUIDE.md).
@@ -10,7 +10,7 @@ understandable or reproducible.
 
 ## Requirements
 
-- Java 21
+- Java 27
 - Maven 3.8 or newer
 - A MongoDB instance for running the service locally
 

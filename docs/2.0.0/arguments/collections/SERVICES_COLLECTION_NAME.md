@@ -42,7 +42,7 @@ export SERVICES_COLLECTION_NAME=services
 
 ## Stored in
 
-`MongoDBModule.SERVICES_COLLECTION_NAME`
+`MongoDBModule.config().getServicesCollectionName()`
 
 ## Related variables
 

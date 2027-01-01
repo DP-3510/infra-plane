@@ -6,7 +6,7 @@
 ## Purpose
 
 This page is the consolidated index of **every environment variable infra-plane
-reads**: the **17 variables owned by this repository** (documented in full below,
+reads**: the **28 variables owned by this repository** (documented in full below,
 each verified against its `LxEnvironmentInt.parse*` call site) plus **pointers to
 the 152 core-owned variables** that are in effect because infra-plane boots on
 `io.github.dp-3510:core:2.0.0-beta-01-SNAPSHOT` (`infra-plane/pom.xml`). Core
@@ -117,13 +117,31 @@ module and in `BuilderRegistry` under key `"infra-plane-performance"`.
 |----------|------|---------|---------------|--------|
 | `INFRA_PLANE_SAVED_ENTITIES_IDLE_TTL_MS` | long (ms) | `600000` | never (optional) | `InfraPlanePerformanceModuleBuilder.java:40` |
 | `INFRA_PLANE_SAVED_ENTITIES_MAX_SIZE` | int (`-1` = unlimited) | `10000` | never (optional) | `InfraPlanePerformanceModuleBuilder.java:41` |
-| `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` | int (`>= 1`) | `1000` | never (optional); `<= 0` fails the build | `InfraPlanePerformanceModuleBuilder.java:44`, range check `:55` |
+| `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` | int (`>= 1`) | `1000` | never (optional); `<= 0` fails the build | `InfraPlanePerformanceModuleBuilder.java:44`, range check `:58` |
+| `INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE` | int (`>= 1`) | `1000` | never (optional); `<= 0` fails the build | `InfraPlanePerformanceModuleBuilder.java:45`, range check `:63` |
+| `INFRA_PLANE_BINARY_MAX_BYTES` | long (`>= 1`) | `536870912` | never (optional); `<= 0` fails the build | `InfraPlanePerformanceModuleBuilder.java:48`, range check `:73` |
+| `INFRA_PLANE_COLLECTION_CACHE_TTL_MS` | long (`>= 1`) | `300000` | never (optional); `<= 0` fails the build | `InfraPlanePerformanceModuleBuilder.java:53`, range check `:88` |
+| `INFRA_PLANE_COLLECTION_CACHE_MAX_SIZE` | int (`>= 1` or `-1` = unlimited) | `4096` | never (optional); `0`/`< -1` fails the build | `InfraPlanePerformanceModuleBuilder.java:54`, range check `:103` |
+| `INFRA_PLANE_SAVED_ENTITIES_SWEEP_INTERVAL_MS` | long (`>= 1`) | `1000` | never (optional); `<= 0` fails the build | `InfraPlanePerformanceModuleBuilder.java:57`, range check `:118` |
+| `INFRA_PLANE_UNIVERSAL_MAX_IDS_PER_REQUEST` | int (`>= 1`) | `10000` | never (optional); `<= 0` fails the build | `InfraPlanePerformanceModuleBuilder.java:60`, range check `:123` |
+| `INFRA_PLANE_UNIVERSAL_MAX_DOCUMENTS_PER_REQUEST` | int (`>= 1`) | `1000` | never (optional); `<= 0` fails the build | `InfraPlanePerformanceModuleBuilder.java:61`, range check `:128` |
+| `INFRA_PLANE_CREATE_COLLECTION_MAX_INDEXES` | int (`>= 1`) | `64` | never (optional); `<= 0` fails the build | `InfraPlanePerformanceModuleBuilder.java:62`, range check `:133` |
+| `INFRA_PLANE_SCAN_INDEX_CACHE_MAX_SIZE` | int (`>= 1` or `-1` = unlimited) | `1024` | never (optional); `0`/`< -1` fails the build | `InfraPlanePerformanceModuleBuilder.java:65`, range check `:138` |
 
 The group is **all-or-nothing**: any parse failure or out-of-range value fails
 the whole build and every knob falls back to defaults — a per-knob mix is never
 applied (`InfraPlanePerformanceModuleBuilder.java:14-19,46-65`). The failure is
 non-fatal: `L2DataLoadController` logs the builder error and continues boot on
 `new InfraPlanePerformanceModule()` defaults (`L2DataLoadController.java:52-60`).
+
+## Infra-plane-owned variables — endpoint security
+
+| Variable | Type | Default | Required when | Source |
+|----------|------|---------|---------------|--------|
+| `INFRA_PLANE_ADMIN_DATABASES` | string (comma-separated allowlist: `*`, `dbName`, or `dbName.collectionName`) | unset — `create-collection` denied for everyone | never (optional); gates `POST /infra-plane/universal/create-collection` | `SecurityController.isNamespaceAllowedForCreation` — per-request read via `LxEnvironmentInt.get`, **not** part of the performance builder group |
+| `INFRA_PLANE_MANAGEMENT_WRITERS` | string (comma-separated service-id allowlist; exact match, no wildcard) | unset — management writes denied for everyone | never (optional); gates `place`/`replace-by-id` writes on the four fixed collections | `SecurityController.hasPermittionForManagementWrite` — per-request read via `LxEnvironmentInt.get`, **not** part of the performance builder group |
+| `INFRA_PLANE_SCAN_INDEX_POLICY` | string (`auto`/`allowlist`/`never`; unset = `allowlist`) | unset — behaves as `allowlist` | never (optional); gates the scan-index `createIndex` ensure | `Universal_RepositoryImpl.ensureScanIndex` — per-request read via `ModuleManager.getEnvironment()`, **not** part of the performance builder group |
+| `INFRA_PLANE_SCAN_INDEX_FIELDS` | string (comma-separated field paths) | unset — empty allowlist | never (optional); consulted only under `allowlist` policy | `Universal_RepositoryImpl.ensureScanIndex` — per-request read via `ModuleManager.getEnvironment()`, **not** part of the performance builder group |
 
 ## Secrets handling
 
@@ -220,4 +238,4 @@ canonical list.
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-20
+**Last verified:** 2.0.0-beta-01 — 2026-12-22

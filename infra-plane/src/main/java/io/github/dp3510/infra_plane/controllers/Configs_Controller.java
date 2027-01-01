@@ -104,15 +104,25 @@ public class Configs_Controller {
         return configsService.fetchOwnedById(requestMakerId, authHashResult.getData(), id);
     }
 
+    // BC contract: with neither ?limit= nor ?cursor= the response data
+    // stays a bare List<Config_Model> exactly as before; when at least
+    // one pagination parameter is present the data becomes an
+    // OwnedListPage envelope {items, nextCursor, hasMore} — see
+    // Configs_Service.fetchOwnedListPage for the page semantics
     @GetMapping(EndPointModule.CONFIGS_FETCH_OWNED_END_POINT)
-    public ProcessingResult<List<Config_Model>> fetchOwnedList(
+    public ProcessingResult<?> fetchOwnedList(
         @RequestHeader("Request-Maker-Id") String requestMakerId,
-        @RequestHeader("Auth-Clear-Key") String authClearKey
+        @RequestHeader("Auth-Clear-Key") String authClearKey,
+        @RequestParam(value = "limit", required = false) Integer limit,
+        @RequestParam(value = "cursor", required = false) String cursor
     ) {
         ProcessingResult<String> authHashResult = AuthHashSupport.hashAuthClearKey(authClearKey);
         if (!authHashResult.getSuccess())
             return ProcessingResult.error(authHashResult.getLog());
 
-        return configsService.fetchOwnedList(requestMakerId, authHashResult.getData());
+        if (limit == null && (cursor == null || cursor.isBlank()))
+            return configsService.fetchOwnedList(requestMakerId, authHashResult.getData());
+
+        return configsService.fetchOwnedListPage(requestMakerId, authHashResult.getData(), limit, cursor);
     }
 }

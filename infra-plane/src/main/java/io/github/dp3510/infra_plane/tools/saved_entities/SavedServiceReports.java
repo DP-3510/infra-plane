@@ -17,8 +17,15 @@ import io.github.dp3510.infra_plane.tools.QuickEntitiesAccess;
 
 public class SavedServiceReports {
 
+    // residency bound (streaming discipline): SAVED_ENTITIES_MAX_SIZE is
+    // enforced at most once per INFRA_PLANE_SAVED_ENTITIES_SWEEP_INTERVAL_MS
+    // sweep, so the transient resident size is
+    // O(maxSize + adds-per-sweep-interval) — bounded by request rate,
+    // never by history; idle-TTL eviction likewise lags at most one sweep
+    // interval, giving an effective staleness bound of TTL + interval
     private static HashMap<String, ServiceReport_Model> serviceReports = new HashMap<>();
     private static HashMap<String, Long> lastActivity = new HashMap<>();
+    private static long lastSweep = 0;
     private static volatile InfraPlanePerformanceModule performanceConfig;
 
     // every static method that touches the two maps is synchronized on the
@@ -41,7 +48,19 @@ public class SavedServiceReports {
         performanceConfig = null;
     }
 
+    // amortized O(n) sweep: at most one pass per
+    // INFRA_PLANE_SAVED_ENTITIES_SWEEP_INTERVAL_MS; lastSweep is only
+    // touched under the class monitor. An interval <= 0 (reachable only
+    // through the direct InfraPlanePerformanceModule ctor — the env
+    // builder enforces >= 1) preserves the legacy sweep-every-access
+    // behavior and exists as a test seam
     private static synchronized void tryToClear() {
+        long now = System.currentTimeMillis();
+        long sweepIntervalMs = performanceConfig().getSavedEntitiesSweepIntervalMs();
+        if (sweepIntervalMs > 0 && now - lastSweep < sweepIntervalMs)
+            return;
+        lastSweep = now;
+
         long idleTtlMs = performanceConfig().getSavedEntitiesIdleTtlMs();
 
         List<String> keys = new ArrayList<>(lastActivity.keySet());
@@ -58,29 +77,36 @@ public class SavedServiceReports {
         enforceSizeBound();
     }
 
+    // single-pass size bound: snapshot the (key, activity) pairs once,
+    // sort oldest-first and evict the excess in one selection —
+    // O(n log n) once per sweep instead of the previous O(n · excess)
+    // repeated-min loop
     private static synchronized void enforceSizeBound() {
         int maxSize = performanceConfig().getSavedEntitiesMaxSize();
         if (maxSize < 0) return;
-        if (serviceReports.size() <= maxSize) return;
+        int excess = serviceReports.size() - maxSize;
+        if (excess <= 0) return;
 
-        while (serviceReports.size() > maxSize) {
-            List<String> keys = new ArrayList<>(lastActivity.keySet());
-            String oldestKey = null;
-            long oldestActivity = Long.MAX_VALUE;
+        List<Map.Entry<String, Long>> byAge = new ArrayList<>(lastActivity.entrySet());
+        byAge.sort((first, second) -> Long.compare(first.getValue(), second.getValue()));
 
-            for (int i = 0; i < keys.size(); i++) {
-                Long activity = lastActivity.get(keys.get(i));
-                if (activity == null) continue;
-                if (oldestKey == null || activity < oldestActivity) {
-                    oldestKey = keys.get(i);
-                    oldestActivity = activity;
-                }
+        int evicted = 0;
+        for (int i = 0; i < byAge.size() && evicted < excess; i++) {
+            String key = byAge.get(i).getKey();
+            lastActivity.remove(key);
+            if (serviceReports.remove(key) != null)
+                evicted++;
+        }
+
+        // defensive tail: entries present in serviceReports but missing
+        // from lastActivity (invariant violation) still must not break
+        // the cap
+        if (serviceReports.size() > maxSize) {
+            for (String key : new ArrayList<>(serviceReports.keySet())) {
+                if (serviceReports.size() <= maxSize) break;
+                serviceReports.remove(key);
+                lastActivity.remove(key);
             }
-
-            if (oldestKey == null) break;
-
-            serviceReports.remove(oldestKey);
-            lastActivity.remove(oldestKey);
         }
 
         ProcessingResult.error(LogStatus.WARNING, "Saved service reports cache exceeded [" + maxSize + "], evicted oldest entries.");
@@ -97,13 +123,23 @@ public class SavedServiceReports {
     }
 
     public static synchronized ServiceReport_Model get(String id) {
+        return getIfPresent(id);
+    }
+
+    // atomic contains+get under a single monitor acquisition: the
+    // eviction sweep can no longer slip between the presence check and
+    // the fetch, so callers never observe a transient false miss
+    // (concurrency-audit F7 / C7); still refreshes lastActivity like get
+    public static synchronized ServiceReport_Model getIfPresent(String id) {
         if (id == null) return null;
-        if (!serviceReports.containsKey(id)) return null;
+
+        ServiceReport_Model report = serviceReports.get(id);
+        if (report == null) return null;
 
         lastActivity.replace(id, System.currentTimeMillis());
 
         tryToClear();
-        return serviceReports.get(id);
+        return report;
     }
 
     public static synchronized Set<String> keySet() {
@@ -121,6 +157,26 @@ public class SavedServiceReports {
 
         serviceReports.put(id, service);
         lastActivity.put(id, System.currentTimeMillis());
+
+        tryToClear();
+    }
+
+    // bulk insert for reload paths (st-15b chunked refetch): same
+    // skip-existing/null semantics as add() but amortizes the sweep —
+    // one tryToClear() at the end of the batch instead of one per item
+    public static synchronized void addBatch(Map<String, ServiceReport_Model> entries) {
+        if (entries == null || entries.isEmpty()) return;
+
+        long now = System.currentTimeMillis();
+        for (Map.Entry<String, ServiceReport_Model> entry : entries.entrySet()) {
+            String id = entry.getKey();
+            ServiceReport_Model report = entry.getValue();
+            if (id == null || report == null) continue;
+            if (serviceReports.containsKey(id)) continue;
+
+            serviceReports.put(id, report);
+            lastActivity.put(id, now);
+        }
 
         tryToClear();
     }

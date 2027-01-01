@@ -39,7 +39,7 @@ docker compose up -d
 - **MongoDB**: an external `mongod` reachable from the container
   (`MONGO_DB_HOST`/`PORT`), with authentication enabled and a user created
   for the `infra_plane_db` database — see `app-env/mongodb.md`.
-- **Java 21**: provided by the `eclipse-temurin:21-jre` image.
+- **Java 27**: provided by the `eclipse-temurin:27-jre` image.
 
 ## Verify
 
@@ -71,6 +71,6 @@ useful for applying rotated Vault secrets or recovering a wedged web context.
 
 - `core-env/execution.md` / `performance.md` — engine and heap tuning.
 - `core-env/debugging.md` — `ALL_IN_ONE` file logging into `/app/logs`.
-- `app-env/infra-plane.md` — `INFRA_PLANE_*` cache/batch tuning.
+- `app-env/infra-plane.md` — `INFRA_PLANE_*` cache/batch/scan tuning.
 - TLS/mTLS and Vault are documented-but-disabled; see `network.env` /
   `vault.env` comments for the enablement path.

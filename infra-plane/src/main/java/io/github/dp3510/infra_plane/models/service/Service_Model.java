@@ -1,5 +1,6 @@
 package io.github.dp3510.infra_plane.models.service;
 // java
+import java.util.ArrayList;
 import java.util.List;
 // mvn
 // core
@@ -73,6 +74,30 @@ public class Service_Model {
     // DATABASES
     public List<DataBase_Model> getDataBases() { return this.dataBases; }
     public void setDataBases(List<DataBase_Model> dataBases) { this.dataBases = dataBases; }
+
+    // SANITIZE — REST boundary copy (st-18 / remediation S1-safe / D12):
+    // returns a copy with authHashKey stripped so controller-facing
+    // responses never disclose the stored credential hash. The source
+    // model is never mutated — the SavedServices-cached instance stays
+    // intact for internal security checks (SecurityController.
+    // isServiceAuthorized resolves the hash from the cache). List fields
+    // are shallow-copied so the response copy cannot mutate the source
+    // lists; the copy is a response artifact only and must never be
+    // persisted or used for authentication (validate() would fail on
+    // the null key by design)
+    public Service_Model sanitizedCopy() {
+        Service_Model copy = new Service_Model();
+        copy.setId(this.id);
+        copy.setIsActive(this.isActive);
+        copy.setAuthHashKey(null);
+
+        copy.setOwnedConfigs(this.ownedConfigs == null ? null : new ArrayList<>(this.ownedConfigs));
+        copy.setOwnedServiceReports(this.ownedServiceReports == null ? null : new ArrayList<>(this.ownedServiceReports));
+        copy.setOwnedTokens(this.ownedTokens == null ? null : new ArrayList<>(this.ownedTokens));
+        copy.setDataBases(this.dataBases == null ? null : new ArrayList<>(this.dataBases));
+
+        return copy;
+    }
 
     // OTHER
     public ProcessingResult<Boolean> validate() {

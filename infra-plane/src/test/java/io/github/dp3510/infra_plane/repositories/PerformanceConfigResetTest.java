@@ -12,6 +12,7 @@ import io.github.dp3510.core.tools.debugging.ProcessingResult;
 // own
 import io.github.dp3510.infra_plane.modules.InfraPlanePerformanceModule;
 import io.github.dp3510.infra_plane.modules.MongoDBModule;
+import io.github.dp3510.infra_plane.modules.MongoDBModuleState;
 import io.github.dp3510.infra_plane.models.config.Config_Model;
 import io.github.dp3510.infra_plane.models.service.Service_Model;
 import io.github.dp3510.infra_plane.models.service_report.ServiceReport_Model;
@@ -28,9 +29,8 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.MongoStaticsSnapshot;
-import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.captureMongoDBStatics;
-import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.restoreMongoDBStatics;
+import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.captureMongoDBModuleState;
+import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.restoreMongoDBModuleState;
 
 // covers the resetPerformanceConfig hooks added for the [$ rb-modules]
 // overlay (feat: rb-modules-app): the four Saved* caches and
@@ -42,22 +42,22 @@ import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.rest
 // the NEWLY registered module after the next cache-touching call
 public class PerformanceConfigResetTest {
 
-    private MongoStaticsSnapshot mongoStatics;
+    private MongoDBModuleState mongoState;
 
     // SETUP & TEARDOWN
     @BeforeEach
     public void setUp(
     ) {
         ModuleManager.resetForTests();
-        this.mongoStatics = captureMongoDBStatics();
-        clearMongoStatics();
+        this.mongoState = captureMongoDBModuleState();
+        clearMongoState();
         clearAllSavedStores();
     }
 
     @AfterEach
     public void tearDown(
     ) {
-        restoreMongoDBStatics(this.mongoStatics);
+        restoreMongoDBModuleState(this.mongoState);
         ModuleManager.resetForTests();
         clearAllSavedStores();
     }
@@ -66,7 +66,8 @@ public class PerformanceConfigResetTest {
     @Test
     public void universalRepositoryResetDropsTheCachedPerformanceModule(
     ) throws Exception {
-        MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME = "infra-db";
+        RepositoryTestFakes.publishMongoDBModuleState(
+            null, null, null, null, "infra-db", null, null, null, null, true);
 
         InfraPlanePerformanceModule firstModule = registerPerformanceModule(1000L, 64);
         RepositoryTestFakes.RecordingCollectionFactory factory = new RepositoryTestFakes.RecordingCollectionFactory();
@@ -159,18 +160,9 @@ public class PerformanceConfigResetTest {
         return new ArrayList<String>(Arrays.asList(values));
     }
 
-    private static void clearMongoStatics(
+    private static void clearMongoState(
     ) {
-        MongoDBModule.MONGO_DB_USE = null;
-        MongoDBModule.MONGO_DB_HOST = null;
-        MongoDBModule.MONGO_DB_PORT = null;
-        MongoDBModule.MONGO_DB_AUTH = null;
-        MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME = null;
-        MongoDBModule.SERVICES_COLLECTION_NAME = null;
-        MongoDBModule.CONFIGS_COLLECTION_NAME = null;
-        MongoDBModule.SERVICES_REPORTS_COLLECTION_NAME = null;
-        MongoDBModule.TOKENS_COLLECTION_NAME = null;
-        MongoDBModule.WERE_LOADED = false;
+        MongoDBModule.publish(MongoDBModuleState.empty());
     }
 
     private static void clearAllSavedStores(

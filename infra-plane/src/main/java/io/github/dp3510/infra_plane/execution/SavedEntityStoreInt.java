@@ -38,6 +38,31 @@ public interface SavedEntityStoreInt {
         String id
     );
 
+    // batch re-fetch (st-15b chunked reload, P5/F5): re-fetch a chunk
+    // of ids through the batch repository seam (fetchByIds) and insert
+    // every resolved model via the cache's addBatch — returns the
+    // number of ids that resolved; ids absent from the repository
+    // result count as unresolved, exactly like a per-item miss, and a
+    // failed batch result leaves the whole chunk unresolved (the
+    // continue-on-failure semantics the per-item loop had). The
+    // default keeps the legacy per-item loop so existing implementers
+    // stay source-compatible; the Saved*StoreAdapter modules override
+    // it with the real batch path
+    public default int refetchItems(
+        List<String> ids
+    ) {
+        if (ids == null)
+            return 0;
+
+        int resolvedCount = 0;
+        for (int i = 0; i < ids.size(); i++) {
+            if (refetchItem(ids.get(i)))
+                resolvedCount++;
+        }
+
+        return resolvedCount;
+    }
+
     // purge semantics — count the cached entries, wipe the cache and
     // return the number of removed entries; mirrors the previous
     // keySet().size() + deleteAll() command sequence

@@ -40,8 +40,9 @@ flowchart TD
 Contract details verified against source:
 
 - **Cache hit:** `Saved*.contains(id)` refreshes `lastActivity` and triggers
-  `tryToClear()` (TTL + size eviction) before returning `true`; `get(id)` then
-  returns the model.
+  `tryToClear()` (TTL + size eviction, amortized to at most one sweep per
+  `INFRA_PLANE_SAVED_ENTITIES_SWEEP_INTERVAL_MS` interval per store) before
+  returning `true`; `get(id)` then returns the model.
 - **Cache miss:** the typed repository is resolved through
   `ModuleManager.requireModule(X_RepositoryInt.class)` — the registration the
   repository constructors perform (see
@@ -99,4 +100,4 @@ contract and command table.
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-19
+**Last verified:** 2.0.0-beta-01 — 2026-12-22

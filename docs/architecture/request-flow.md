@@ -84,23 +84,26 @@ authorization shapes exist:
 `isServiceAuthorized` resolves the caller through
 `QuickEntitiesAccess.fetchService(id)` (saved-entities cache →
 `Services_RepositoryInt.fetchById` → MongoDB on miss), requires
-`service.getIsActive()`, and compares `service.getAuthHashKey()` to the
-presented hash with a plain `String.equals` (`SecurityController.java`).
+`service.getIsActive()` and a non-empty stored `authHashKey`, and compares
+the stored hash to the presented hash in **constant time** via
+`AuthHashSupport.compareAuthHashes` (`MessageDigest.isEqual`).
 
-Note: `Universal_Controller` carries the in-source comment
-`// TEMPORALLY NO SECURE LAYERS`, yet `Universal_Service` still routes every
-operation through `SecurityController.hasPermittionForActionInCollection`
-against the caller-supplied `dataBaseName`/`collectionName`. The granular-access
+`Universal_Service` routes every operation through
+`SecurityController.hasPermittionForActionInCollection` against the
+caller-supplied `dataBaseName`/`collectionName` — write/provisioning calls
+on configured management namespaces additionally require
+`INFRA_PLANE_MANAGEMENT_WRITERS` membership, and Document-returning READs on
+the services collection get `authHashKey` redacted. The granular-access
 model is documented with the
-[security model](../service/security-model.md); treat the comment as stale —
-the service layer does enforce permissions.
+[security model](../service/security-model.md).
 
 ### 4. Repository → MongoDB
 
 Each `@Repository` resolves its `MongoCollection<Document>` **per call** via a
-private `collection()` helper that reads the `MongoDBModule` statics and calls
+private `collection()` helper that captures the `MongoDBModule.config()`
+snapshot and calls
 `MongoDBSetter.MongoCollectionFactory.getCollection(
-MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME, <collection>)` — a null static
+config.getInfrastructureDataBaseName(), <collection>)` — an unloaded config
 or a failed probe yields an error result, never an NPE, and a namespace
 created after boot (or refreshed by `$ rb-modules`/`$ spring-restart`)
 becomes reachable without restart. CRUD uses
@@ -133,4 +136,4 @@ hand-mapped between `Document` and the `*_Model` POJOs inside each repository.
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-19
+**Last verified:** 2.0.0-beta-01 — 2026-12-22

@@ -7,17 +7,17 @@ repository-local docker assets only: deployable-app compose templates and
 environment examples that mirror the code, plus notes. Do not commit built
 images, secrets, or environment files with real values.
 
-## `java-21/` — service deployment template
+## `java-27/` — service deployment template
 
-`docker/java-21/` is a `docker compose` template for running the infra-plane
+`docker/java-27/` is a `docker compose` template for running the infra-plane
 fat jar (`infra-plane-2.0.0-beta-01-SNAPSHOT.jar`, produced by
 `mvn -f infra-plane/pom.xml clean verify` → spring-boot repackage) on
-`eclipse-temurin:21-jre`.
+`eclipse-temurin:27-jre`.
 
 Usage:
 
 ```bash
-cd docker/java-21
+cd docker/java-27
 cp .env.example .env                      # fill in host paths/ports/uid/gid
 for f in infra-plane-env/*.env.example; do
   cp "$f" "${f%.example}"
@@ -27,7 +27,7 @@ docker compose -f docker-compose.yml up -d
 
 Layout:
 
-- `docker-compose.yml` — single `infra-plane` service: `eclipse-temurin:21-jre`,
+- `docker-compose.yml` — single `infra-plane` service: `eclipse-temurin:27-jre`,
   `user: "${UID}:${GID}"`, `tty`/`stdin_open` (the terminal module is
   interactive), `env_file` list, `app` + `logs` volume mounts, optional port
   mapping and external-network static IPv4, entrypoint
@@ -59,7 +59,7 @@ Env groups and their gating:
 | `vault.env` | `VAULT_*`, commented client-policy subset | Phase-2 only — ignored unless `MAIN_MODULE_CORE_AUTO_START=true`; the commented block documents the client knobs most relevant to the Vault fetch — the full client family lives in `clients.env` |
 | `network.env` | `NETWORK_MODULE_*`, `SSL_*`, `mTLS_*`, `KEY_STORE_*`, `TRUST_STORE_*` | Phase-2 only — ignored unless `MAIN_MODULE_CORE_AUTO_START=true`; server-side TLS/mTLS stay off by default and need real PKCS12 stores plus the `secrets.env` passwords when enabled; the listen port stays `MAIN_MODULE_APP_PORT` in `main.env` |
 | `clients.env` | `CLIENTS_MODULE_*`, `*_HTTP_CLIENT_*`, `HTTP_REQUESTS_*`/`HTTP_RESPONSE_*`/`HTTP_BODY_READER_*` | Phase-2 only — the shared outbound HTTP client pool (Vault fetch, remote config/report); the SEC-001 trust-all client stays doubly disabled (`BUILD_*` + `OVERRIDE` both required) and would bypass certificate-chain AND hostname/SAN verification if ever enabled |
-| `infra-plane.env` | `INFRA_PLANE_SAVED_ENTITIES_*`, `INFRA_PLANE_UNIVERSAL_BATCH_SIZE` | optional, all-or-nothing fallback to defaults |
+| `infra-plane.env` | `INFRA_PLANE_SAVED_ENTITIES_*`, `INFRA_PLANE_UNIVERSAL_BATCH_SIZE`, `INFRA_PLANE_UNIVERSAL_SCAN_PAGE_SIZE` | optional, all-or-nothing fallback to defaults |
 | `file-logging.env` | `FILE_LOGGING_*`, `DEBUGGING_MODULE_*`, `TERMINAL_PROGRESS_*` (latter two commented) | `FILE_LOGGING_BASE_DIRECTORY` should point inside the mounted logs volume; `DEBUGGING_MODULE_*` console toggles and `TERMINAL_PROGRESS_*` are optional core knobs for always-built basic modules |
 | `execution.env` | `EXECUTION_MODULE_*` | core execution engine — always built; saved-entities workloads run through it |
 | `perf.env` | `PERF_*`, `PERFORMANCE_MODULE_*` | performance tuning + stats logging — always built |
@@ -87,16 +87,17 @@ operator-facing usage of the same variables.
 
 `docker/env-presets/` holds ready-to-use scenario presets for fast deployment:
 each subdirectory (`minimal`, `mongo-auth`, `vault`, `full`, `secured`,
-`debugging`, `performance`, `execution`, `dev-trust-all`) contains nine
-`.env` files in the `java-21` `infra-plane-env/` naming layout — the preset
-surface intentionally stays at nine files: presets that need the client
-policy fold it into `vault.env` and presets that need root protection fold
-it into `main.env`, while `network.env`/`clients.env` have no preset
-counterpart — pre-filled for that need. Deploy by copying the files over
-`java-21/infra-plane-env/`:
+`debugging`, `performance`, `execution`, `dev-trust-all`) contains the
+eleven `.env` files the compose `env_file` list references — the full
+`java-27` `infra-plane-env/` naming layout including `network.env` and
+`clients.env` (the Phase-2 core module knobs) — pre-filled for that need.
+Presets that need the client policy mirror it inside `vault.env` as well;
+keep the two files in sync when editing either one (compose applies
+`clients.env` after `vault.env`). Deploy by copying the files over
+`java-27/infra-plane-env/`:
 
 ```bash
-cd docker/java-21
+cd docker/java-27
 cp ../env-presets/<preset>/*.env infra-plane-env/
 docker compose up -d
 ```
@@ -131,5 +132,5 @@ docker compose up -d
 
 These presets assume `MAIN_MODULE_CORE_AUTO_START=true` (full bootstrap:
 network module binds `MAIN_MODULE_APP_PORT`, Phase-2 modules available). For
-the embedded-Tomcat fallback (`server.port`) use the `java-21/` template
+the embedded-Tomcat fallback (`server.port`) use the `java-27/` template
 instead.

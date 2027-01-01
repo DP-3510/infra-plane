@@ -10,6 +10,7 @@ import io.github.dp3510.core.interfaces.environment.LxSecretStoreInt;
 import io.github.dp3510.core.modules.VaultModule;
 // own
 import io.github.dp3510.infra_plane.modules.MongoDBModule;
+import io.github.dp3510.infra_plane.modules.MongoDBModuleState;
 
 public class MongoDBSecrets_EnvLoader {
 
@@ -83,14 +84,18 @@ public class MongoDBSecrets_EnvLoader {
 
     public ProcessingResult<Boolean> processing() {
         try {
-            if (!MongoDBModule.WERE_LOADED)
+            // one volatile state read: wereLoaded and mongoDbAuth come
+            // from the same published snapshot
+            MongoDBModuleState mongoState = MongoDBModule.state();
+
+            if (!mongoState.getWereLoaded())
                 return ProcessingResult.error(LogStatus.ERROR, "Cannot load MongoDB secrets because MongoDB configurations were not loaded.");
 
             VaultModule vaultModule = ModuleManager.getVaultModule();
             if (vaultModule != null && vaultModule.VAULT_USE)
                 return ProcessingResult.success(LogStatus.INFO, "MongoDB secrets environment loading was skipped because Vault is enabled.", true);
 
-            if (MongoDBModule.MONGO_DB_AUTH == null || !MongoDBModule.MONGO_DB_AUTH)
+            if (mongoState.getConfig().getMongoDbAuth() == null || !mongoState.getConfig().getMongoDbAuth())
                 return ProcessingResult.success(LogStatus.INFO, "MongoDB secrets environment loading was skipped because MongoDB authentication is disabled.", true);
 
             ProcessingResult<Boolean> loadResult = tryToLoad();

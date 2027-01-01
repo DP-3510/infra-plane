@@ -71,7 +71,8 @@ Loading order is driven by `L2DataLoadController`
 (`loaders/L2DataLoadController.java`):
 
 - `loadEnvSecrets()` → `MongoDBSecrets_EnvLoader.processing()`:
-  - fails if `MongoDBModule.WERE_LOADED` is false;
+  - fails if the `MongoDBModule.config()`/`wereLoaded()` snapshot reports
+    the configuration group was not loaded;
   - **skipped** (success, no-op) when `VAULT_USE` is true or
     `MONGO_DB_AUTH` is not `true`;
   - otherwise parses `MONGO_DB_AUTH_DATA_BASE`, `MONGO_DB_AUTH_USER`,
@@ -182,8 +183,11 @@ flowchart TD
   [../api/components/auth-hash-support.md](../api/components/auth-hash-support.md);
   the `char[]` rules apply to stored/boot-time secret material, not the
   per-request header hash.
-- **`isServiceAuthorized` compares hashes with `String.equals`** (non-constant
-  time) — recorded in [security-model.md](security-model.md#known-quirks-verified-against-source).
+- **`isServiceAuthorized` compares hashes in constant time** via
+  `AuthHashSupport.compareAuthHashes` (`MessageDigest.isEqual` over the
+  canonical SHA-256 hex bytes) — the earlier `String.equals` drift was
+  fixed; the comparison contract is recorded in
+  [security-model.md](security-model.md).
 
 ## Related
 
@@ -200,4 +204,4 @@ flowchart TD
 
 ---
 
-**Last verified:** 2.0.0-beta-01 — 2026-12-19
+**Last verified:** 2.0.0-beta-01 — 2026-12-22

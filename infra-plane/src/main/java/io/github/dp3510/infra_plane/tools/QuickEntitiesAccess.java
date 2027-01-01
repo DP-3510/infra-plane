@@ -34,7 +34,11 @@ public class QuickEntitiesAccess {
     public static Service_Model fetchService(
         String id
     ) {
-        if (SavedServices.contains(id)) return SavedServices.get(id);
+        // atomic cache probe: getIfPresent does contains+get under one
+        // monitor acquisition so an eviction sweep cannot slip between
+        // the two and produce a transient false miss (concurrency F7/C7)
+        Service_Model cachedService = SavedServices.getIfPresent(id);
+        if (cachedService != null) return cachedService;
 
         Services_RepositoryInt servicesRepository = fetchRequiredModule(Services_RepositoryInt.class);
         if (servicesRepository == null) return null;
@@ -52,7 +56,8 @@ public class QuickEntitiesAccess {
     public static Config_Model fetchConfig(
         String id
     ) {
-        if (SavedConfigs.contains(id)) return SavedConfigs.get(id);
+        Config_Model cachedConfig = SavedConfigs.getIfPresent(id);
+        if (cachedConfig != null) return cachedConfig;
 
         Configs_RepositoryInt configsRepository = fetchRequiredModule(Configs_RepositoryInt.class);
         if (configsRepository == null) return null;
@@ -70,7 +75,8 @@ public class QuickEntitiesAccess {
     public static ServiceReport_Model fetchServiceReport(
         String id
     ) {
-        if (SavedServiceReports.contains(id)) return SavedServiceReports.get(id);
+        ServiceReport_Model cachedReport = SavedServiceReports.getIfPresent(id);
+        if (cachedReport != null) return cachedReport;
 
         ServiceReports_RepositoryInt serviceReportRepository = fetchRequiredModule(ServiceReports_RepositoryInt.class);
         if (serviceReportRepository == null) return null;
@@ -88,7 +94,8 @@ public class QuickEntitiesAccess {
     public static Token_Model fetchToken(
         String id
     ) {
-        if (SavedTokens.contains(id)) return SavedTokens.get(id);
+        Token_Model cachedToken = SavedTokens.getIfPresent(id);
+        if (cachedToken != null) return cachedToken;
 
         Tokens_RepositoryInt tokensRepository = fetchRequiredModule(Tokens_RepositoryInt.class);
         if (tokensRepository == null) return null;

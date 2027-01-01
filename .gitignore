@@ -46,8 +46,12 @@ target/
 !docker/production-*/**
 !docker/development/**
 
-# Local pipeline planning artifacts
-plan/
+# Local pipeline planning scratch — the canonical plan/ tree
+# (plan/README.md and plan/<slug>/ initiative dirs) IS tracked per the
+# repo-organization standard; only stray top-level files stay ignored.
+plan/*
+!plan/README.md
+!plan/*/
 
 # JCStress runner result blobs (same convention as core)
 jcstress-results-*.bin.gz

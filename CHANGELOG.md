@@ -124,7 +124,7 @@ Keep a Changelog, and the project uses semantic versioning once published.
   `CONNECTION` probe rows, and per-collection `EXISTS`/`MISSING`/`UNKNOWN`/
   `SKIPPED` status — a down client never reads as "collections absent".
 - `$ iperf-stats` terminal command reporting `InfraPlanePerformanceModule`
-  registration, `ARE_SET`, and the three `INFRA_PLANE_*` tuning knobs.
+  registration, `ARE_SET`, and the `INFRA_PLANE_*` tuning knobs.
 - `$ rb-modules` now covers infra-plane configuration modules: the command is
   overlaid by `InfraPlaneBuildModulesCommand`, which runs the core rebuild
   first and then reloads the L2 env data (`MongoDBModule` statics +
@@ -142,6 +142,113 @@ Keep a Changelog, and the project uses semantic versioning once published.
   Spring is stopped or mongo is effectively unavailable instead of wiping
   the RAM caches; `$ env-edit` is honored by lifecycle commands through
   env-identity refresh of the data-load controllers.
+- Universal GridFS binary artifact endpoints (public REST surface — see
+  `docs/api/interfaces/endpoints.md` for the pinned contract):
+  `POST /infra-plane/universal/place-binary` (streamed
+  `application/octet-stream` upload, optional `contentType`/`sha256`/
+  `metadata`/`overwrite` params), `GET /infra-plane/universal/fetch-binary`
+  (the one GET exception to the all-POST convention — 200 streams
+  `application/octet-stream`, every failure returns a non-2xx JSON
+  `ProcessingResult` envelope; no `Range` support in v1),
+  `POST .../fetch-binary-metadata`, `POST .../exist-binary-by-id`, and
+  `POST .../remove-binary`. Caller-facing artifact ids live in GridFS
+  `metadata.artifactId` behind a unique index ensured at bucket setup
+  (`<collectionName>_fs` bucket per logical collection); uploads/downloads
+  stream through `GridFSUploadStream`/`GridFSDownloadStream` (O(chunk) RAM,
+  no payload buffering). Reuses the READ/WRITE/DELETE per-collection ACL.
+  New env knob `INFRA_PLANE_BINARY_MAX_BYTES` (default 536870912 = 512 MiB)
+  caps `place-binary` uploads server-side, enforced on the declared
+  `Content-Length` and while streaming.
+- Universal `create-collection` endpoint (public REST surface — see
+  `docs/api/interfaces/endpoints.md`):
+  `POST /infra-plane/universal/create-collection?dataBaseName&collectionName`
+  provisions the physical MongoDB namespace idempotently (`NamespaceExists`
+  is success) with an optional `{"indexes":[...]}` body
+  (`keys`/`name`/`unique`/`sparse`/`expireAfterSeconds` per entry). Because
+  the target collection does not exist yet, the per-collection ACL cannot
+  apply — the endpoint is gated by `SecurityController.
+  hasPermittionToCreateCollection`: service authorization **plus** the new
+  `INFRA_PLANE_ADMIN_DATABASES` env allowlist (comma-separated `*` /
+  `dbName` / `dbName.collectionName` entries; unset denies — fail closed).
+  Read per request, so `$ env-edit`/`$ rb-modules` refreshes are honored
+  without restart; documented in
+  `docs/2.0.0/arguments/infra-plane/INFRA_PLANE_ADMIN_DATABASES.md`.
+- Universal atomic-write endpoints (public REST surface — see
+  `docs/api/interfaces/endpoints.md`):
+  `POST /infra-plane/universal/upsert-by-id` runs
+  `replaceOne({_id}, body, {upsert: true})` — whole-document
+  replace-or-insert in a single round trip — and
+  `POST /infra-plane/universal/increment-field` runs an atomic
+  `findOneAndUpdate({_id}, {$inc}, {upsert: true, returnDocument: AFTER})`
+  returning the new field value as `Long` (body
+  `{"id","field","delta"}`; `field` is a validated BSON path, `delta`
+  must be integral). Both reuse the READ/WRITE/DELETE per-collection ACL
+  (`WRITE`) and fix the exist→place/replace double calls and
+  read-modify-write counter races of the two-call patterns.
+
+- Infra-audit-hardening wave (`plan/infra-audit-hardening`, st-01..st-26):
+  bounded caches and request-cardinality caps across the universal surface —
+  `MongoCollectionFactory` namespace-existence cache is now TTL/size bounded
+  (`INFRA_PLANE_COLLECTION_CACHE_TTL_MS`/`_MAX_SIZE`, positive results only),
+  `Saved*` stores amortize eviction sweeps
+  (`INFRA_PLANE_SAVED_ENTITIES_SWEEP_INTERVAL_MS`), universal id/document
+  request bodies are capped
+  (`INFRA_PLANE_UNIVERSAL_MAX_IDS_PER_REQUEST`/
+  `INFRA_PLANE_UNIVERSAL_MAX_DOCUMENTS_PER_REQUEST`, checked after the
+  permission gate, before the repository), `create-collection` index specs
+  are capped (`INFRA_PLANE_CREATE_COLLECTION_MAX_INDEXES`), and the
+  ensured-scan-index marker/warning sets are bounded
+  (`INFRA_PLANE_SCAN_INDEX_CACHE_MAX_SIZE`).
+- `POST /infra-plane/universal/count-by-time-range` endpoint: `countDocuments`
+  over the same validated `[fromInclusive, toExclusive)` range as the
+  time-range scans, sharing the same `ensureScanIndex` path; `limit`/`cursor`
+  are paging-only fields and do not narrow the count.
+- `GET /infra-plane/configs/fetch-owned-list` and
+  `GET /infra-plane/service-reports/fetch-owned-list` accept optional
+  `limit`/`cursor` query params returning an `OwnedListPage`
+  (`{"items","nextCursor","hasMore"}`) envelope; calling with neither param
+  preserves the legacy bare-`List` response.
+- `GET /infra-plane/tokens/approve-access-to-end-point` now transports the
+  raw clear token id in the `Id` header (decision D5) — token documents are
+  stored under their raw `_id`, so `AuthHashSupport.hashHeaderValue` is no
+  longer called by production code (retained as a tested public utility).
+- Transport-error envelope: binding/transport failures that never reach a
+  controller are rendered by `TransportErrorAdvice` in the standard
+  `ProcessingResult` shape (`status`, `message`, `stackTrace`, `data`) at the
+  transport-appropriate HTTP status instead of escaping as bare servlet
+  errors.
+- `Service_Model.sanitizedCopy()` strips `authHashKey` from REST-visible
+  service payloads; the universal `Document`-returning endpoints
+  (`fetch-by-id`, `fetch-many-by-id`, `fetch-docs-by-time-range`) sanitize
+  the same field when the target namespace is the configured services
+  collection (st-18/st-18b).
+
+### Security
+
+- Credential comparison is now constant-time: `AuthHashSupport.compareAuthHashes`
+  uses `MessageDigest.isEqual` over the canonical lowercase-hex UTF-8 bytes
+  instead of `String.equals`.
+- `INFRA_PLANE_MANAGEMENT_WRITERS` — new fail-closed, per-request allowlist
+  (comma-separated service ids, exact match — no wildcard) gating the management
+  `place`/`replace-by-id`/`remove-by-id` writes on the four fixed collections
+  (`services`, `configs`, `service-reports`, `tokens`); unset denies every
+  management write regardless of the caller's collection WRITE grant.
+- `INFRA_PLANE_SCAN_INDEX_POLICY` (`auto`/`allowlist`/`never`, unset =
+  `allowlist`) + `INFRA_PLANE_SCAN_INDEX_FIELDS` (verbatim `timeField`
+  whitelist, dotted paths supported) gate the lazy scan-index `createIndex`
+  ensure; skipped ensures still return success and run the scan unindexed
+  with a bounded one-time warning per `(db, collection, timeField)`.
+- `MongoDBModule` configuration is now published as a single atomic
+  `MongoDBModuleState` snapshot (`config()`/`state()`/`wereLoaded()`); the
+  legacy public static fields were removed — readers can never observe a
+  torn mix of old and new values during a `$ rb-modules` rebuild.
+- Deny-not-crash hardening: null/malformed cached models in the ownership
+  checks and `ValidateAction` collection matching now deny (SECURITY/false)
+  instead of throwing `NullPointerException`.
+- Universal single-`place` is now a single atomic `insertOne` — the
+  existence pre-check is gone and duplicate-key outcomes map to an honest
+  WARNING; `placeMany` ordered-bulk all-duplicate-key failures report the
+  committed prefix count.
 
 ### Changed
 

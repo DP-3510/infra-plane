@@ -44,7 +44,7 @@ export INFRASTRUCTURE_DATA_BASE_NAME=infra_plane
 
 ## Stored in
 
-`MongoDBModule.INFRASTRUCTURE_DATA_BASE_NAME`
+`MongoDBModule.config().getInfrastructureDataBaseName()`
 
 ## Related variables
 

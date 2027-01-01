@@ -42,7 +42,7 @@ export MONGO_DB_PORT=27017
 
 ## Stored in
 
-`MongoDBModule.MONGO_DB_PORT`
+`MongoDBModule.config().getMongoDbPort()`
 
 ## Related variables
 

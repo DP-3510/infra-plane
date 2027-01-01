@@ -14,7 +14,7 @@ Secrets (Vault coordinates)
 
 ## Required when
 
-Required only when `VAULT_USE=true` **and** `MongoDBModule.MONGO_DB_AUTH=true`. Both
+Required only when `VAULT_USE=true` **and** `MongoDBModule.config().getMongoDbAuth() == true`. Both
 `ADDITIONAL_VAULT_SECRET_PATH` and `ADDITIONAL_VAULT_SECRET_TOKEN` must be present
 together; `AdditionalSecrets_Loader` fails with `LogStatus.SECURITY` when either is missing.
 

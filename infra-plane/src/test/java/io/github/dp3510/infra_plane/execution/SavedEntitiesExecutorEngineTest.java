@@ -16,6 +16,8 @@ import io.github.dp3510.core.execution.ExecutionMetricsRegistryModule;
 import io.github.dp3510.core.execution.ExecutionProfileResolverModule;
 import io.github.dp3510.core.execution.ExecutionSchedulerModule;
 import io.github.dp3510.core.execution.ExecutionWorkerPoolModule;
+import io.github.dp3510.core.execution.models.WorkloadOutcome;
+import io.github.dp3510.core.execution.models.WorkloadRunResult;
 import io.github.dp3510.core.execution.spi.ConfigurationResolverInt;
 import io.github.dp3510.core.execution.spi.CycleControllerInt;
 import io.github.dp3510.core.execution.spi.ExecutionSchedulerInt;
@@ -27,20 +29,22 @@ import io.github.dp3510.core.modules.ExecutionModule;
 import io.github.dp3510.core.tools.debugging.ProcessingResult;
 // own
 import io.github.dp3510.infra_plane.models.token.Token_Model;
+import io.github.dp3510.infra_plane.modules.MongoDBConfig;
 import io.github.dp3510.infra_plane.modules.MongoDBModule;
+import io.github.dp3510.infra_plane.modules.MongoDBModuleState;
 import io.github.dp3510.infra_plane.modules.SpringRuntimeModule;
 import io.github.dp3510.infra_plane.repositories.interfaces.Tokens_RepositoryInt;
 import io.github.dp3510.infra_plane.tools.saved_entities.SavedConfigs;
 import io.github.dp3510.infra_plane.tools.saved_entities.SavedServiceReports;
 import io.github.dp3510.infra_plane.tools.saved_entities.SavedServices;
 import io.github.dp3510.infra_plane.tools.saved_entities.SavedTokens;
-import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.MongoStaticsSnapshot;
-import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.captureMongoDBStatics;
-import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.restoreMongoDBStatics;
+import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.captureMongoDBModuleState;
+import static io.github.dp3510.infra_plane.repositories.RepositoryTestFakes.restoreMongoDBModuleState;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -51,7 +55,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class SavedEntitiesExecutorEngineTest {
 
     private FakeTokensRepository repository;
-    private MongoStaticsSnapshot mongoStatics;
+    private MongoDBModuleState mongoState;
     private SpringRuntimeModule springRuntimeModule;
     private ExecutionTestFakes.FakeSpringApplicationRunner springRunner;
 
@@ -59,7 +63,7 @@ public class SavedEntitiesExecutorEngineTest {
     public void setUp(
     ) {
         clearAllSavedStores();
-        this.mongoStatics = captureMongoDBStatics();
+        this.mongoState = captureMongoDBModuleState();
 
         this.repository = new FakeTokensRepository();
         ModuleManager.addModule(Tokens_RepositoryInt.class, this.repository);
@@ -293,17 +297,92 @@ public class SavedEntitiesExecutorEngineTest {
         assertEquals(2L, purgeResult.getData().getPurgedElements());
     }
 
+    // TESTS — st-10: bounded FIFO eviction in the run-result collector
+    // (C8/F8) and per-engine collector isolation (F9)
+    @Test
+    public void runResultCollectorEvictsOldestBeyondBound(
+    ) {
+        SavedEntitiesExecutor.RunResultCollector collector = new SavedEntitiesExecutor.RunResultCollector();
+        int bound = SavedEntitiesExecutor.RUN_RESULT_MAP_BOUND;
+        int totalResults = bound + 40;
+
+        for (int i = 0; i < totalResults; i++)
+            collector.onWorkloadFinished(runResult("run-" + i));
+
+        // keeps the newest `bound` entries: run-(totalResults-bound)
+        // is the eldest survivor, everything older was evicted
+        int eldestSurvivor = totalResults - bound;
+
+        assertNull(collector.awaitResult("run-" + (eldestSurvivor - 1), 50L), "the eldest straggler must be evicted first.");
+        assertNotNull(collector.awaitResult("run-" + eldestSurvivor, 50L), "the eldest survivor must still be captured.");
+        assertNotNull(collector.awaitResult("run-" + (totalResults - 1), 50L), "the newest result must always survive.");
+    }
+
+    @Test
+    public void runResultCollectorKeepsNewestResultsOnOverflow(
+    ) {
+        // regression for the old clear(): a burst of stragglers must
+        // evict oldest-only — recent outcomes awaiting their poll, and
+        // the just-captured result itself, survive
+        SavedEntitiesExecutor.RunResultCollector collector = new SavedEntitiesExecutor.RunResultCollector();
+        int bound = SavedEntitiesExecutor.RUN_RESULT_MAP_BOUND;
+
+        for (int i = 0; i < bound; i++)
+            collector.onWorkloadFinished(runResult("straggler-" + i));
+
+        collector.onWorkloadFinished(runResult("awaited-run"));
+
+        assertNotNull(collector.awaitResult("awaited-run", 50L), "the just-captured result must survive the overflow.");
+        assertNotNull(collector.awaitResult("straggler-" + (bound - 1), 50L), "recent stragglers must survive — no clear-all.");
+        assertNull(collector.awaitResult("straggler-0", 50L), "the eldest entry is the eviction candidate.");
+    }
+
+    @Test
+    public void executorIsolatesRunResultsAcrossEngineRecreation(
+    ) {
+        // engine re-creation restarts run ids at 1; the per-engine
+        // collector swap (st-10/F9) means a stale callback from the
+        // dead engine can never satisfy — or corrupt — a new-engine
+        // run's outcome resolution
+        SavedTokens.add("token-old", new Token_Model());
+
+        LxExecutionManagerInt firstManager = freshEngine(new ExecutionModule());
+        assertNotNull(firstManager);
+
+        ProcessingResult<SavedEntitiesPurgeResult> firstPurge = SavedEntitiesExecutor.purge(SavedTokensStoreAdapter.INSTANCE);
+        assertTrue(firstPurge.getSuccess());
+        assertEquals(1L, firstPurge.getData().getPurgedElements());
+
+        LxExecutionManagerInt secondManager = freshEngine(new ExecutionModule());
+        assertNotNull(secondManager);
+
+        SavedTokens.add("token-new", new Token_Model());
+
+        ProcessingResult<SavedEntitiesPurgeResult> secondPurge = SavedEntitiesExecutor.purge(SavedTokensStoreAdapter.INSTANCE);
+        assertTrue(secondPurge.getSuccess());
+        assertEquals(1L, secondPurge.getData().getPurgedElements());
+        assertEquals(0, SavedTokens.keySet().size());
+    }
+
     // TOOLS
+    private WorkloadRunResult runResult(
+        String runId
+    ) {
+        return new WorkloadRunResult(runId, "test-workload", WorkloadOutcome.COMPLETED, 0L, 1, 1, 0, 0, 0L, "");
+    }
+
     // the reload guard (saved-entities-guards step) requires BOTH a
     // running SpringRuntimeModule AND effective mongo availability
-    // (MONGO_DB_USE && WERE_LOADED) before any workload is registered;
+    // (MONGO_DB_USE && wereLoaded) before any workload is registered;
     // the 3-arg test constructor plus launchInitial() satisfies the
     // running check without a secret reseed or env refresh, so the
     // injected fakes stay in place
     private void prepareReloadPreconditions(
     ) {
-        MongoDBModule.MONGO_DB_USE = true;
-        MongoDBModule.WERE_LOADED = true;
+        MongoDBModule.publish(new MongoDBModuleState(
+            new MongoDBConfig(true, null, null, null,
+                null, null, null, null, null),
+            true));
 
         this.springRunner = new ExecutionTestFakes.FakeSpringApplicationRunner();
         this.springRuntimeModule = new SpringRuntimeModule(
@@ -326,7 +405,7 @@ public class SavedEntitiesExecutorEngineTest {
 
         ModuleManager.removeAdditionalModule(SpringRuntimeModule.ADDITIONAL_MODULE_KEY);
 
-        restoreMongoDBStatics(this.mongoStatics);
+        restoreMongoDBModuleState(this.mongoState);
 
         this.springRuntimeModule = null;
         this.springRunner = null;

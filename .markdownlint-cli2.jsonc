@@ -47,7 +47,39 @@
   //     gate exempts `docs/\d*/` the same way).
   //   docs/templates/ carries placeholder tokens (<version>) and nested
   //     example fences — template mechanics, not content defects.
+  //   plan/ trees are tracked WORKING orchestration state (initiative plans,
+  //     STATUS logs, reviews) — appended continuously by orchestrator/
+  //     reviewer agents, not published documentation. They legitimately
+  //     use bare fences, inline-HTML-looking type refs (<String>,
+  //     <unset>), repeated section headings across appended logs, looser
+  //     list/table formatting, underscore emphasis, and heading punctuation —
+  //     the style rules observed to conflict with plan/** working documents
+  //     are disabled for that tree only (all other markdownlint rules still
+  //     apply there). docs/, expl/, docker/, and CHANGELOG stay fully
+  //     linted; check-links/check-mermaid still cover plan/ (check-freshness
+  //     targets docs/ evergreen pages only — plan was never in its scope).
   "overrides": [
+    {
+      "filter": ["plan/**"],
+      "config": {
+        "MD004": false,
+        "MD012": false,
+        "MD022": false,
+        "MD024": false,
+        "MD025": false,
+        "MD026": false,
+        "MD031": false,
+        "MD032": false,
+        "MD033": false,
+        "MD036": false,
+        "MD037": false,
+        "MD040": false,
+        "MD049": false,
+        "MD050": false,
+        "MD056": false
+      },
+      "combine": "merge"
+    },
     {
       "filter": ["docs/2.0.0/**"],
       "config": {

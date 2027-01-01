@@ -42,7 +42,7 @@ export MONGO_DB_HOST=localhost
 
 ## Stored in
 
-`MongoDBModule.MONGO_DB_HOST`
+`MongoDBModule.config().getMongoDbHost()`
 
 ## Related variables
 

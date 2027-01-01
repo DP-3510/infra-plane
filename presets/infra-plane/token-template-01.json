@@ -1,0 +1,14 @@
+{
+  "_id": "REPLACE_ME_TOKEN_HASH",
+  "isActive": true,
+  "owners": [
+    "market-data-collector"
+  ],
+  "allowedServices": {
+    "market-data-collector": {
+      "allowedEndPoints": [
+        "GET /infra-plane/status"
+      ]
+    }
+  }
+}
